@@ -1,8 +1,9 @@
-// app.js — The Tiny Games: hub, navigation and the shared UI the three games use.
+// app.js — The Tiny Games: hub, navigation and the shared UI the games use.
 import { store, settings, saveSettings, unlockAudio, sfx, haptic, isIOS, isStandalone } from './core.js';
 import GolfGame from './golf.js';
 import LockGame from './lock.js';
 import PopGame from './pop.js';
+import InkGame from './ink.js';
 
 const $ = (sel) => document.querySelector(sel);
 const fmt = (n) => Number(n).toLocaleString('en-US');
@@ -20,6 +21,10 @@ const GAMES = {
   pop: {
     Game: PopGame,
     best: (b) => (b ? `Best: ${fmt(b.score)} · stage ${b.stage}` : 'No chains popped yet'),
+  },
+  ink: {
+    Game: InkGame,
+    best: (b) => (b && b.levels ? `${b.stars} ★ · ${b.levels}/${b.total} levels` : 'No paths drawn yet'),
   },
 };
 
@@ -89,6 +94,7 @@ function showOverlay({ kicker = '', title = '', text = '', steps = null, html = 
   requestAnimationFrame(() => overlayEl.classList.add('show'));
   const primary = actions.querySelector('.primary');
   if (primary && !matchMedia('(pointer: coarse)').matches) primary.focus({ preventScroll: true });
+  return overlayEl.querySelector('.ov-card');
 }
 
 function hideOverlay() {
@@ -225,6 +231,7 @@ bindToggle($('#hapticToggle'), 'haptics');
 $('#resetScores').addEventListener('click', () => {
   if (!confirm('Reset all high scores?')) return;
   for (const id of Object.keys(GAMES)) store.remove(`best.${id}`);
+  store.remove('ink.progress');
   renderBests();
   sfx.back();
 });

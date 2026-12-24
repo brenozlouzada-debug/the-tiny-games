@@ -191,6 +191,18 @@ export const sfx = {
   land() { tone(170, 0.04, { type: 'triangle', vol: 0.035 }); },
   shuffle() { [400, 500, 600, 800].forEach((f, i) => tone(f, 0.08, { type: 'triangle', vol: 0.08, delay: i * 0.05 })); },
 
+  // Ink Path
+  scribble() { noise(0.05, { vol: 0.035, type: 'bandpass', f: 2600 + Math.random() * 1400, q: 3 }); },
+  release() {
+    tone(660, 0.1, { type: 'triangle', vol: 0.12, to: 330 });
+    noise(0.06, { vol: 0.08, type: 'highpass', f: 2500, delay: 0.02 });
+  },
+  spiked() {
+    noise(0.3, { vol: 0.3, type: 'highpass', f: 1500, to: 400 });
+    tone(240, 0.3, { type: 'sawtooth', vol: 0.1, to: 60 });
+  },
+  fall() { tone(700, 0.55, { type: 'triangle', vol: 0.12, to: 110 }); },
+
   // shared
   win() {
     [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.35, { type: 'triangle', vol: 0.13, delay: i * 0.09 }));

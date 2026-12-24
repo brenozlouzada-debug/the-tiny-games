@@ -1,12 +1,13 @@
 # The Tiny Games
 
-Three pocket-sized arcade games in one tiny web app. It's plain HTML, CSS and JavaScript, with no build step and no dependencies.
+Four pocket-sized arcade games in one tiny web app. It's plain HTML, CSS and JavaScript, with no build step and no dependencies.
 
 | Game | How it plays |
 | --- | --- |
 | **Marble Golf** | Pull back anywhere and release to shoot. While the marble rolls, tilt the phone (or hold the curve bar) to bend its path. 6 holes, par 18, with sand, water, boost pads, bumpers and a moving gate. |
 | **Rhythm Lockpicker** | Tap anywhere when the needle crosses a glowing pin. Every crack reverses the needle. Each safe adds pins, shrinks them and speeds up the needle. Wrong taps cost 1.5 s. |
 | **Color-Chain Pop** | Drag one path through 3+ touching tiles of the same color (diagonals count). Chains of 6+ leave a line-clear tile, 9+ leave a bomb. Reach each stage's goal within 20 moves. |
+| **Ink Path** | Draw lines with your finger, then tap **Drop** and guide the marble into the golden cup. You can keep drawing while it falls. Ink is limited: use half or less for 3 stars. 10 levels with spikes, bumpers and no-ink zones. |
 
 High scores, sound and haptics settings are saved on the device.
 
@@ -22,6 +23,7 @@ core.js               sound (Web Audio), haptics, storage, particles
 golf.js               Marble Golf
 lock.js               Rhythm Lockpicker
 pop.js                Color-Chain Pop
+ink.js                Ink Path
 logo.svg              logo + browser tab icon
 apple-touch-icon.png  Home Screen icon (iOS needs a PNG)
 ```
