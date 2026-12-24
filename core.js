@@ -265,6 +265,27 @@ export const sfx = {
   },
   flag(on) { tone(on ? 880 : 520, 0.08, { type: 'triangle', vol: 0.1, to: on ? 1180 : 360 }); },
 
+  // Dirt Rich
+  scoop() {
+    noise(0.09, { vol: 0.13, type: 'lowpass', f: 700, to: 250 });
+    tone(140 + Math.random() * 40, 0.06, { type: 'triangle', vol: 0.05 });
+  },
+  squish() {
+    noise(0.14, { vol: 0.12, type: 'bandpass', f: 500, to: 1400, q: 2 });
+    tone(260, 0.1, { vol: 0.07, to: 180 });
+  },
+  rub() { noise(0.06, { vol: 0.05, type: 'bandpass', f: 3500 + Math.random() * 1500, q: 4 }); },
+  coin(big) {
+    tone(1318, 0.07, { type: 'square', vol: 0.04 });
+    tone(1760, 0.2, { type: 'triangle', vol: 0.09, delay: 0.05 });
+    if (big) tone(2637, 0.25, { vol: 0.05, delay: 0.11 });
+  },
+  buy() {
+    tone(523, 0.08, { type: 'triangle', vol: 0.1 });
+    tone(784, 0.14, { type: 'triangle', vol: 0.1, delay: 0.07 });
+  },
+  rare(t) { [0, 1, 2, 3].forEach((k) => tone(note(3 + t + k * 2, 392), 0.3, { type: 'triangle', vol: 0.11, delay: k * 0.07 })); },
+
   // shared
   win() {
     [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.35, { type: 'triangle', vol: 0.13, delay: i * 0.09 }));

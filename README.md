@@ -1,6 +1,6 @@
 # The Tiny Games
 
-Ten pocket-sized arcade games in one tiny web app. It's plain HTML, CSS and JavaScript, with no build step and no dependencies.
+Eleven pocket-sized games in one tiny web app. It's plain HTML, CSS and JavaScript, with no build step and no dependencies.
 
 | Game | How it plays |
 | --- | --- |
@@ -14,6 +14,7 @@ Ten pocket-sized arcade games in one tiny web app. It's plain HTML, CSS and Java
 | **Echo** | Six crystals light up and sing a sequence. Tap them back in the same order. Each round adds a note. 3 lives, and a life back every 10 rounds. |
 | **Brick Bounce** | Slide anywhere to move the paddle, tap to launch. Break bricks in a row for bigger points. Catch capsules: W wide paddle, 3 multi-ball, S slow ball, ♥ extra life. |
 | **Mine Field** | Tap to dig, hold to flag (or switch modes below the board). Numbers count the touching mines. Tap a number whose mines are flagged to dig around it. Three board sizes, best time saved for each. |
+| **Dirt Rich** | A backyard dirt tycoon. Tap the pile to dig, the table to roll a ball, then rub it shiny to sell it. Rare balls are worth more, and the first of each kind goes on your shelf for a lasting bonus. Buy tools and hire moles that keep working while you're away, then move to a new yard for Golden Seeds. Progress saves automatically. |
 
 High scores, sound and haptics settings are saved on the device.
 
@@ -36,6 +37,7 @@ hop.js                Wall Hop
 echo.js               Echo
 brick.js              Brick Bounce
 mine.js               Mine Field
+dirt.js               Dirt Rich
 logo.svg              logo + browser tab icon
 apple-touch-icon.png  Home Screen icon (iOS needs a PNG)
 ```

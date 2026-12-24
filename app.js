@@ -10,10 +10,17 @@ import HopGame from './hop.js';
 import EchoGame from './echo.js';
 import BrickGame from './brick.js';
 import MineGame from './mine.js';
+import DirtGame from './dirt.js';
 
 const $ = (sel) => document.querySelector(sel);
 const fmt = (n) => Number(n).toLocaleString('en-US');
 const relPar = (d) => (d === 0 ? 'even par' : d > 0 ? `+${d}` : `−${-d}`);
+const money = (n) => {
+  const u = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp'];
+  let i = 0;
+  while (n >= 999.5 && i < u.length - 1) { n /= 1000; i++; }
+  return `$${i ? (n >= 100 ? n.toFixed(0) : n >= 10 ? n.toFixed(1) : n.toFixed(2)) : Math.floor(n)}${u[i]}`;
+};
 const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 
 const GAMES = {
@@ -59,6 +66,10 @@ const GAMES = {
       const k = b && ['hard', 'medium', 'easy'].find((x) => b[x]);
       return k ? `Best: ${mmss(b[k])} on ${k[0].toUpperCase()}${k.slice(1)}` : 'No fields cleared yet';
     },
+  },
+  dirt: {
+    Game: DirtGame,
+    best: (b) => (b && b.lifetime >= 1 ? `${money(b.lifetime)} earned · ${b.found}/${b.total} balls found` : 'No dirt sold yet'),
   },
 };
 
@@ -263,10 +274,11 @@ bindToggle($('#soundToggle'), 'sound');
 bindToggle($('#hapticToggle'), 'haptics');
 
 $('#resetScores').addEventListener('click', () => {
-  if (!confirm('Reset all high scores?')) return;
+  if (!confirm('Reset all high scores and progress, including your Dirt Rich yard?')) return;
   for (const id of Object.keys(GAMES)) store.remove(`best.${id}`);
   store.remove('ink.progress');
   store.remove('shot.progress');
+  store.remove('dirt.save');
   renderBests();
   sfx.back();
 });
