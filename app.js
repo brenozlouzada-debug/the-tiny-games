@@ -90,7 +90,7 @@ const GAMES = {
   },
   fish: {
     Game: FishGame,
-    best: (b) => (b && b.species ? `Best day: ${money(b.haul)} · ${b.species}/${b.total} fish found` : 'No fish caught yet'),
+    best: (b) => (b && b.species ? (b.spots ? `${b.species}/${b.total} fish · ${b.spots}/${b.spotTotal} spots` : `Best day: ${money(b.haul)} · ${b.species}/${b.total} fish found`) : 'No fish caught yet'),
   },
 };
 
