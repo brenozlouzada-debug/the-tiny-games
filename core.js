@@ -286,6 +286,43 @@ export const sfx = {
   },
   rare(t) { [0, 1, 2, 3].forEach((k) => tone(note(3 + t + k * 2, 392), 0.3, { type: 'triangle', vol: 0.11, delay: k * 0.07 })); },
 
+
+  // Candy Works
+  plop(i) { const f = note(5 + (i % 5), 392); tone(f, 0.1, { vol: 0.1, to: f * 0.65 }); },
+  press() { tone(170, 0.07, { type: 'square', vol: 0.05, to: 120 }); noise(0.05, { vol: 0.08, f: 900 }); },
+
+  // Speed Rush
+  speedup() { tone(1175, 0.05, { type: 'triangle', vol: 0.04, to: 1400 }); },
+  smash(big) {
+    noise(0.28, { vol: big ? 0.26 : 0.18, type: 'lowpass', f: 2600, to: 260 });
+    tone(big ? 200 : 280, 0.18, { type: 'square', vol: 0.05, to: 80 });
+  },
+  crash() {
+    noise(0.45, { vol: 0.32, type: 'lowpass', f: 1200, to: 110 });
+    tone(150, 0.4, { type: 'sawtooth', vol: 0.07, to: 45 });
+  },
+  trophy() { tone(1047, 0.06, { type: 'triangle', vol: 0.09 }); tone(1568, 0.14, { type: 'triangle', vol: 0.09, delay: 0.05 }); },
+  stumble() { tone(260, 0.16, { type: 'square', vol: 0.06, to: 110 }); noise(0.1, { vol: 0.08, f: 700 }); },
+
+  // Block Fit
+  snap() { tone(330, 0.06, { type: 'triangle', vol: 0.11, to: 280 }); noise(0.04, { vol: 0.06, type: 'bandpass', f: 1800 }); },
+  clear(n) {
+    for (let k = 0; k < Math.min(n + 2, 7); k++) tone(note(4 + k * 2), 0.18, { type: 'triangle', vol: 0.09, delay: k * 0.05 });
+    noise(0.25, { vol: 0.06, type: 'highpass', f: 3000 });
+  },
+
+  // Reel In
+  cast() { noise(0.32, { vol: 0.09, type: 'bandpass', f: 1600, to: 500, q: 1.4 }); },
+  plunk() { tone(520, 0.12, { vol: 0.12, to: 170 }); noise(0.18, { vol: 0.08, type: 'lowpass', f: 900, to: 200 }); },
+  bite() { tone(988, 0.07, { type: 'square', vol: 0.06 }); tone(1319, 0.1, { type: 'square', vol: 0.06, delay: 0.08 }); },
+  reel() { noise(0.03, { vol: 0.035, type: 'bandpass', f: 2600, q: 5 }); },
+  thrash() { noise(0.25, { vol: 0.12, type: 'lowpass', f: 1500, to: 300 }); },
+  lineSnap() { noise(0.14, { vol: 0.2, type: 'highpass', f: 3000 }); tone(1300, 0.22, { vol: 0.06, to: 260 }); },
+  landed(rare) {
+    tone(392, 0.12, { vol: 0.1, to: 520 });
+    [523, 659, 784].forEach((f, i) => tone(f, 0.2, { type: 'triangle', vol: 0.1, delay: 0.1 + i * 0.07 }));
+    if (rare) tone(1568, 0.4, { type: 'triangle', vol: 0.08, delay: 0.34 });
+  },
   // shared
   win() {
     [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.35, { type: 'triangle', vol: 0.13, delay: i * 0.09 }));

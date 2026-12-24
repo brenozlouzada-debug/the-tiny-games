@@ -275,6 +275,10 @@ svg { display: block; }
 #play[data-theme="brick"] { --accent: #5cc8ff; --accent-hi: #b8e8ff; --accent-ink: #041b33; }
 #play[data-theme="mine"]  { --accent: #ff6b6b; --accent-hi: #ffb3b3; --accent-ink: #2b0606; }
 #play[data-theme="dirt"]  { --accent: #ffcf5a; --accent-hi: #ffe9a8; --accent-ink: #2b1a00; }
+#play[data-theme="candy"] { --accent: #ff7ab8; --accent-hi: #ffc2de; --accent-ink: #3a0820; }
+#play[data-theme="speed"] { --accent: #ffb627; --accent-hi: #ffe08a; --accent-ink: #2b1700; }
+#play[data-theme="blocks"] { --accent: #3ee0b5; --accent-hi: #b5f7e4; --accent-ink: #04261d; }
+#play[data-theme="fish"]  { --accent: #4fd1ff; --accent-hi: #bdeeff; --accent-ink: #032536; }
 
 .topbar {
   position: relative;
@@ -665,6 +669,7 @@ svg { display: block; }
 .shop-buy:not(:disabled):active { transform: scale(0.95); }
 .shelf-ball { width: 34px; height: 34px; margin: 0 3px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, var(--b1), var(--b2) 72%); box-shadow: inset -3px -4px 6px rgba(0, 0, 0, 0.25); }
 .shelf-row.locked { opacity: 0.55; }
+.shop-row.hl { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .shelf-odds { font-size: 12px; font-weight: 900; color: var(--muted); white-space: nowrap; }
 .go-btn, .ctrl-btn { position: relative; }
 .go-btn.deal::after, .ctrl-btn.deal::after {

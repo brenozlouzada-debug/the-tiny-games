@@ -1,6 +1,6 @@
 # The Tiny Games
 
-Eleven pocket-sized games in one tiny web app. It's plain HTML, CSS and JavaScript, with no build step and no dependencies.
+Fifteen pocket-sized games in one tiny web app. It's plain HTML, CSS and JavaScript, with no build step and no dependencies.
 
 | Game | How it plays |
 | --- | --- |
@@ -15,6 +15,10 @@ Eleven pocket-sized games in one tiny web app. It's plain HTML, CSS and JavaScri
 | **Brick Bounce** | Slide anywhere to move the paddle, tap to launch. Break bricks in a row for bigger points. Catch capsules: W wide paddle, 3 multi-ball, S slow ball, ♥ extra life. |
 | **Mine Field** | Tap to dig, hold to flag (or switch modes below the board). Numbers count the touching mines. Tap a number whose mines are flagged to dig around it. Three board sizes, best time saved for each. |
 | **Dirt Rich** | A backyard dirt tycoon. Tap the pile to dig, the table to roll a ball, then rub it shiny to sell it. Rare balls are worth more, and the first of each kind goes on your shelf for a lasting bonus. Buy tools and hire moles that keep working while you're away, then move to a new yard for Golden Seeds. Progress saves automatically. |
+| **Candy Works** | A candy factory tycoon. Tap **Drop** to make candy, or buy droppers that make it for you. Candy rides the belts through machines that multiply its value (chocolate dip, sprinkler, glazer, gift wrapper) and sells when it reaches the truck. Tap a machine or dropper to upgrade it. Grab the golden gumdrop when it floats by. The factory keeps earning while you're away (up to 2 hours). |
+| **Speed Rush** | You gain speed every second. Tap left or right (or swipe) to change lanes. Smash through walls whose number is at or below your speed (green ones you can break, red ones you can't), grab speed pads and trophies, and dodge cones. Smashed walls and trophies earn wins: spend them on upgrades, then rebirth for a permanent speed boost. |
+| **Block Fit** | Drag the three pieces onto the 8×8 board. Fill a row or column to clear it; clear several at once or keep clearing turn after turn for a combo. The game ends when none of your pieces fit. Your board is saved if you leave. |
+| **Reel In** | Hold to charge your cast, let go to throw. Let the hook sink to the depth you want (deeper water has rarer fish), and tap the moment a fish bites. Then hold to reel and let go when the line gets tight or the fish thrashes. Too tight and the line snaps, too slack and it gets away. Catch as much as you can before sunset and fill your journal with all 12 fish. |
 
 High scores, sound and haptics settings are saved on the device.
 
@@ -38,6 +42,10 @@ echo.js               Echo
 brick.js              Brick Bounce
 mine.js               Mine Field
 dirt.js               Dirt Rich
+candy.js              Candy Works
+speed.js              Speed Rush
+blocks.js             Block Fit
+fish.js               Reel In
 logo.svg              logo + browser tab icon
 apple-touch-icon.png  Home Screen icon (iOS needs a PNG)
 ```

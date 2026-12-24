@@ -11,6 +11,10 @@ import EchoGame from './echo.js';
 import BrickGame from './brick.js';
 import MineGame from './mine.js';
 import DirtGame from './dirt.js';
+import CandyGame from './candy.js';
+import SpeedGame from './speed.js';
+import BlocksGame from './blocks.js';
+import FishGame from './fish.js';
 
 const $ = (sel) => document.querySelector(sel);
 const fmt = (n) => Number(n).toLocaleString('en-US');
@@ -21,6 +25,7 @@ const money = (n) => {
   while (n >= 999.5 && i < u.length - 1) { n /= 1000; i++; }
   return `$${i ? (n >= 100 ? n.toFixed(0) : n >= 10 ? n.toFixed(1) : n.toFixed(2)) : Math.floor(n)}${u[i]}`;
 };
+const big = (n) => money(n).slice(1);
 const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 
 const GAMES = {
@@ -70,6 +75,22 @@ const GAMES = {
   dirt: {
     Game: DirtGame,
     best: (b) => (b && b.lifetime >= 1 ? `${money(b.lifetime)} earned · ${b.found}/${b.total} balls found` : 'No dirt sold yet'),
+  },
+  candy: {
+    Game: CandyGame,
+    best: (b) => (b && b.earned >= 1 ? `${money(b.earned)} earned · ${big(b.made)} candies` : 'No candy made yet'),
+  },
+  speed: {
+    Game: SpeedGame,
+    best: (b) => (b && b.dist ? `Best: ${fmt(b.dist)} m · top speed ${big(b.speed)}` : 'No runs yet'),
+  },
+  blocks: {
+    Game: BlocksGame,
+    best: (b) => (b ? `Best: ${fmt(b.score)} · ${fmt(b.lines)} line${b.lines === 1 ? '' : 's'}` : 'No boards played yet'),
+  },
+  fish: {
+    Game: FishGame,
+    best: (b) => (b && b.species ? `Best day: ${money(b.haul)} · ${b.species}/${b.total} fish found` : 'No fish caught yet'),
   },
 };
 
@@ -274,11 +295,15 @@ bindToggle($('#soundToggle'), 'sound');
 bindToggle($('#hapticToggle'), 'haptics');
 
 $('#resetScores').addEventListener('click', () => {
-  if (!confirm('Reset all high scores and progress, including your Dirt Rich yard?')) return;
+  if (!confirm('Reset all high scores and saved progress, including your Dirt Rich yard, Candy Works factory and fish journal?')) return;
   for (const id of Object.keys(GAMES)) store.remove(`best.${id}`);
   store.remove('ink.progress');
   store.remove('shot.progress');
   store.remove('dirt.save');
+  store.remove('candy.save');
+  store.remove('speed.save');
+  store.remove('blocks.save');
+  store.remove('fish.save');
   renderBests();
   sfx.back();
 });
