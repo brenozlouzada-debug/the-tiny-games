@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>The Tiny Games</title>
+  <meta name="description" content="Three pocket-sized arcade games: Marble Golf, Rhythm Lockpicker and Color-Chain Pop.">
+  <meta name="theme-color" content="#110c24">
+
+  <!-- Safari "Add to Home Screen": opens full-screen with its own name and icon (no PWA manifest needed) -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Tiny Games">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="icon" type="image/svg+xml" href="logo.svg">
+
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+<div id="app">
+
+  <!-- ============ HUB ============ -->
+  <section id="hub" class="screen active" aria-label="Game menu">
+    <div class="hub-scroll scrollable">
+      <header class="brand">
+        <img class="logo" src="logo.svg" width="116" height="116" alt="The Tiny Games logo">
+        <h1>The Tiny Games</h1>
+        <p class="tagline">Three pocket-sized arcade games</p>
+      </header>
+
+      <nav class="cards" aria-label="Games">
+        <button class="game-card" data-game="golf" style="--c1:#1fb071;--c2:#0a6a63;--i:0">
+          <span class="card-art" aria-hidden="true">
+            <svg viewBox="0 0 64 64" width="58" height="58">
+              <ellipse cx="45" cy="21" rx="8" ry="4.2" fill="#062a1c"/>
+              <path d="M45 21V5" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>
+              <path d="M45 5l11 4-11 4z" fill="#ffd166"/>
+              <path d="M17 49C14 34 27 25 38 23" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="0.1 7.2" opacity=".85"/>
+              <circle cx="17" cy="50" r="7.5" fill="#fff"/>
+              <circle cx="14.6" cy="47.6" r="2.2" fill="#fff" opacity=".9"/>
+              <circle cx="19" cy="52" r="1.2" fill="#c9c4e6"/><circle cx="15" cy="53" r="1.1" fill="#c9c4e6"/><circle cx="21" cy="48" r="1.1" fill="#c9c4e6"/>
+            </svg>
+          </span>
+          <span class="card-body">
+            <span class="card-title">Marble Golf</span>
+            <span class="card-desc">Flick it, tilt it, curve it in.</span>
+            <span class="card-best" data-best="golf"></span>
+          </span>
+          <span class="card-go" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M9 5l7 7-7 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </button>
+
+        <button class="game-card" data-game="lock" style="--c1:#f2901d;--c2:#b8361b;--i:1">
+          <span class="card-art" aria-hidden="true">
+            <svg viewBox="0 0 64 64" width="58" height="58">
+              <circle cx="32" cy="32" r="25" fill="#2b1810" stroke="#ffd59a" stroke-width="3"/>
+              <circle cx="32" cy="32" r="21" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="3" stroke-dasharray="1.2 4.3"/>
+              <path d="M42.9 19A17 17 0 0 1 48 26.2" fill="none" stroke="#5ff7e6" stroke-width="6.5"/>
+              <path d="M32 32L45 21.1" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/>
+              <circle cx="32" cy="32" r="6.5" fill="#ffb636" stroke="#2b1810" stroke-width="2"/>
+            </svg>
+          </span>
+          <span class="card-body">
+            <span class="card-title">Rhythm Lockpicker</span>
+            <span class="card-desc">Tap on the beat. Crack the safe.</span>
+            <span class="card-best" data-best="lock"></span>
+          </span>
+          <span class="card-go" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M9 5l7 7-7 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </button>
+
+        <button class="game-card" data-game="pop" style="--c1:#e8468f;--c2:#6538ee;--i:2">
+          <span class="card-art" aria-hidden="true">
+            <svg viewBox="0 0 64 64" width="58" height="58">
+              <path d="M14 14L32 32L50 14" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="14" cy="14" r="7.5" fill="#ff5d73"/><circle cx="32" cy="14" r="7.5" fill="#ffc145"/><circle cx="50" cy="14" r="7.5" fill="#ff5d73"/>
+              <circle cx="14" cy="32" r="7.5" fill="#4cc9f0"/><circle cx="32" cy="32" r="7.5" fill="#ff5d73"/><circle cx="50" cy="32" r="7.5" fill="#a66bff"/>
+              <circle cx="14" cy="50" r="7.5" fill="#3ddc97"/><circle cx="32" cy="50" r="7.5" fill="#a66bff"/><circle cx="50" cy="50" r="7.5" fill="#ffc145"/>
+              <circle cx="14" cy="14" r="2.4" fill="#fff"/><circle cx="32" cy="32" r="2.4" fill="#fff"/><circle cx="50" cy="14" r="2.4" fill="#fff"/>
+            </svg>
+          </span>
+          <span class="card-body">
+            <span class="card-title">Color-Chain Pop</span>
+            <span class="card-desc">Drag a chain. Watch it burst.</span>
+            <span class="card-best" data-best="pop"></span>
+          </span>
+          <span class="card-go" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M9 5l7 7-7 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </button>
+      </nav>
+
+      <div class="settings">
+        <button class="toggle" id="soundToggle" aria-pressed="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <span>Sound</span><i class="switch" aria-hidden="true"></i>
+        </button>
+        <button class="toggle" id="hapticToggle" aria-pressed="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="8" y="3.5" width="8" height="17" rx="2.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4.5 8.5v7M19.5 8.5v7M2 10.5v3M22 10.5v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <span>Haptics</span><i class="switch" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <p class="install-hint" id="installHint" hidden>
+        <b>Play full-screen:</b> tap
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-label="Share"><path d="M12 3v12M7.5 7.5L12 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 10.5H6.5a1.5 1.5 0 0 0-1.5 1.5v7.5A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V12a1.5 1.5 0 0 0-1.5-1.5H16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        Share, then <b>Add to Home Screen</b>.
+      </p>
+
+      <button class="text-btn" id="resetScores">Reset high scores</button>
+    </div>
+  </section>
+
+  <!-- ============ GAME SCREEN ============ -->
+  <section id="play" class="screen" aria-label="Game">
+    <header class="topbar">
+      <button class="icon-btn" id="backBtn" aria-label="Back to menu">
+        <svg viewBox="0 0 24 24" width="22" height="22"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="hud" id="hud"></div>
+    </header>
+    <div class="stage" id="stage">
+      <canvas id="canvas"></canvas>
+      <div class="toasts" id="toasts" aria-live="polite"></div>
+    </div>
+    <div class="controls" id="controls" hidden></div>
+    <div class="overlay" id="overlay" hidden></div>
+  </section>
+
+</div>
+</body>
+</html>

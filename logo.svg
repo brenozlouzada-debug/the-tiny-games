@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>The Tiny Games</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4a28b0"/>
+      <stop offset="0.55" stop-color="#25165f"/>
+      <stop offset="1" stop-color="#120a30"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="46%" r="52%">
+      <stop offset="0" stop-color="#9b6bff" stop-opacity="0.6"/>
+      <stop offset="1" stop-color="#9b6bff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe08a"/>
+      <stop offset="0.5" stop-color="#ffb43c"/>
+      <stop offset="1" stop-color="#ff7a2f"/>
+    </linearGradient>
+    <radialGradient id="ball" cx="38%" cy="32%" r="78%">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.62" stop-color="#f1eefb"/>
+      <stop offset="1" stop-color="#c3bde0"/>
+    </radialGradient>
+    <radialGradient id="shade" cx="36%" cy="30%" r="82%">
+      <stop offset="0.55" stop-color="#6a62a0" stop-opacity="0"/>
+      <stop offset="1" stop-color="#4b4380" stop-opacity="0.55"/>
+    </radialGradient>
+    <pattern id="dimples" patternUnits="userSpaceOnUse" width="26" height="45" x="3" y="5">
+      <circle cx="13" cy="11.25" r="6.2" fill="#cdc7e6"/>
+      <circle cx="0" cy="33.75" r="6.2" fill="#cdc7e6"/>
+      <circle cx="26" cy="33.75" r="6.2" fill="#cdc7e6"/>
+    </pattern>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="9"/>
+    </filter>
+    <filter id="bloom" x="-100%" y="-100%" width="300%" height="300%">
+      <feGaussianBlur stdDeviation="11"/>
+    </filter>
+  </defs>
+
+  <!-- tile -->
+  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
+  <rect width="512" height="512" rx="116" fill="url(#glow)"/>
+
+  <!-- lock dial ring -->
+  <circle cx="256" cy="266" r="164" fill="none" stroke="#07031a" stroke-opacity="0.45" stroke-width="40" filter="url(#soft)"/>
+  <circle cx="256" cy="256" r="164" fill="none" stroke="url(#ring)" stroke-width="34"/>
+  <circle cx="256" cy="256" r="164" fill="none" stroke="#7a3410" stroke-opacity="0.5" stroke-width="18" stroke-dasharray="5 37.935"/>
+  <circle cx="256" cy="256" r="181" fill="none" stroke="#fff3cf" stroke-opacity="0.35" stroke-width="2"/>
+
+  <!-- dial pointer -->
+  <path d="M232 50h48l-24 44z" fill="#ffffff"/>
+  <path d="M232 50h48l-24 44z" fill="none" stroke="#2a1660" stroke-opacity="0.35" stroke-width="3" stroke-linejoin="round"/>
+
+  <!-- glowing puzzle dots chained along the dial -->
+  <path d="M414.4 298.4A164 164 0 0 1 298.4 414.4" fill="none" stroke="#ffffff" stroke-width="12" stroke-linecap="round" opacity="0.92"/>
+  <g>
+    <circle cx="414.4" cy="298.4" r="34" fill="#ff5fa2" opacity="0.8" filter="url(#bloom)"/>
+    <circle cx="372" cy="372" r="34" fill="#4cf0e0" opacity="0.8" filter="url(#bloom)"/>
+    <circle cx="298.4" cy="414.4" r="34" fill="#3ee08f" opacity="0.8" filter="url(#bloom)"/>
+    <circle cx="414.4" cy="298.4" r="23" fill="#ff5fa2" stroke="#ffffff" stroke-width="4"/>
+    <circle cx="372" cy="372" r="23" fill="#4cf0e0" stroke="#ffffff" stroke-width="4"/>
+    <circle cx="298.4" cy="414.4" r="23" fill="#3ee08f" stroke="#ffffff" stroke-width="4"/>
+    <circle cx="407" cy="291" r="6.5" fill="#ffffff" opacity="0.85"/>
+    <circle cx="364.6" cy="364.6" r="6.5" fill="#ffffff" opacity="0.85"/>
+    <circle cx="291" cy="407" r="6.5" fill="#ffffff" opacity="0.85"/>
+  </g>
+
+  <!-- golf ball -->
+  <circle cx="256" cy="270" r="98" fill="#07031a" opacity="0.5" filter="url(#soft)"/>
+  <circle cx="256" cy="256" r="96" fill="url(#ball)"/>
+  <circle cx="256" cy="256" r="96" fill="url(#dimples)" opacity="0.6"/>
+  <circle cx="256" cy="256" r="96" fill="url(#shade)"/>
+  <ellipse cx="222" cy="214" rx="30" ry="18" fill="#ffffff" opacity="0.8" transform="rotate(-32 222 214)"/>
+</svg>

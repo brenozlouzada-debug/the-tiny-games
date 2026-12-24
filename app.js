@@ -1,0 +1,257 @@
+// app.js — The Tiny Games: hub, navigation and the shared UI the three games use.
+import { store, settings, saveSettings, unlockAudio, sfx, haptic, isIOS, isStandalone } from './core.js';
+import GolfGame from './golf.js';
+import LockGame from './lock.js';
+import PopGame from './pop.js';
+
+const $ = (sel) => document.querySelector(sel);
+const fmt = (n) => Number(n).toLocaleString('en-US');
+const relPar = (d) => (d === 0 ? 'even par' : d > 0 ? `+${d}` : `−${-d}`);
+
+const GAMES = {
+  golf: {
+    Game: GolfGame,
+    best: (b) => (b ? `Best round: ${b.strokes} strokes (${relPar(b.strokes - b.par)})` : 'No rounds yet'),
+  },
+  lock: {
+    Game: LockGame,
+    best: (b) => (b ? `Best: ${fmt(b.score)} · safe ${b.level}` : 'No safes cracked yet'),
+  },
+  pop: {
+    Game: PopGame,
+    best: (b) => (b ? `Best: ${fmt(b.score)} · stage ${b.stage}` : 'No chains popped yet'),
+  },
+};
+
+const hubEl = $('#hub');
+const playEl = $('#play');
+const stageEl = $('#stage');
+const canvas = $('#canvas');
+const hudEl = $('#hud');
+const controlsEl = $('#controls');
+const overlayEl = $('#overlay');
+const toastsEl = $('#toasts');
+
+let current = null;
+
+/* ---------- shared UI handed to each game ---------- */
+const hud = {
+  set(items) {
+    hudEl.innerHTML = items
+      .map(([id, label, value]) => `<div class="chip" data-id="${id}"><span class="chip-label">${label}</span><span class="chip-value">${value}</span></div>`)
+      .join('');
+  },
+  update(id, value, pulse = false) {
+    const chip = hudEl.querySelector(`[data-id="${id}"]`);
+    if (!chip) return;
+    const el = chip.lastElementChild;
+    const v = String(value);
+    if (el.textContent === v) return;
+    el.textContent = v;
+    if (pulse) {
+      chip.classList.remove('pulse');
+      void chip.offsetWidth;
+      chip.classList.add('pulse');
+    }
+  },
+  warn(id, on) {
+    const chip = hudEl.querySelector(`[data-id="${id}"]`);
+    if (chip) chip.classList.toggle('warn', !!on);
+  },
+};
+
+function showOverlay({ kicker = '', title = '', text = '', steps = null, html = '', stats = null, badge = '', buttons = [] }) {
+  overlayEl.innerHTML = `
+    <div class="ov-card scrollable" role="dialog" aria-modal="true" aria-label="${title.replace(/<[^>]+>/g, '')}">
+      ${badge ? `<div class="ov-badge">${badge}</div>` : ''}
+      ${kicker ? `<div class="ov-kicker">${kicker}</div>` : ''}
+      <h2 class="ov-title">${title}</h2>
+      ${text ? `<p class="ov-text">${text}</p>` : ''}
+      ${steps ? `<ol class="ov-steps">${steps.map((s) => `<li><span>${s}</span></li>`).join('')}</ol>` : ''}
+      ${html}
+      ${stats ? `<div class="ov-stats">${stats.map(([k, v]) => `<div class="ov-stat"><span>${k}</span><b>${v}</b></div>`).join('')}</div>` : ''}
+      <div class="ov-actions"></div>
+    </div>`;
+  const actions = overlayEl.querySelector('.ov-actions');
+  for (const b of buttons) {
+    const el = document.createElement('button');
+    el.className = b.primary ? 'btn primary' : 'btn';
+    el.textContent = b.label;
+    el.addEventListener('click', () => {
+      sfx.ui();
+      haptic('light');
+      hideOverlay();
+      if (b.action) b.action();
+    });
+    actions.appendChild(el);
+  }
+  overlayEl.hidden = false;
+  requestAnimationFrame(() => overlayEl.classList.add('show'));
+  const primary = actions.querySelector('.primary');
+  if (primary && !matchMedia('(pointer: coarse)').matches) primary.focus({ preventScroll: true });
+}
+
+function hideOverlay() {
+  overlayEl.classList.remove('show');
+  overlayEl.hidden = true;
+  overlayEl.innerHTML = '';
+}
+
+function toast(text) {
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = text;
+  toastsEl.appendChild(el);
+  while (toastsEl.children.length > 3) toastsEl.firstChild.remove();
+  setTimeout(() => el.remove(), 1950);
+}
+
+// Size the shared canvas to the stage in device pixels (capped for performance).
+function fit() {
+  const r = stageEl.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  const w = Math.max(1, Math.round(r.width));
+  const h = Math.max(1, Math.round(r.height));
+  const cw = Math.round(w * dpr);
+  const ch = Math.round(h * dpr);
+  if (canvas.width !== cw || canvas.height !== ch) {
+    canvas.width = cw;
+    canvas.height = ch;
+  }
+  return { w, h, dpr };
+}
+
+const env = {
+  stage: stageEl,
+  canvas,
+  controls: controlsEl,
+  hud,
+  overlay: { show: showOverlay, hide: hideOverlay, get open() { return !overlayEl.hidden; } },
+  toast,
+  fit,
+  sfx,
+  haptic,
+  store,
+  settings,
+  saveSettings,
+  exit: () => closeGame(),
+};
+
+/* ---------- navigation ---------- */
+function openGame(id) {
+  const def = GAMES[id];
+  if (!def || current) return;
+  playEl.dataset.theme = id;
+  hudEl.innerHTML = '';
+  controlsEl.innerHTML = '';
+  controlsEl.hidden = true;
+  toastsEl.innerHTML = '';
+  hideOverlay();
+  hubEl.classList.remove('active');
+  playEl.classList.add('active');
+  current = new def.Game(env);
+  current.start();
+  history.pushState({ game: id }, '');
+}
+
+function closeGame(fromHistory = false) {
+  if (!current) return;
+  current.destroy();
+  current = null;
+  hideOverlay();
+  controlsEl.innerHTML = '';
+  controlsEl.hidden = true;
+  playEl.classList.remove('active');
+  hubEl.classList.add('active');
+  renderBests();
+  if (!fromHistory && history.state && history.state.game) {
+    skipPop++; // this back() fires popstate later; don't let it close the next game
+    history.back();
+  }
+}
+
+let skipPop = 0;
+window.addEventListener('popstate', () => {
+  if (skipPop > 0) {
+    skipPop--;
+    return;
+  }
+  if (current) {
+    sfx.back();
+    closeGame(true);
+  }
+});
+
+$('#backBtn').addEventListener('click', () => {
+  sfx.back();
+  haptic('light');
+  closeGame();
+});
+
+for (const card of document.querySelectorAll('.game-card')) {
+  card.addEventListener('click', () => {
+    sfx.ui();
+    haptic('light');
+    openGame(card.dataset.game);
+  });
+}
+
+/* ---------- hub ---------- */
+function renderBests() {
+  for (const el of document.querySelectorAll('[data-best]')) {
+    const id = el.dataset.best;
+    el.textContent = GAMES[id].best(store.get(`best.${id}`, null));
+  }
+}
+
+function bindToggle(btn, key) {
+  const sync = () => btn.setAttribute('aria-pressed', String(!!settings[key]));
+  sync();
+  btn.addEventListener('click', () => {
+    settings[key] = !settings[key];
+    saveSettings();
+    sync();
+    if (key === 'sound') {
+      unlockAudio();
+      sfx.toggle(settings.sound);
+    } else if (settings.haptics) {
+      haptic('medium');
+    }
+  });
+}
+bindToggle($('#soundToggle'), 'sound');
+bindToggle($('#hapticToggle'), 'haptics');
+
+$('#resetScores').addEventListener('click', () => {
+  if (!confirm('Reset all high scores?')) return;
+  for (const id of Object.keys(GAMES)) store.remove(`best.${id}`);
+  renderBests();
+  sfx.back();
+});
+
+if (isIOS && !isStandalone) $('#installHint').hidden = false;
+renderBests();
+
+/* ---------- mobile hardening ---------- */
+// Unlock Web Audio on the first gesture (and again after iOS suspends it).
+for (const ev of ['pointerdown', 'touchend', 'keydown']) {
+  window.addEventListener(ev, unlockAudio, { capture: true, passive: true });
+}
+// Block pinch-zoom and stray scrolling/bounce outside the scrollable areas.
+document.addEventListener('gesturestart', (e) => e.preventDefault());
+document.addEventListener('dblclick', (e) => e.preventDefault());
+document.addEventListener('touchmove', (e) => {
+  if (e.touches.length > 1 || !e.target.closest('.scrollable')) e.preventDefault();
+}, { passive: false });
+document.addEventListener('contextmenu', (e) => {
+  if (e.target.closest('#play')) e.preventDefault();
+});
+
+new ResizeObserver(() => { if (current) current.resize(); }).observe(stageEl);
+window.addEventListener('orientationchange', () => setTimeout(() => current && current.resize(), 250));
+
+document.addEventListener('visibilitychange', () => {
+  if (!current) return;
+  if (document.hidden) current.pause();
+  else current.resume();
+});

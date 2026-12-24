@@ -1,0 +1,82 @@
+# The Tiny Games
+
+Three pocket-sized arcade games in one tiny web app. It's plain HTML, CSS and JavaScript, with no build step and no dependencies.
+
+| Game | How it plays |
+| --- | --- |
+| **Marble Golf** | Pull back anywhere and release to shoot. While the marble rolls, tilt the phone (or hold the curve bar) to bend its path. 6 holes, par 18, with sand, water, boost pads, bumpers and a moving gate. |
+| **Rhythm Lockpicker** | Tap anywhere when the needle crosses a glowing pin. Every crack reverses the needle. Each safe adds pins, shrinks them and speeds up the needle. Wrong taps cost 1.5 s. |
+| **Color-Chain Pop** | Drag one path through 3+ touching tiles of the same color (diagonals count). Chains of 6+ leave a line-clear tile, 9+ leave a bomb. Reach each stage's goal within 20 moves. |
+
+High scores, sound and haptics settings are saved on the device.
+
+## Files
+
+Everything lives in one flat folder, which makes uploading from a phone easy:
+
+```
+index.html            page + home-screen meta tags
+style.css             all styling
+app.js                menu, navigation, shared UI
+core.js               sound (Web Audio), haptics, storage, particles
+golf.js               Marble Golf
+lock.js               Rhythm Lockpicker
+pop.js                Color-Chain Pop
+logo.svg              logo + browser tab icon
+apple-touch-icon.png  Home Screen icon (iOS needs a PNG)
+```
+
+This is **not** a PWA: there is no manifest and no service worker. Safari's **Add to Home Screen** still gives it its own icon and a full-screen window thanks to the `apple-mobile-web-app-*` tags in `index.html`. The games need an internet connection.
+
+---
+
+## Put it online from your iPhone (GitHub Pages)
+
+### 0. Get the files onto your phone
+AirDrop `the-tiny-games.zip` from your Mac to your iPhone. It lands in **Files › Downloads**. Tap it once to unzip it into a `the-tiny-games` folder.
+
+> Use Safari for steps 1–3. The GitHub app can't upload files or change Pages settings.
+
+### 1. Create the repository
+1. In Safari, sign in to **github.com**, then go to **github.com/new**.
+2. **Repository name:** `tiny-games` (any name works; it becomes part of your URL).
+3. Choose **Public**. Free GitHub Pages needs a public repo.
+4. Turn on **Add a README file**.
+5. Tap **Create repository**.
+
+### 2. Upload the files
+1. In the address bar tap **aA › Request Desktop Website**. GitHub's mobile layout hides the upload button.
+2. Tap **Add file › Upload files**, then **choose your files**, then **Choose Files**.
+3. Open the unzipped `the-tiny-games` folder, tap **Select** (top right), select **all the files**, then tap **Open**.
+4. Wait for the files to list, scroll down and tap **Commit changes**.
+
+### 3. Turn on GitHub Pages
+1. Open the repo's **Settings** tab, then **Pages** in the left sidebar.
+2. Under **Build and deployment › Source**, choose **Deploy from a branch**.
+3. Set **Branch** to `main` and the folder to `/ (root)`, then tap **Save**.
+4. Wait 1–2 minutes and refresh. The page shows **"Your site is live at `https://YOUR-USERNAME.github.io/tiny-games/`"**. Progress shows in the **Actions** tab.
+
+### 4. Add it to your Home Screen
+1. Open your site URL in Safari.
+2. Tap **Share › Add to Home Screen**. The name "Tiny Games" is pre-filled. On iOS 26, leave **Open as Web App** on.
+3. Tap **Add**. Launch it from the new icon: it opens full-screen, with no Safari bars.
+
+### Updating later
+Upload a changed file with the **same name** (it replaces the old one) and commit. GitHub can take a few minutes to publish and caches files for up to 10 minutes. After that, swipe the app closed and reopen it.
+
+---
+
+## Good to know
+- **No sound?** The iPhone's silent switch mutes web audio. Also check the Sound toggle in the menu.
+- **Haptics:** Android uses the vibration API. Safari on iPhone has no vibration API, so the app uses the iOS 18+ system haptic tick instead. Older iOS versions just stay silent.
+- **Tilt:** iOS asks for motion permission when you tap **Play with tilt** or the **Tilt** button (this needs HTTPS, which GitHub Pages provides). If you denied it, close the app fully and try again. The curve bar always works as a fallback.
+- **Scores:** a Home Screen app keeps its own storage, separate from Safari, so scores don't carry over between the two.
+
+## Run it locally (optional, on a computer)
+ES modules need a web server, not `file://`:
+
+```bash
+python3 -m http.server 8642
+```
+
+Then open http://localhost:8642.
