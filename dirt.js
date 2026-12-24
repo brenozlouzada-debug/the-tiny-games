@@ -1,8 +1,9 @@
 // dirt.js — Dirt Rich
 // A backyard dirt tycoon. Tap the pile to dig, roll 10 dirt into a ball, let it dry on the rack, then rub it
-// shiny on the cushion and it sells. Balls come in rarities (luck helps), and the first of each rarity goes on
-// your shelf for a permanent bonus. Spend cash on tools and a mole crew that works for you, even while you're away.
-// Earn enough and you can move to a new yard: start over, but keep Golden Seeds that boost every sale.
+// shiny on the cushion and it sells. Every ball rolls one of 157 dirt types, and sometimes an effect on top
+// (Shiny, Frozen, Blazing...). Rarer ones sell for more, and every new find adds a lasting bonus to sales and
+// luck. Spend cash on tools and a mole crew that works for you, even while you're away. Earn enough and you
+// can move to a new yard: start over, but keep Golden Seeds that boost every sale.
 import { TAU, clamp, lerp, rand, FONT, createLoop, Particles, Shake, roundRectPath } from './core.js';
 
 const W = 360;
@@ -11,24 +12,135 @@ const BALL_DIRT = 10;
 const OFFLINE_CAP = 3 * 3600;   // seconds of away-time that still pay out
 const YARD_GOAL = 1e6;          // earnings in this yard before you can move
 const SEED_BONUS = 0.1;         // each Golden Seed: +10% on every sale
+const SEED_LUCK = 0.05;         // ...and +5% luck
+const FIND_LUCK = 0.01;         // each dirt type found: +1% luck, for good
+const EFFECT_LUCK = 0.02;       // each effect found: +2% luck, for good
+const LUCKY_EVERY = 10;         // every 10th ball is a lucky roll...
+const LUCKY_MULT = 3;           // ...with 3× luck
+const WORM_LUCK = 4;            // the lucky worm: 4× luck for 30 s
+const TYPE_REACH = 10;          // with luck ×1, every type up to 1 in 10 is equally likely
+const NO_EFFECT = 0.65;         // how much "no effect" weighs against the effects (about 1 ball in 3 gets one at the start)
 
-const TIERS = [
-  { name: 'Mud Ball', mult: 1, odds: 1, color: '#7a4a24', hi: '#b98352', keep: 0 },
-  { name: 'Sandy', mult: 2, odds: 5, color: '#cfa766', hi: '#f6e2b5', keep: 5 },
-  { name: 'Clay', mult: 4, odds: 15, color: '#c25e35', hi: '#f2a07a', keep: 10 },
-  { name: 'Mossy', mult: 9, odds: 50, color: '#4f9a3c', hi: '#b2e68c', keep: 20 },
-  { name: 'Ruby', mult: 25, odds: 200, color: '#cf2752', hi: '#ff9ab5', keep: 40 },
-  { name: 'Golden', mult: 80, odds: 1000, color: '#e2ac12', hi: '#fff3b0', keep: 75 },
-  { name: 'Starlit', mult: 300, odds: 6000, color: '#4b3cc9', hi: '#cfc6ff', keep: 150 },
+// Rarity groups: how many types, their odds (1 in lo up to 1 in hi, before luck), and the sales bonus each find adds.
+const GROUPS = [
+  { name: 'Common', color: '#d8c6a8', n: 20, lo: 2, hi: 9.5, keep: 1 },
+  { name: 'Uncommon', color: '#8be27e', n: 23, lo: 10, hi: 95, keep: 2 },
+  { name: 'Rare', color: '#66c0ff', n: 23, lo: 100, hi: 950, keep: 4 },
+  { name: 'Epic', color: '#cf94ff', n: 23, lo: 1000, hi: 9500, keep: 8 },
+  { name: 'Legendary', color: '#ffc844', n: 23, lo: 1e4, hi: 9.5e4, keep: 15 },
+  { name: 'Mythic', color: '#ff6f9c', n: 23, lo: 1e5, hi: 9.5e5, keep: 30 },
+  { name: 'Secret', color: '#ffffff', n: 22, lo: 1e6, hi: 1e7, keep: 60 },
 ];
 
+// name, hue, saturation, lightness, surface pattern; in rarity order (the Mud Ball is the fallback roll)
+const TYPE_ROWS = [
+  // common
+  ['Mud Ball', 28, 50, 30, 'speck'], ['Pebbly', 30, 12, 50, 'spot'], ['Loamy', 24, 45, 24, 'speck'], ['Sandy', 40, 55, 62, 'speck'],
+  ['Silty', 35, 25, 52, 'plain'], ['Peaty', 20, 40, 17, 'speck'], ['Chalky', 45, 18, 82, 'spot'], ['Gravelly', 220, 6, 52, 'spot'],
+  ['Dusty', 35, 22, 66, 'plain'], ['Rusty', 16, 62, 40, 'speck'], ['Ashy', 240, 4, 36, 'speck'], ['Grassy', 100, 45, 40, 'speck'],
+  ['Rooty', 28, 45, 30, 'band'], ['Pine Needle', 90, 35, 30, 'swirl'], ['Acorn', 30, 58, 38, 'band'], ['Puddle', 205, 28, 40, 'swirl'],
+  ['Wormy', 345, 40, 58, 'band'], ['Crumbly', 32, 40, 46, 'spot'], ['Garden', 80, 40, 34, 'spot'], ['Compost', 40, 35, 22, 'speck'],
+  // uncommon
+  ['Clay', 15, 58, 48, 'plain'], ['Red Clay', 4, 60, 42, 'plain'], ['Terracotta', 16, 65, 52, 'band'], ['Mossy', 105, 45, 42, 'spot'],
+  ['Fern', 125, 40, 34, 'swirl'], ['Clover', 135, 50, 40, 'spot'], ['Riverbed', 195, 25, 45, 'spot'], ['Marsh', 80, 30, 30, 'swirl'],
+  ['Bog', 70, 30, 21, 'swirl'], ['Basalt', 220, 10, 27, 'facet'], ['Slate', 210, 16, 40, 'band'], ['Granite', 0, 6, 60, 'speck'],
+  ['Copper', 22, 70, 45, 'facet'], ['Iron', 210, 8, 45, 'facet'], ['Coal', 0, 0, 13, 'speck'], ['Ochre', 40, 70, 50, 'plain'],
+  ['Sienna', 20, 60, 35, 'band'], ['Umber', 25, 35, 25, 'band'], ['Lilac Loam', 280, 30, 60, 'speck'], ['Mushroom', 20, 25, 70, 'spot'],
+  ['Honey', 40, 85, 55, 'swirl'], ['Cocoa', 20, 45, 28, 'swirl'], ['Cinnamon', 18, 65, 40, 'band'],
+  // rare
+  ['Ruby', 348, 72, 46, 'facet'], ['Jade', 150, 55, 40, 'facet'], ['Amber', 35, 90, 50, 'swirl'], ['Turquoise', 175, 60, 45, 'spot'],
+  ['Opal', 200, 35, 80, 'swirl'], ['Sapphire', 222, 72, 45, 'facet'], ['Emerald', 145, 70, 36, 'facet'], ['Topaz', 30, 85, 55, 'facet'],
+  ['Garnet', 350, 60, 30, 'facet'], ['Amethyst', 275, 55, 50, 'facet'], ['Coral', 10, 75, 62, 'spot'], ['Pearl', 40, 25, 88, 'plain'],
+  ['Obsidian', 270, 25, 12, 'facet'], ['Lava Rock', 10, 80, 32, 'crack'], ['Glacier', 195, 60, 78, 'facet'], ['Sulfur', 55, 85, 55, 'speck'],
+  ['Quartz', 0, 0, 90, 'facet'], ['Malachite', 150, 60, 30, 'band'], ['Lapis', 225, 65, 38, 'speck'], ['Rose Quartz', 345, 55, 78, 'facet'],
+  ['Peacock', 185, 70, 35, 'swirl'], ['Tiger Eye', 35, 75, 40, 'band'], ['Moonstone', 220, 25, 75, 'swirl'],
+  // epic
+  ['Golden', 45, 88, 50, 'plain'], ['Silver', 210, 12, 74, 'facet'], ['Platinum', 200, 12, 85, 'swirl'], ['Neon', 300, 100, 55, 'band'],
+  ['Frostbite', 190, 80, 70, 'crack'], ['Magma', 15, 95, 45, 'crack'], ['Thunder', 55, 100, 55, 'crack'], ['Toxic', 95, 90, 45, 'spot'],
+  ['Candy', 330, 80, 70, 'band'], ['Bubblegum', 320, 75, 75, 'spot'], ['Aurora', 160, 70, 55, 'swirl'], ['Sunset', 20, 90, 60, 'band'],
+  ['Ocean', 205, 80, 40, 'swirl'], ['Jungle', 120, 60, 30, 'spot'], ['Desert Rose', 15, 55, 65, 'swirl'], ['Midnight', 235, 50, 20, 'twinkle'],
+  ['Ember', 12, 90, 45, 'crack'], ['Blizzard', 200, 40, 88, 'speck'], ['Storm', 230, 30, 35, 'crack'], ['Starlit', 248, 58, 48, 'twinkle'],
+  ['Ghost', 240, 25, 86, 'swirl'], ['Cherry Blossom', 340, 65, 80, 'spot'], ['Electric', 190, 100, 55, 'crack'],
+  // legendary
+  ['Phoenix', 15, 95, 50, 'swirl'], ['Dragon Scale', 140, 70, 30, 'facet'], ['Kraken', 260, 50, 30, 'swirl'], ['Unicorn', 300, 60, 80, 'rainbow'],
+  ['Meteor', 20, 50, 30, 'crack'], ['Comet', 195, 80, 65, 'twinkle'], ['Nebula', 285, 70, 45, 'swirl'], ['Solar Flare', 35, 100, 55, 'crack'],
+  ['Lunar', 220, 20, 80, 'spot'], ['Thunderbird', 50, 100, 50, 'band'], ['Mermaid', 170, 70, 50, 'spot'], ['Wizard', 265, 65, 40, 'twinkle'],
+  ['Fairy Dust', 310, 70, 75, 'twinkle'], ['Titan', 30, 20, 40, 'facet'], ['Volcano', 5, 85, 35, 'crack'], ['Tsunami', 200, 85, 45, 'band'],
+  ['Crystal Cave', 190, 60, 70, 'facet'], ['Ancient Relic', 40, 45, 45, 'band'], ['Pharaoh', 45, 80, 45, 'band'], ['Samurai', 0, 75, 40, 'band'],
+  ['Viking', 210, 30, 50, 'facet'], ['Pirate Gold', 45, 90, 45, 'spot'], ['Royal', 270, 70, 40, 'twinkle'],
+  // mythic
+  ['Galaxy', 260, 70, 30, 'twinkle'], ['Supernova', 40, 100, 60, 'crack'], ['Black Hole', 270, 30, 8, 'swirl'], ['Quasar', 200, 100, 60, 'twinkle'],
+  ['Stardust', 50, 60, 70, 'twinkle'], ['Moonbeam', 210, 50, 85, 'swirl'], ['Sunforged', 30, 100, 55, 'facet'], ['Thunderstorm', 230, 70, 40, 'crack'],
+  ['Glacierheart', 190, 90, 75, 'facet'], ['Abyssal', 240, 80, 20, 'swirl'], ['Elder Root', 100, 50, 30, 'band'], ['World Tree', 120, 60, 40, 'swirl'],
+  ['Prism', 0, 0, 92, 'rainbow'], ['Chronos', 45, 40, 55, 'band'], ['Eclipse', 30, 80, 20, 'swirl'], ['Inferno', 5, 100, 45, 'crack'],
+  ['Tempest', 185, 70, 50, 'swirl'], ['Spectral', 170, 60, 80, 'twinkle'], ['Ironclad', 210, 15, 35, 'facet'], ['Diamond', 195, 35, 92, 'facet'],
+  ['Orichalcum', 25, 85, 55, 'facet'], ['Starsteel', 185, 45, 75, 'facet'], ['Dreamy', 290, 50, 80, 'swirl'],
+  // secret
+  ['Celestial', 50, 90, 75, 'twinkle'], ['Seraph', 45, 70, 88, 'twinkle'], ['Cosmos', 275, 80, 40, 'twinkle'], ['Infinity', 300, 80, 55, 'swirl'],
+  ['Genesis', 120, 70, 60, 'swirl'], ['Oblivion', 260, 50, 10, 'swirl'], ['Paradise', 160, 70, 60, 'spot'], ['Starforge', 20, 100, 55, 'crack'],
+  ['Aether', 200, 60, 85, 'twinkle'], ['Zenith', 50, 100, 60, 'facet'], ['Nova Prime', 35, 100, 60, 'twinkle'], ['Eternity', 270, 60, 70, 'swirl'],
+  ['Heartwood', 25, 60, 45, 'band'], ['Crown Jewel', 330, 80, 55, 'facet'], ['Starborn', 230, 80, 60, 'twinkle'], ['Luminous', 55, 100, 80, 'twinkle'],
+  ['Hyperion', 40, 100, 50, 'crack'], ['Omniverse', 280, 90, 50, 'rainbow'], ['Primordial', 100, 40, 25, 'crack'], ['Spectrum', 0, 0, 50, 'rainbow'],
+  ['Golden Age', 45, 95, 55, 'twinkle'], ['The First Dirt', 28, 55, 32, 'twinkle'],
+];
+
+// name, how it looks (parts joined by +), color; in rarity order, from 1 in 12 up to 1 in 150,000 before luck
+const EFFECT_ROWS = [
+  ['Shiny', 'sparkle', '#ffffff'], ['Sunny', 'glow', '#ffd166'], ['Bubbly', 'bubble', '#c4ecff'],
+  ['Leafy', 'leaf', '#7ed957'], ['Frosty', 'frost', '#dff7ff'], ['Toasty', 'flame', '#ff9a3c'],
+  ['Sparkly', 'sparkle+glow', '#ffe58a'], ['Glowing', 'glow', '#9dff8a'], ['Dewy', 'drip', '#8fdcff'],
+  ['Lovely', 'heart', '#ff7aa8'], ['Starry', 'star', '#fff3b0'], ['Misty', 'smoke', '#e8e6ff'],
+  ['Frozen', 'frost+glow', '#9fe8ff'], ['Blazing', 'flame+glow', '#ff5a1f'], ['Charged', 'bolt+glow', '#7af0ff'],
+  ['Radioactive', 'bubble+glow', '#b6ff3c'], ['Gilded', 'tint+sparkle', '#ffcf3f'], ['Chrome', 'tint', '#e4ebf5'],
+  ['Crystal', 'tint+sparkle', '#9ff3ff'], ['Molten', 'crack+glow', '#ff7a1a'], ['Stormy', 'bolt+smoke', '#b8c4ff'],
+  ['Haunted', 'shadow+smoke', '#b48cff'], ['Rainbow', 'rainbow', '#ff8fd0'], ['Cosmic', 'star+glow+orbit', '#c58cff'],
+  ['Solar', 'rays+glow', '#ffb020'], ['Moonlit', 'orbit+glow', '#cfe0ff'], ['Crowned', 'crown+sparkle', '#ffd23f'],
+  ['Prismatic', 'rainbow+sparkle+rays', '#ffffff'], ['Void', 'void', '#8a4dff'], ['Divine', 'halo+rays+sparkle', '#fff0a8'],
+];
+
+const nice = (v) => Number(v.toPrecision(2));   // 2 significant digits
+const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+
+const TYPES = [];
+{
+  let k = 0;
+  GROUPS.forEach((G, g) => {
+    const first = g === 0 ? 1 : 0;   // the Mud Ball has no odds of its own: it's what you get when nothing else hits
+    TYPE_ROWS.slice(k, k + G.n).forEach(([name, h, s, l, pat], j) => {
+      const odds = j < first ? 1 : nice(G.lo * Math.pow(G.hi / G.lo, (j - first) / (G.n - first - 1)));
+      const lit = Math.min(94, l + 26);
+      TYPES.push({
+        id: slug(name), name, g, odds, pat, keep: G.keep,
+        mult: odds <= 1 ? 1 : nice(Math.pow(odds, 0.45)),
+        color: `hsl(${h}, ${s}%, ${l}%)`,
+        hi: `hsl(${h}, ${s}%, ${lit}%)`,
+        aura: `hsla(${h}, ${Math.max(s, 40)}%, ${Math.max(60, lit)}%, 0.5)`,
+        aura0: `hsla(${h}, ${Math.max(s, 40)}%, ${Math.max(60, lit)}%, 0)`,
+      });
+    });
+    k += G.n;
+  });
+}
+const EFFECTS = EFFECT_ROWS.map(([name, look, color], rank) => {
+  const odds = nice(12 * Math.pow(150000 / 12, rank / (EFFECT_ROWS.length - 1)));
+  return {
+    id: slug(name), name, odds, look: look.split('+'), color, rank,
+    rgb: [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16)).join(','),
+    mult: nice(Math.pow(odds, 0.28)),
+  };
+});
+const TYPE_INDEX = Object.fromEntries(TYPES.map((t, i) => [t.id, i]));
+const EFFECT_INDEX = Object.fromEntries(EFFECTS.map((e, i) => [e.id, i]));
+const EFFECT_DEMO = TYPE_INDEX['loamy'];   // the plain ball used to show off effects in the collection
+
 const dirtPerTap = (l) => Math.round(Math.pow(1.6, l));
-const baseValue = (l) => 5 * Math.pow(1.35, l);
+const baseValue = (l) => 2 * Math.pow(1.35, l);
 const slotsOf = (l) => 3 + l;
 const dryTime = (l) => 8 * Math.pow(0.85, l);
 const RUBS = [5, 4, 3, 2, 1];
 const shinePerTap = (l) => 1 / RUBS[Math.min(l, RUBS.length - 1)];
-const luckOf = (l) => 1 + 0.3 * l;
+const luckOf = (l) => 1 + 0.4 * l;
+const glitterOf = (l) => 1 + 0.2 * l;
 const digRate = (l) => 1.2 * l;     // auto digs a second
 const rollRate = (l) => 0.35 * l;   // auto rolls a second
 const polishRate = (l) => 0.3 * l;  // shine a second (1 = a finished ball)
@@ -44,6 +156,7 @@ const short = (n) => {
   return (n >= 100 ? n.toFixed(0) : n >= 10 ? n.toFixed(1) : n.toFixed(2)) + SUFFIX[i];
 };
 const money = (n) => `$${short(n)}`;
+const price = (n) => (n < 10 ? `$${n.toFixed(2)}` : n < 100 ? `$${n.toFixed(1)}` : money(n));   // keeps the cents on small amounts
 const duration = (s) => (s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.floor((s % 3600) / 60)} min` : s >= 60 ? `${Math.floor(s / 60)} min` : `${Math.floor(s)} s`);
 
 const MOLE = '<svg viewBox="0 0 40 40" width="30" height="30" aria-hidden="true"><ellipse cx="20" cy="25" rx="13" ry="12" fill="#7a6656"/><ellipse cx="20" cy="29" rx="8" ry="7" fill="#a8927e"/><path d="M7 17a13 9 0 0 1 26 0z" fill="#ffcf3f"/><rect x="5" y="15.5" width="30" height="3.4" rx="1.7" fill="#e8a91c"/><circle cx="20" cy="25" r="3.2" fill="#ff8fa8"/><path d="M14 21.5h3M23 21.5h3" stroke="#2a1d14" stroke-width="1.8" stroke-linecap="round"/></svg>';
@@ -51,11 +164,12 @@ const MOLE = '<svg viewBox="0 0 40 40" width="30" height="30" aria-hidden="true"
 // val(level) is the number shown in the shop, unit says what it measures
 const UPGRADES = [
   { id: 'shovel', name: 'Bigger shovel', icon: '🪏', base: 15, grow: 1.6, max: 40, val: (l) => short(dirtPerTap(l)), unit: 'dirt a tap' },
-  { id: 'soil', name: 'Richer topsoil', icon: '🌱', base: 40, grow: 1.7, max: 80, val: (l) => money(baseValue(l)), unit: 'base price' },
+  { id: 'soil', name: 'Richer topsoil', icon: '🌱', base: 40, grow: 1.7, max: 80, val: (l) => price(baseValue(l)), unit: 'base price' },
   { id: 'cloth', name: 'Softer cloth', icon: '🧽', base: 30, grow: 2.4, max: RUBS.length - 1, val: (l) => String(RUBS[l]), unit: 'rubs a ball' },
   { id: 'rack', name: 'Longer rack', icon: '🪵', base: 60, grow: 2.1, max: 9, val: (l) => String(slotsOf(l)), unit: 'drying spots' },
   { id: 'lamp', name: 'Sun lamp', icon: '☀️', base: 50, grow: 1.75, max: 14, val: (l) => `${dryTime(l).toFixed(1)} s`, unit: 'to dry' },
-  { id: 'charm', name: 'Lucky charm', icon: '🍀', base: 200, grow: 2.2, max: 30, val: (l) => `${luckOf(l).toFixed(1)}×`, unit: 'luck' },
+  { id: 'charm', name: 'Lucky charm', icon: '🍀', base: 200, grow: 2, max: 40, val: (l) => `${luckOf(l).toFixed(1)}×`, unit: 'luck' },
+  { id: 'glitter', name: 'Glitter jar', icon: '✨', base: 500, grow: 2.1, max: 25, val: (l) => `${glitterOf(l).toFixed(1)}×`, unit: 'effect luck' },
   { id: 'digger', name: 'Digger mole', icon: MOLE, mole: true, base: 100, grow: 1.85, max: 60, val: (l) => digRate(l).toFixed(1), unit: 'digs a second' },
   { id: 'roller', name: 'Roller mole', icon: MOLE, mole: true, base: 250, grow: 1.85, max: 60, val: (l) => rollRate(l).toFixed(2), unit: 'balls rolled a second' },
   { id: 'polisher', name: 'Polisher mole', icon: MOLE, mole: true, base: 400, grow: 1.85, max: 60, val: (l) => polishRate(l).toFixed(1), unit: 'balls polished a second' },
@@ -96,7 +210,7 @@ export default class DirtGame {
     this.flyers = [];
     this.bump = { pile: 0, table: 0, pad: 0 };
     this.worm = null;
-    this.wormIn = rand(15, 25);
+    this.wormIn = rand(12, 20);
     this.boost = 0;
     this.saveIn = 5;
     this.hudIn = 0;
@@ -117,32 +231,52 @@ export default class DirtGame {
     const lv = {};
     for (const u of UPGRADES) lv[u.id] = 0;
     const S = {
-      v: 1, cash: 0, dirt: 0, lv, rack: [], pad: null,
-      found: TIERS.map(() => false), kept: TIERS.map(() => false),
+      v: 2, cash: 0, dirt: 0, lv, rack: [], pad: null,
+      found: TYPES.map(() => false), effects: EFFECTS.map(() => false), rolls: 0,
       seeds: 0, earned: 0, lifetime: 0, sold: 0, yards: 1, savedAt: 0,
     };
-    this.isNew = !(d && d.v === 1);
+    this.isNew = !(d && (d.v === 1 || d.v === 2));
+    let rack = [];
+    let pad = null;
     if (!this.isNew) {
-      Object.assign(S, d);
-      S.lv = Object.assign(lv, d.lv || {});
-      S.found = TIERS.map((_, i) => !!(d.found && d.found[i]));
-      S.kept = TIERS.map((_, i) => !!(d.kept && d.kept[i]));
+      const { found, kept, effects, rack: r, pad: p, lv: dlv, v, ...rest } = d;
+      Object.assign(S, rest);
+      S.v = 2;
+      S.lv = Object.assign(lv, dlv || {});
+      if (v === 1) {
+        // version 1 had 7 kinds of ball, saved by position
+        const OLD = ['mud-ball', 'sandy', 'clay', 'mossy', 'ruby', 'golden', 'starlit'].map((id) => TYPE_INDEX[id]);
+        OLD.forEach((ti, i) => { if ((found && found[i]) || (kept && kept[i])) S.found[ti] = true; });
+        rack = (r || []).map((b) => ({ tier: OLD[b.tier] ?? 0, eff: -1, t: b.t }));
+        pad = p ? { tier: OLD[p.tier] ?? 0, eff: -1, shine: p.shine } : null;
+      } else {
+        for (const id of found || []) if (id in TYPE_INDEX) S.found[TYPE_INDEX[id]] = true;
+        for (const id of effects || []) if (id in EFFECT_INDEX) S.effects[EFFECT_INDEX[id]] = true;
+        const eff = (id) => (id && id in EFFECT_INDEX ? EFFECT_INDEX[id] : -1);
+        rack = (r || []).map((b) => ({ tier: TYPE_INDEX[b.k] ?? 0, eff: eff(b.e), t: b.t }));
+        pad = p ? { tier: TYPE_INDEX[p.k] ?? 0, eff: eff(p.e), shine: p.shine } : null;
+      }
     }
-    S.rack = (S.rack || []).slice(0, slotsOf(S.lv.rack)).map((b, i) => ({ tier: b.tier, t: b.t, ...slotPos(i) }));
-    if (S.pad) S.pad = { tier: S.pad.tier, shine: S.pad.shine, ...PAD_BALL };
+    S.rack = rack.slice(0, slotsOf(S.lv.rack)).map((b, i) => ({ ...b, ...slotPos(i) }));
+    S.pad = pad ? { ...pad, ...PAD_BALL } : null;
     return S;
   }
 
   save() {
     const S = this.S;
     S.savedAt = Date.now();
+    const eid = (e) => (e >= 0 ? EFFECTS[e].id : 0);
     this.env.store.set('dirt.save', {
       ...S,
-      rack: S.rack.map((b) => ({ tier: b.tier, t: b.t })),
-      pad: S.pad ? { tier: S.pad.tier, shine: S.pad.shine } : null,
+      found: TYPES.filter((_, i) => S.found[i]).map((t) => t.id),
+      effects: EFFECTS.filter((_, i) => S.effects[i]).map((e) => e.id),
+      rack: S.rack.map((b) => ({ k: TYPES[b.tier].id, e: eid(b.eff), t: b.t })),
+      pad: S.pad ? { k: TYPES[S.pad.tier].id, e: eid(S.pad.eff), shine: S.pad.shine } : null,
     });
-    this.env.store.set('best.dirt', { lifetime: S.lifetime, found: S.found.filter(Boolean).length, total: TIERS.length });
+    this.env.store.set('best.dirt', { lifetime: S.lifetime, found: this.count(S.found), total: TYPES.length, effects: this.count(S.effects), effTotal: EFFECTS.length });
   }
+
+  count(list) { return list.reduce((a, f) => a + (f ? 1 : 0), 0); }
 
   /* ---------- lifecycle ---------- */
   start() {
@@ -192,31 +326,46 @@ export default class DirtGame {
   }
 
   /* ---------- numbers ---------- */
-  luck() { return luckOf(this.S.lv.charm) * (this.boost > 0 ? 3 : 1); }
-
-  bonus() {
-    const kept = TIERS.reduce((a, t, i) => a + (this.S.kept[i] ? t.keep : 0), 0);
-    return (1 + kept / 100) * (1 + this.S.seeds * SEED_BONUS);
+  // luck that lasts: charm, everything you've found, and Golden Seeds
+  baseLuck() {
+    const S = this.S;
+    return luckOf(S.lv.charm) * (1 + this.count(S.found) * FIND_LUCK + this.count(S.effects) * EFFECT_LUCK) * (1 + S.seeds * SEED_LUCK);
   }
 
-  valueOf(tier) { return baseValue(this.S.lv.soil) * TIERS[tier].mult * this.bonus(); }
+  luck() { return this.baseLuck() * (this.boost > 0 ? WORM_LUCK : 1); }
 
-  // chance of each tier: rarest is checked first, so each tier's chance excludes the rarer ones
-  chances(luck = this.luck()) {
-    const p = TIERS.map(() => 0);
-    let rest = 1;
-    for (let i = TIERS.length - 1; i > 0; i--) {
-      const c = Math.min(1, luck / TIERS[i].odds);
-      p[i] = rest * c;
-      rest *= 1 - c;
-    }
-    p[0] = rest;
+  // effects get a gentler share of your luck, so not every ball has one
+  effLuck(luck) { return Math.pow(luck, 0.6) * glitterOf(this.S.lv.glitter); }
+
+  bonus() {
+    let keep = 0;
+    TYPES.forEach((t, i) => { if (this.S.found[i]) keep += t.keep; });
+    return (1 + keep / 100) * (1 + this.S.seeds * SEED_BONUS);
+  }
+
+  valueOf(tier, eff = -1) { return baseValue(this.S.lv.soil) * TYPES[tier].mult * (eff >= 0 ? EFFECTS[eff].mult : 1) * this.bonus(); }
+
+  // Chance of each entry. Every kind weighs luck ÷ odds, up to a full 1 once your luck has caught up with it.
+  // So luck makes rare finds likelier, a rarer kind is never likelier than a more common one, and no kind is
+  // ever ruled out. For effects, "no effect" weighs in too: p.none is its chance.
+  chances(list, luck, none = 0) {
+    const p = list.map((x) => Math.min(1, luck / x.odds));
+    const z = p.reduce((a, w) => a + w, none);
+    for (let i = 0; i < p.length; i++) p[i] /= z;
+    p.none = none / z;
     return p;
   }
 
-  rollTier() {
-    const luck = this.luck();
-    for (let i = TIERS.length - 1; i > 0; i--) if (Math.random() < luck / TIERS[i].odds) return i;
+  typeChances(luck) { return this.chances(TYPES, luck * TYPE_REACH); }
+  effectChances(luck) { return this.chances(EFFECTS, luck, NO_EFFECT); }
+
+  pick(p) {
+    let r = Math.random() - p.none;
+    if (r < 0) return -1;
+    for (let i = p.length - 1; i > 0; i--) {
+      r -= p[i];
+      if (r < 0) return i;
+    }
     return 0;
   }
 
@@ -233,9 +382,12 @@ export default class DirtGame {
       const flow = Math.min(supply, rollRate(lv.roller), slotsOf(lv.rack) / dryTime(lv.lamp), polishRate(lv.polisher));
       balls = Math.floor(flow * sec);
     }
-    const p = this.chances(luckOf(lv.charm));
-    const avg = p.reduce((a, c, i) => a + c * this.valueOf(i), 0);
-    const cash = balls * avg;
+    const luck = this.baseLuck();
+    const pt = this.typeChances(luck);
+    const pe = this.effectChances(this.effLuck(luck));
+    const avgType = pt.reduce((a, c, i) => a + c * TYPES[i].mult, 0);
+    const avgEffect = pe.none + pe.reduce((a, c, i) => a + c * EFFECTS[i].mult, 0);
+    const cash = balls * baseValue(lv.soil) * avgType * avgEffect * this.bonus();
     const dirtBefore = S.dirt;
     S.dirt = Math.max(0, S.dirt + dig * sec - balls * BALL_DIRT);
     S.cash += cash;
@@ -257,6 +409,7 @@ export default class DirtGame {
         'Tap the <b>dirt pile</b> to dig. Every 10 dirt makes one ball.',
         'Tap the <b>table</b> to roll a ball. It dries on the rack by itself.',
         'Tap the ball on the <b>cushion</b> to polish it. Once it shines, it sells.',
+        `Every ball is one of <b>${TYPES.length} dirt types</b>, sometimes with an <b>effect</b> like Shiny or Frozen. Rarer ones sell for more, and every new find boosts your sales and luck for good.`,
         'Spend cash in the <b>Shop</b> on tools and a mole crew that keeps working while you\'re away.',
       ],
       buttons: [{ label: 'Start digging', primary: true }],
@@ -333,27 +486,76 @@ export default class DirtGame {
     this.save();
   }
 
+  // a picture of a ball (and effect) for the collection, drawn once with the game's own ball painter
+  thumb(tier, eff = -1) {
+    const key = `${tier}:${eff}`;
+    this.thumbs = this.thumbs || new Map();
+    if (!this.thumbs.has(key)) {
+      const size = eff >= 0 ? 60 : 48;
+      const c = document.createElement('canvas');
+      c.width = c.height = size * 2;
+      const g = c.getContext('2d');
+      g.scale(2, 2);
+      const main = this.ctx;
+      this.ctx = g;
+      this.ball(size / 2, size / 2 + (eff >= 0 ? 3 : 0), 15, tier, 0, 0.7, 1, eff);
+      this.ctx = main;
+      this.thumbs.set(key, c.toDataURL());
+    }
+    return this.thumbs.get(key);
+  }
+
   showShelf() {
     const S = this.S;
-    const p = this.chances();
-    const rows = TIERS.map((t, i) => {
-      const found = S.found[i];
-      const odds = p[i] > 0 ? Math.max(1, Math.round(1 / p[i])) : 0;
-      const status = i === 0 ? 'Every ball starts here' : S.kept[i] ? `On your shelf · +${t.keep}% sales` : found ? `Polish one to keep it · +${t.keep}%` : 'Not found yet';
-      return `<div class="shelf-row${found ? '' : ' locked'}">
-        <span class="shelf-ball" style="--b1:${found ? t.hi : '#4a4560'};--b2:${found ? t.color : '#2a2640'}"></span>
-        <span class="shop-info"><span class="shop-name">${found ? t.name : '???'} <small>×${t.mult}</small></span><span class="shop-eff">${status}</span></span>
-        <span class="shelf-odds">${i === 0 ? '' : `1 in ${odds < 1e6 ? odds.toLocaleString('en-US') : short(odds)}`}</span>
-      </div>`;
+    const luck = this.baseLuck();
+    const pt = this.typeChances(luck);
+    const pe = this.effectChances(this.effLuck(luck));
+    const odds = (p) => {
+      if (!(p > 0)) return 'Outgrown';
+      const n = 1 / p;
+      return `1 in ${n < 10 ? n.toFixed(1) : n < 1e4 ? Math.round(n).toLocaleString('en-US') : short(n)}`;
+    };
+    const q = '<span class="dex-q" aria-hidden="true">?</span>';
+    const dirt = GROUPS.map((G, g) => {
+      const idx = [];
+      TYPES.forEach((t, i) => { if (t.g === g) idx.push(i); });
+      const cells = idx.map((i) => {
+        const t = TYPES[i];
+        const f = S.found[i];
+        return `<div class="dex-cell${f ? '' : ' locked'}">${f ? `<img class="dex-ball" src="${this.thumb(i)}" alt="">` : q}<span class="dex-name">${f ? t.name : '???'}</span><span class="dex-odds">${odds(pt[i])}</span>${f ? `<span class="dex-mult">×${t.mult} value</span>` : ''}</div>`;
+      }).join('');
+      const have = idx.filter((i) => S.found[i]).length;
+      return `<div class="dex-head${g === GROUPS.length - 1 ? ' top' : ''}" style="--g:${G.color}"><b>${G.name}</b><span>${have} / ${idx.length} · +${G.keep}% sales each</span></div><div class="dex-grid">${cells}</div>`;
     }).join('');
-    const kept = TIERS.reduce((a, t, i) => a + (S.kept[i] ? t.keep : 0), 0);
-    this.env.overlay.show({
-      kicker: 'Your shelf',
-      title: 'Ball collection',
-      text: `The first ball of each kind gets kept instead of sold. Shelf bonus: <b>+${kept}%</b> on every sale.${S.seeds ? ` Golden Seeds: <b>+${Math.round(S.seeds * SEED_BONUS * 100)}%</b>.` : ''}`,
-      html: `<div class="shop-list">${rows}</div>`,
+    const fx = EFFECTS.map((e, i) => {
+      const f = S.effects[i];
+      return `<div class="shelf-row${f ? '' : ' locked'}">${f ? `<img class="dex-fx" src="${this.thumb(EFFECT_DEMO, i)}" alt="">` : q}
+        <span class="shop-info"><span class="shop-name">${f ? e.name : '???'} <small>×${e.mult} value</small></span><span class="shop-eff">${f ? `Found · +${Math.round(EFFECT_LUCK * 100)}% luck` : 'Not found yet'}</span></span>
+        <span class="shelf-odds">${odds(pe[i])}</span></div>`;
+    }).join('');
+    const nt = this.count(S.found);
+    const ne = this.count(S.effects);
+    const tab = this.shelfTab || 'dirt';
+    const card = this.env.overlay.show({
+      kicker: 'Collection',
+      title: `${nt + ne} / ${TYPES.length + EFFECTS.length} found`,
+      text: `Every new find adds to your sales and luck for good. Sales bonus <b>+${Math.round((this.bonus() - 1) * 100)}%</b> · Luck <b>×${luck.toFixed(1)}</b>, and 3× on every 10th ball.`,
+      html: `<div class="dex-tabs" role="tablist">
+          <button class="dex-tab${tab === 'dirt' ? ' on' : ''}" data-tab="dirt" role="tab">Dirt ${nt}/${TYPES.length}</button>
+          <button class="dex-tab${tab === 'fx' ? ' on' : ''}" data-tab="fx" role="tab">Effects ${ne}/${EFFECTS.length}</button>
+        </div>
+        <div class="dex-pane" data-pane="dirt"${tab === 'dirt' ? '' : ' hidden'}>${dirt}</div>
+        <div class="dex-pane shop-list" data-pane="fx"${tab === 'fx' ? '' : ' hidden'}>${fx}</div>`,
       buttons: [{ label: 'Close', primary: true }],
     });
+    for (const b of card.querySelectorAll('[data-tab]')) {
+      b.addEventListener('click', () => {
+        this.shelfTab = b.dataset.tab;
+        this.env.sfx.ui();
+        for (const x of card.querySelectorAll('[data-tab]')) x.classList.toggle('on', x === b);
+        for (const pane of card.querySelectorAll('[data-pane]')) pane.hidden = pane.dataset.pane !== b.dataset.tab;
+      });
+    }
   }
 
   seedsFor(earned) { return Math.floor(2 * Math.sqrt(earned / YARD_GOAL)); }
@@ -366,7 +568,7 @@ export default class DirtGame {
       kicker: `Yard ${S.yards}`,
       title: 'Move to a new yard',
       text: ready
-        ? `Start over with fresh dirt and a bigger dream. You lose your cash, dirt, tools and crew, but keep your shelf and gain <b>${seeds} Golden Seed${seeds === 1 ? '' : 's'}</b>: +${seeds * 10}% on every sale, forever.`
+        ? `Start over with fresh dirt and a bigger dream. You lose your cash, dirt, tools and crew, but keep your collection and gain <b>${seeds} Golden Seed${seeds === 1 ? '' : 's'}</b>: +${seeds * 10}% on every sale, forever.`
         : `Earn ${money(YARD_GOAL)} in this yard to move. Moving resets your cash, tools and crew, but every Golden Seed you earn adds +10% to every sale, forever.`,
       stats: [
         ['Earned in this yard', money(S.earned)],
@@ -403,7 +605,7 @@ export default class DirtGame {
     c.hidden = false;
     c.innerHTML = `
       <div class="ink-bar">
-        <button class="ctrl-btn" data-act="shelf" aria-label="Ball collection">${ICONS.shelf}</button>
+        <button class="ctrl-btn" data-act="shelf" aria-label="Collection">${ICONS.shelf}</button>
         <button class="ctrl-btn" data-act="yard" aria-label="Move to a new yard">${ICONS.yard}</button>
         <button class="go-btn" data-act="shop">Shop</button>
       </div>`;
@@ -471,27 +673,63 @@ export default class DirtGame {
       return false;
     }
     S.dirt -= BALL_DIRT;
-    const tier = this.rollTier();
-    const isNew = !S.found[tier];
+    S.rolls = (S.rolls || 0) + 1;
+    const lucky = S.rolls % LUCKY_EVERY === 0;
+    const luck = this.luck() * (lucky ? LUCKY_MULT : 1);
+    const pt = this.typeChances(luck);
+    const pe = this.effectChances(this.effLuck(luck));
+    const tier = this.pick(pt);
+    const eff = this.pick(pe);
+    const newType = !S.found[tier];
+    const newEffect = eff >= 0 && !S.effects[eff];
     S.found[tier] = true;
-    S.rack.push({ tier, t: 0, x: TABLE.x, y: TABLE.y - 18 });
+    if (eff >= 0) S.effects[eff] = true;
+    S.rack.push({ tier, eff, t: 0, x: TABLE.x, y: TABLE.y - 18 });
     this.bump.table = 1;
     if (!auto) {
       this.env.sfx.squish();
       this.env.haptic('light');
     }
-    if (tier >= 3 || (isNew && tier > 0)) {
-      this.env.sfx.rare(tier);
+    if (lucky) this.fx.text('Lucky roll!', TABLE.x, TABLE.y - 26, { color: '#c9ffb0', size: 13, life: 0.9 });
+
+    // how rare was that, for this roll's luck?
+    const p = pt[tier] * (eff >= 0 ? pe[eff] : 1);
+    const t = TYPES[tier];
+    const E = eff >= 0 ? EFFECTS[eff] : null;
+    const big = p < 1 / 2000 || t.g >= 5;
+    if (newType || newEffect || p < 1 / 40) {
+      if (newType || newEffect || big || this.t - (this.lastShout || 0) > 0.4) {
+        this.lastShout = this.t;
+        this.shout(`${E ? `${E.name} ` : ''}${t.name}!`, p, E ? E.color : t.hi, t, big);
+      }
+      this.env.sfx.rare(Math.min(6, Math.max(t.g, 1)));
       this.env.haptic('success');
     }
-    if (tier >= 2) {
-      const t = TIERS[tier];
-      this.fx.text(`${t.name}!`, TABLE.x, TABLE.y - 60, { color: t.hi, size: 18 + tier * 2, life: 1.1 });
-      this.fx.burst(TABLE.x, TABLE.y - 20, { count: 14 + tier * 6, colors: [t.hi, t.color, '#ffffff'], speed: 200 + tier * 20, life: 0.8, size: 4, gravity: 120, shape: 'square' });
-    }
-    if (isNew && tier > 0) this.env.toast(`New find: ${TIERS[tier].name} ball!`);
+    if (big) this.shake.add(6);
+    if (newType && newEffect) this.env.toast(`New finds: ${t.name} dirt and the ${E.name} effect!`);
+    else if (newType) this.env.toast(`New dirt: ${t.name} (${GROUPS[t.g].name})`);
+    else if (newEffect) this.env.toast(`New effect: ${E.name}!`);
     this.syncHud();
     return true;
+  }
+
+  // a big name over the table, nudged to stay on screen
+  shout(text, p, color, t, big) {
+    const { ctx } = this;
+    let size = big ? 24 : 18 + Math.min(t.g, 4);
+    ctx.font = `900 ${size}px ${FONT}`;
+    let w = ctx.measureText(text).width;
+    if (w > W - 16) {
+      size = Math.floor((size * (W - 16)) / w);
+      w = W - 16;
+    }
+    const x = clamp(TABLE.x, w / 2 + 8, W - w / 2 - 8);
+    this.fx.text(text, x, TABLE.y - 62, { color, size, life: big ? 1.8 : 1.1 });
+    if (p < 1 / 40) {
+      const n = 1 / p;
+      this.fx.text(`1 in ${n < 1e4 ? Math.round(n).toLocaleString('en-US') : short(n)}`, x, TABLE.y - 40, { color: '#ffffff', size: 12, life: big ? 1.8 : 1.1 });
+    }
+    this.fx.burst(TABLE.x, TABLE.y - 20, { count: big ? 60 : 14 + t.g * 6, colors: [t.hi, t.color, color, '#ffffff'], speed: big ? 320 : 200 + t.g * 20, life: big ? 1.2 : 0.8, size: big ? 5 : 4, gravity: 120, shape: 'square' });
   }
 
   tapPad() {
@@ -517,31 +755,19 @@ export default class DirtGame {
     pad.shine += amount;
     if (pad.shine < 1 - 1e-9) return;
     S.pad = null;
-    const tier = pad.tier;
-    const t = TIERS[tier];
-    if (tier > 0 && !S.kept[tier]) {
-      // the first of each kind goes on the shelf
-      S.kept[tier] = true;
-      S.found[tier] = true;
-      this.env.sfx.win();
-      this.env.haptic('success');
-      this.env.toast(`${t.name} kept for your shelf: +${t.keep}% on all sales!`);
-      this.fx.burst(PAD_BALL.x, PAD_BALL.y, { count: 40, colors: [t.hi, t.color, '#ffffff', '#ffd166'], speed: 260, life: 1, size: 5, gravity: 160, shape: 'square' });
-      this.flyers.push({ x: PAD_BALL.x, y: PAD_BALL.y, tier, t: 0, kind: 'keep' });
-      this.save();
-      return;
-    }
-    const v = this.valueOf(tier);
+    const { tier, eff } = pad;
+    const g = TYPES[tier].g;
+    const v = this.valueOf(tier, eff);
     S.cash += v;
     S.earned += v;
     S.lifetime += v;
     S.sold++;
     this.sales.push({ t: this.t, v });
-    this.flyers.push({ x: PAD_BALL.x, y: PAD_BALL.y, tier, t: 0, kind: 'sell' });
-    this.fx.text(`+${money(v)}`, PAD_BALL.x, PAD_BALL.y - 46, { color: '#ffe08a', size: 20 + Math.min(tier, 4) * 2, life: 0.8 });
+    this.flyers.push({ x: PAD_BALL.x, y: PAD_BALL.y, tier, eff, t: 0 });
+    this.fx.text(`+${price(v)}`, PAD_BALL.x, PAD_BALL.y - 46, { color: '#ffe08a', size: 20 + Math.min(g, 4) * 2, life: 0.8 });
     if (this.t - this.lastCoin > 0.09) {
       this.lastCoin = this.t;
-      this.env.sfx.coin(tier >= 3);
+      this.env.sfx.coin(g >= 3 || (eff >= 0 && EFFECTS[eff].rank >= 10));
     }
     this.env.haptic('light');
     this.syncHud();
@@ -550,11 +776,11 @@ export default class DirtGame {
   catchWorm() {
     const w = this.worm;
     this.worm = null;
-    this.wormIn = rand(30, 55);
+    this.wormIn = rand(20, 35);
     this.boost = 30;
     this.env.sfx.rare(2);
     this.env.haptic('success');
-    this.env.toast('Lucky worm! 3× luck for 30 s');
+    this.env.toast(`Lucky worm! ${WORM_LUCK}× luck for 30 s`);
     this.fx.burst(w.x, w.y, { count: 26, colors: ['#9dff8a', '#ffffff', '#ffd166'], speed: 220, life: 0.8, size: 4, gravity: 0, shape: 'square' });
   }
 
@@ -592,7 +818,7 @@ export default class DirtGame {
       const i = S.rack.findIndex((b) => b.t >= 1);
       if (i >= 0) {
         const [b] = S.rack.splice(i, 1);
-        S.pad = { tier: b.tier, shine: 0, x: b.x, y: b.y };
+        S.pad = { tier: b.tier, eff: b.eff, shine: 0, x: b.x, y: b.y };
       }
     }
     if (S.pad && lv.polisher) this.addShine(polishRate(lv.polisher) * dt);
@@ -615,7 +841,7 @@ export default class DirtGame {
       this.worm.life -= dt;
       if (this.worm.life <= 0) {
         this.worm = null;
-        this.wormIn = rand(25, 45);
+        this.wormIn = rand(15, 30);
       }
     } else if (S.sold > 0 && this.boost <= 0) {
       this.wormIn -= dt;
@@ -814,10 +1040,10 @@ export default class DirtGame {
     // sold balls fly up toward the cash
     for (const f of this.flyers) {
       const k = f.t / 0.7;
-      const x = lerp(f.x, f.kind === 'sell' ? 40 : 30, k * k);
-      const y = lerp(f.y, f.kind === 'sell' ? -10 : 600, k * k);
+      const x = lerp(f.x, 40, k * k);
+      const y = lerp(f.y, -10, k * k);
       ctx.globalAlpha = 1 - k * 0.6;
-      this.ball(x, y, 26 * (1 - k * 0.6), f.tier, 0, 1);
+      this.ball(x, y, 26 * (1 - k * 0.6), f.tier, 0, 1, 1, f.eff);
     }
     ctx.globalAlpha = 1;
 
@@ -836,7 +1062,7 @@ export default class DirtGame {
     }
 
     // luck boost timer
-    if (this.boost > 0) this.tag(84, 84, `🍀 3× luck · ${Math.ceil(this.boost)}s`, '#d7ffb8', '#173b12');
+    if (this.boost > 0) this.tag(84, 84, `🍀 ${WORM_LUCK}× luck · ${Math.ceil(this.boost)}s`, '#d7ffb8', '#173b12');
     if (S.seeds > 0 || S.yards > 1) this.tag(276, 84, `Yard ${S.yards} · ${S.seeds} 🌰`, '#fff1c2', '#3b2a0c');
 
     this.fx.draw(ctx);
@@ -952,6 +1178,10 @@ export default class DirtGame {
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#ffffff';
     ctx.fillText(full ? 'Rack full!' : ready ? `${short(Math.floor(S.dirt / BALL_DIRT))} ball${S.dirt >= 2 * BALL_DIRT ? 's' : ''} ready` : `${Math.floor(S.dirt)} / ${BALL_DIRT} dirt`, TABLE.x, 164);
+    // every 10th ball is a lucky roll
+    const left = LUCKY_EVERY - ((S.rolls || 0) % LUCKY_EVERY);
+    if (left === 1) this.tag(TABLE.x, 146, `🍀 Next ball: ${LUCKY_MULT}× luck!`, '#173b12', Math.sin(this.t * 6) > 0 ? '#b6ff8a' : '#8fe866');
+    else this.tag(TABLE.x, 146, `🍀 Lucky roll in ${left}`, '#d7ffb8', '#173b12');
     this.tag(TABLE.x, 292, 'ROLL', '#ffe3b8', '#4a2a12');
   }
 
@@ -984,7 +1214,7 @@ export default class DirtGame {
     ctx.beginPath();
     ctx.ellipse(180, 337, 14, 4, 0, 0, TAU);
     ctx.fill();
-    for (const b of S.rack) this.ball(b.x, b.y, 15, b.tier, 1 - b.t, 0, b.t);
+    for (const b of S.rack) this.ball(b.x, b.y, 15, b.tier, 1 - b.t, 0, b.t, b.eff);
     this.tag(180, 478, `DRY · ${dryTime(S.lv.lamp).toFixed(1)} s · ${S.rack.length}/${slots}`, '#ffe3b8', '#4a2a12');
   }
 
@@ -994,7 +1224,7 @@ export default class DirtGame {
     if (pad) {
       const b = this.bump.pad;
       const r = 30 * (1 + b * 0.06);
-      this.ball(pad.x, pad.y, r, pad.tier, 0, pad.shine);
+      this.ball(pad.x, pad.y, r, pad.tier, 0, pad.shine, 1, pad.eff);
       if (pad.shine > 0.3) {
         for (let i = 0; i < 3; i++) {
           const a = this.t * 2 + (i * TAU) / 3;
@@ -1012,10 +1242,16 @@ export default class DirtGame {
       ctx.beginPath();
       roundRectPath(ctx, 122, 596, 116 * clamp(pad.shine, 0, 1), 6, 3);
       ctx.fill();
-      const t = TIERS[pad.tier];
-      const kept = pad.tier > 0 && !this.S.kept[pad.tier];
-      this.tag(290, 520, kept ? 'Keep!' : money(this.valueOf(pad.tier)), kept ? '#2b1a00' : '#ffe08a', kept ? '#ffd166' : '#3b2a0c');
-      if (pad.tier > 0) this.tag(70, 520, t.name, t.hi, '#1d1430');
+      const t = TYPES[pad.tier];
+      const E = pad.eff >= 0 ? EFFECTS[pad.eff] : null;
+      const G = GROUPS[t.g];
+      this.tag(290, 520, price(this.valueOf(pad.tier, pad.eff)), '#ffe08a', '#3b2a0c');
+      // rarity, name and effect, each kept on screen however long it is
+      ctx.font = `900 11px ${FONT}`;
+      const at = (s) => Math.max(70, ctx.measureText(s).width / 2 + 14);
+      this.tag(at(G.name.toUpperCase()), 497, G.name.toUpperCase(), G.color, 'rgba(20,12,36,0.9)');
+      this.tag(at(t.name), 520, t.name, t.hi, '#1d1430');
+      if (E) this.tag(at(`✦ ${E.name}`), 543, `✦ ${E.name}`, E.color, '#1d1430');
     } else {
       ctx.font = `800 12px ${FONT}`;
       ctx.textAlign = 'center';
@@ -1105,39 +1341,38 @@ export default class DirtGame {
     ctx.fillText(`Lv ${level}`, x, y + 23.5);
   }
 
-  // a dirt ball: wet (0..1) darkens it, shine (0..1) adds gloss, dry (0..1) draws the drying ring
-  ball(x, y, r, tier, wet, shine, dry = 1) {
+  // A dirt ball: wet (0..1) darkens it, shine (0..1) adds gloss, dry (0..1) draws the drying ring,
+  // eff is an effect index (or -1) drawn around and on top of it.
+  ball(x, y, r, tier, wet, shine, dry = 1, eff = -1) {
     const { ctx } = this;
-    const t = TIERS[tier];
-    if (tier >= 5 && shine > 0) {
+    const t = TYPES[tier];
+    const E = eff >= 0 ? EFFECTS[eff] : null;
+    const ph = tier * 1.7 + (eff + 1) * 0.9;   // so balls side by side don't move in step
+    // legendary and rarer glow once they're dry
+    if (t.g >= 4 && shine > 0) {
       const gl = ctx.createRadialGradient(x, y, r * 0.5, x, y, r * 1.8);
-      gl.addColorStop(0, tier === 6 ? 'rgba(170,150,255,0.5)' : 'rgba(255,220,100,0.5)');
-      gl.addColorStop(1, 'rgba(0,0,0,0)');
+      gl.addColorStop(0, t.aura);
+      gl.addColorStop(1, t.aura0);
       ctx.fillStyle = gl;
       ctx.fillRect(x - r * 1.8, y - r * 1.8, r * 3.6, r * 3.6);
     }
-    const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
-    g.addColorStop(0, t.hi);
-    g.addColorStop(1, t.color);
-    ctx.fillStyle = g;
+    if (E) this.effectBack(x, y, r, E, ph);
+    let fill;
+    if (t.pat === 'rainbow') {
+      fill = ctx.createLinearGradient(x - r, y - r, x + r, y + r);
+      const base = (this.t * 60 + ph * 40) % 360;
+      for (let i = 0; i <= 4; i++) fill.addColorStop(i / 4, `hsl(${(base + i * 70) % 360}, 85%, ${t.g >= 6 ? 62 : 72}%)`);
+    } else {
+      fill = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
+      fill.addColorStop(0, t.hi);
+      fill.addColorStop(1, t.color);
+    }
+    ctx.fillStyle = fill;
     ctx.beginPath();
     ctx.arc(x, y, r, 0, TAU);
     ctx.fill();
-    // texture
-    ctx.fillStyle = 'rgba(40,20,5,0.22)';
-    for (let i = 0; i < 5; i++) {
-      const a = i * 2.4 + tier;
-      ctx.fillRect(x + Math.cos(a) * r * 0.55, y + Math.sin(a) * r * 0.5, r * 0.1, r * 0.1);
-    }
-    if (tier === 6) {
-      ctx.fillStyle = '#ffffff';
-      for (let i = 0; i < 4; i++) {
-        const a = i * 1.7 + this.t * 0.5;
-        ctx.globalAlpha = 0.5 + 0.5 * Math.sin(this.t * 3 + i);
-        ctx.fillRect(x + Math.cos(a) * r * 0.5, y + Math.sin(a) * r * 0.45, 1.6, 1.6);
-      }
-      ctx.globalAlpha = 1;
-    }
+    this.pattern(x, y, r, t, tier);
+    if (E) this.effectSkin(x, y, r, E);
     if (wet > 0) {
       ctx.fillStyle = `rgba(35,18,6,${0.55 * wet})`;
       ctx.beginPath();
@@ -1155,11 +1390,466 @@ export default class DirtGame {
       ctx.arc(x, y, r + 4, -Math.PI / 2, -Math.PI / 2 + dry * TAU);
       ctx.stroke();
     }
+    if (E) this.effectFront(x, y, r, E, ph);
   }
 
-  sparkle(x, y, r) {
+  clipBall(x, y, r) {
+    this.ctx.save();
+    this.ctx.beginPath();
+    this.ctx.arc(x, y, r, 0, TAU);
+    this.ctx.clip();
+  }
+
+  // jagged lines from near the middle out to the edge
+  cracks(x, y, r, seed, color, glow) {
     const { ctx } = this;
-    ctx.fillStyle = '#ffffff';
+    this.clipBall(x, y, r);
+    ctx.lineJoin = 'round';
+    for (const [w, c] of [[r * 0.24, glow], [r * 0.09, color]]) {
+      ctx.strokeStyle = c;
+      ctx.lineWidth = w;
+      ctx.beginPath();
+      for (let b = 0; b < 3; b++) {
+        const a0 = seed + b * 2.1;
+        for (let k = 0; k < 4; k++) {
+          const a = a0 + (k % 2 ? 0.35 : -0.25);
+          const d = r * (0.12 + k * 0.3);
+          const px = x + Math.cos(a) * d;
+          const py = y + Math.sin(a) * d;
+          if (k) ctx.lineTo(px, py);
+          else ctx.moveTo(px, py);
+        }
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  pattern(x, y, r, t, seed) {
+    const { ctx } = this;
+    switch (t.pat) {
+      case 'speck':
+        ctx.fillStyle = 'rgba(40,20,5,0.25)';
+        for (let i = 0; i < 6; i++) {
+          const a = i * 2.4 + seed;
+          ctx.fillRect(x + Math.cos(a) * r * 0.55, y + Math.sin(a) * r * 0.5, r * 0.1, r * 0.1);
+        }
+        break;
+      case 'spot':
+        for (let i = 0; i < 5; i++) {
+          const a = i * 1.9 + seed;
+          ctx.fillStyle = i % 2 ? 'rgba(40,20,5,0.2)' : 'rgba(255,255,255,0.24)';
+          ctx.beginPath();
+          ctx.arc(x + Math.cos(a) * r * 0.5, y + Math.sin(a) * r * 0.45, r * (0.12 + 0.05 * (i % 3)), 0, TAU);
+          ctx.fill();
+        }
+        break;
+      case 'band':
+        this.clipBall(x, y, r);
+        ctx.fillStyle = 'rgba(0,0,0,0.17)';
+        for (const k of [-0.38, 0.32]) {
+          ctx.beginPath();
+          ctx.ellipse(x, y + k * r, r * 1.2, r * 0.14, 0.15, 0, TAU);
+          ctx.fill();
+        }
+        ctx.fillStyle = 'rgba(255,255,255,0.16)';
+        ctx.beginPath();
+        ctx.ellipse(x, y - 0.03 * r, r * 1.2, r * 0.08, 0.15, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+        break;
+      case 'swirl':
+        ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+        ctx.lineWidth = Math.max(1, r * 0.1);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        for (let i = 0; i <= 20; i++) {
+          const a = i * 0.45 + seed;
+          const d = r * (0.08 + i * 0.034);
+          const px = x + Math.cos(a) * d;
+          const py = y + Math.sin(a) * d * 0.9;
+          if (i) ctx.lineTo(px, py);
+          else ctx.moveTo(px, py);
+        }
+        ctx.stroke();
+        ctx.lineCap = 'butt';
+        break;
+      case 'facet': {
+        const pts = [];
+        for (let i = 0; i < 6; i++) {
+          const a = seed * 0.3 + (i * TAU) / 6;
+          pts.push([x + Math.cos(a) * r * 0.58, y + Math.sin(a) * r * 0.58]);
+        }
+        ctx.fillStyle = 'rgba(255,255,255,0.16)';
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(...pts[3]);
+        ctx.lineTo(...pts[4]);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.32)';
+        ctx.lineWidth = Math.max(0.8, r * 0.05);
+        ctx.beginPath();
+        pts.forEach((p, i) => (i ? ctx.lineTo(...p) : ctx.moveTo(...p)));
+        ctx.closePath();
+        for (const p of pts) {
+          ctx.moveTo(...p);
+          ctx.lineTo(x + (p[0] - x) * 1.75, y + (p[1] - y) * 1.75);
+        }
+        ctx.stroke();
+        break;
+      }
+      case 'crack':
+        this.cracks(x, y, r, seed, t.hi, 'rgba(255,240,200,0.3)');
+        break;
+      case 'twinkle':
+      case 'rainbow':
+        ctx.fillStyle = '#ffffff';
+        for (let i = 0; i < 5; i++) {
+          const a = i * 1.7 + seed + this.t * 0.5;
+          const s = Math.max(1.4, r * 0.09);
+          ctx.globalAlpha = 0.5 + 0.5 * Math.sin(this.t * 3 + i + seed);
+          ctx.fillRect(x + Math.cos(a) * r * 0.5 - s / 2, y + Math.sin(a) * r * 0.45 - s / 2, s, s);
+        }
+        ctx.globalAlpha = 1;
+        break;
+      default:
+        break;
+    }
+  }
+
+  // effects: what goes behind the ball...
+  effectBack(x, y, r, E, ph) {
+    const { ctx } = this;
+    const T = this.t;
+    const rgba = (a) => `rgba(${E.rgb},${a})`;
+    for (const look of E.look) {
+      if (look === 'glow') {
+        const R = r * (1.7 + E.rank * 0.012);
+        const gl = ctx.createRadialGradient(x, y, r * 0.6, x, y, R);
+        gl.addColorStop(0, rgba(0.6));
+        gl.addColorStop(1, rgba(0));
+        ctx.fillStyle = gl;
+        ctx.fillRect(x - R, y - R, R * 2, R * 2);
+      } else if (look === 'rays') {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(T * 0.5 + ph);
+        ctx.fillStyle = rgba(0.3);
+        for (let i = 0; i < 8; i++) {
+          ctx.rotate(TAU / 8);
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(-r * 0.3, -r * 2.1);
+          ctx.lineTo(r * 0.3, -r * 2.1);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      } else if (look === 'smoke') {
+        ctx.fillStyle = rgba(0.22);
+        for (let i = 0; i < 4; i++) {
+          const a = T * 0.5 + ph + (i * TAU) / 4;
+          ctx.beginPath();
+          ctx.arc(x + Math.cos(a) * r * 0.95, y + Math.sin(a) * r * 0.75, r * (0.4 + 0.08 * Math.sin(T * 2 + i)), 0, TAU);
+          ctx.fill();
+        }
+      } else if (look === 'shadow') {
+        const gl = ctx.createRadialGradient(x, y, r * 0.8, x, y, r * 1.9);
+        gl.addColorStop(0, 'rgba(25,5,45,0.65)');
+        gl.addColorStop(1, 'rgba(25,5,45,0)');
+        ctx.fillStyle = gl;
+        ctx.fillRect(x - r * 1.9, y - r * 1.9, r * 3.8, r * 3.8);
+      } else if (look === 'void') {
+        const gl = ctx.createRadialGradient(x, y, r * 0.9, x, y, r * 2.1);
+        gl.addColorStop(0, rgba(0.7));
+        gl.addColorStop(0.5, 'rgba(10,0,25,0.5)');
+        gl.addColorStop(1, 'rgba(10,0,25,0)');
+        ctx.fillStyle = gl;
+        ctx.fillRect(x - r * 2.1, y - r * 2.1, r * 4.2, r * 4.2);
+        ctx.strokeStyle = rgba(0.75);
+        ctx.lineWidth = Math.max(1, r * 0.08);
+        for (let k = 0; k < 3; k++) {
+          ctx.beginPath();
+          for (let i = 0; i <= 12; i++) {
+            const a = -T * 1.5 + ph + (k * TAU) / 3 + i * 0.16;
+            const d = r * (1.05 + i * 0.07);
+            const px = x + Math.cos(a) * d;
+            const py = y + Math.sin(a) * d;
+            if (i) ctx.lineTo(px, py);
+            else ctx.moveTo(px, py);
+          }
+          ctx.stroke();
+        }
+      } else if (look === 'flame') {
+        const n = 7;
+        const tall = E.rank > 10 ? 1.35 : 1;
+        for (let i = 0; i < n; i++) {
+          const a = -Math.PI + ((i + 0.5) * Math.PI) / n;
+          const mid = 1 - Math.abs(i - (n - 1) / 2) / (n / 2);
+          const len = r * (0.5 + 0.45 * mid) * (0.75 + 0.25 * Math.sin(T * 12 + i * 1.9 + ph)) * tall;
+          const bx = x + Math.cos(a) * r * 0.8;
+          const by = y + Math.sin(a) * r * 0.8;
+          ctx.fillStyle = i % 2 ? E.color : '#ffd34d';
+          ctx.beginPath();
+          ctx.moveTo(bx - r * 0.2, by + r * 0.1);
+          ctx.quadraticCurveTo(bx - r * 0.12, by - len * 0.5, bx + Math.cos(a) * len * 0.3, by - len);
+          ctx.quadraticCurveTo(bx + r * 0.12, by - len * 0.5, bx + r * 0.2, by + r * 0.1);
+          ctx.fill();
+        }
+      }
+    }
+  }
+
+  // ...what colors the ball itself...
+  effectSkin(x, y, r, E) {
+    const { ctx } = this;
+    const rgba = (a) => `rgba(${E.rgb},${a})`;
+    for (const look of E.look) {
+      if (look === 'tint') {
+        this.clipBall(x, y, r);
+        const g = ctx.createLinearGradient(x - r, y - r, x + r, y + r);
+        g.addColorStop(0, 'rgba(255,255,255,0.9)');
+        g.addColorStop(0.45, rgba(0.85));
+        g.addColorStop(1, 'rgba(0,0,0,0.45)');
+        ctx.fillStyle = g;
+        ctx.fillRect(x - r, y - r, r * 2, r * 2);
+        // a shine that sweeps across
+        const s = ((this.t * 0.6 + x * 0.01) % 1.6) - 0.3;
+        ctx.fillStyle = 'rgba(255,255,255,0.45)';
+        ctx.beginPath();
+        ctx.moveTo(x - r + s * r * 2, y - r);
+        ctx.lineTo(x - r + s * r * 2 + r * 0.35, y - r);
+        ctx.lineTo(x - r + s * r * 2 - r * 0.65, y + r);
+        ctx.lineTo(x - r + s * r * 2 - r, y + r);
+        ctx.fill();
+        ctx.restore();
+      } else if (look === 'frost') {
+        ctx.fillStyle = 'rgba(225,245,255,0.4)';
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, TAU);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+        ctx.lineWidth = Math.max(1, r * 0.08);
+        ctx.stroke();
+      } else if (look === 'shadow') {
+        ctx.fillStyle = 'rgba(30,0,50,0.38)';
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, TAU);
+        ctx.fill();
+      } else if (look === 'void') {
+        const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+        g.addColorStop(0, 'rgba(5,0,15,0.92)');
+        g.addColorStop(1, rgba(0.45));
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, TAU);
+        ctx.fill();
+      } else if (look === 'crack') {
+        this.cracks(x, y, r, E.rank, E.color, rgba(0.45));
+      }
+    }
+  }
+
+  // ...and what floats in front of it
+  effectFront(x, y, r, E, ph) {
+    const { ctx } = this;
+    const T = this.t;
+    const rgba = (a) => `rgba(${E.rgb},${a})`;
+    for (const look of E.look) {
+      if (look === 'sparkle') {
+        const n = E.rank > 15 ? 5 : 3;
+        for (let i = 0; i < n; i++) {
+          const a = ph + (i * TAU) / n + T * 0.6;
+          const d = r * (1.05 + 0.15 * Math.sin(T * 2 + i));
+          const s = r * 0.28 * (0.35 + 0.65 * Math.abs(Math.sin(T * 3 + i * 1.3 + ph)));
+          this.sparkle(x + Math.cos(a) * d, y + Math.sin(a) * d, s, E.color);
+        }
+      } else if (look === 'bubble') {
+        ctx.lineWidth = Math.max(0.8, r * 0.05);
+        for (let i = 0; i < 4; i++) {
+          const k = (T * 0.5 + i / 4 + ph * 0.1) % 1;
+          const bx = x + Math.sin(i * 2.3 + ph) * r * 0.7;
+          const by = y + r * 0.3 - k * r * 1.8;
+          ctx.strokeStyle = rgba(0.9 * (1 - k));
+          ctx.beginPath();
+          ctx.arc(bx, by, r * (0.1 + 0.06 * (i % 2)), 0, TAU);
+          ctx.stroke();
+        }
+      } else if (look === 'leaf') {
+        for (let i = 0; i < 3; i++) {
+          const a = T * 1.2 + ph + (i * TAU) / 3;
+          ctx.save();
+          ctx.translate(x + Math.cos(a) * r * 1.25, y + Math.sin(a) * r * 0.5);
+          ctx.rotate(a + 1);
+          ctx.fillStyle = E.color;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, r * 0.26, r * 0.12, 0, 0, TAU);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(30,80,20,0.6)';
+          ctx.lineWidth = Math.max(0.6, r * 0.03);
+          ctx.beginPath();
+          ctx.moveTo(-r * 0.22, 0);
+          ctx.lineTo(r * 0.22, 0);
+          ctx.stroke();
+          ctx.restore();
+        }
+      } else if (look === 'frost') {
+        ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+        ctx.lineWidth = Math.max(0.8, r * 0.05);
+        for (let i = 0; i < 3; i++) {
+          const a = ph + (i * TAU) / 3 + T * 0.3;
+          const fx = x + Math.cos(a) * r * 1.2;
+          const fy = y + Math.sin(a) * r * 1.2;
+          const s = r * 0.2;
+          ctx.beginPath();
+          for (let k = 0; k < 3; k++) {
+            const b = (k * Math.PI) / 3;
+            ctx.moveTo(fx - Math.cos(b) * s, fy - Math.sin(b) * s);
+            ctx.lineTo(fx + Math.cos(b) * s, fy + Math.sin(b) * s);
+          }
+          ctx.stroke();
+        }
+      } else if (look === 'drip') {
+        for (let i = 0; i < 2; i++) {
+          const k = (T * 0.7 + i * 0.5 + ph * 0.1) % 1;
+          const dx = x + (i ? r * 0.35 : -r * 0.3);
+          const dy = y + r * 0.8 + k * r * 0.9;
+          const s = r * 0.11;
+          ctx.fillStyle = rgba(1 - k);
+          ctx.beginPath();
+          ctx.arc(dx, dy, s, 0, TAU);
+          ctx.moveTo(dx - s, dy);
+          ctx.lineTo(dx, dy - s * 2.2);
+          ctx.lineTo(dx + s, dy);
+          ctx.fill();
+        }
+      } else if (look === 'heart') {
+        for (let i = 0; i < 2; i++) {
+          const k = (T * 0.45 + i * 0.5 + ph * 0.1) % 1;
+          const hx = x + (i ? r * 0.65 : -r * 0.7) + Math.sin(T * 3 + i) * r * 0.1;
+          const hy = y - r * 0.4 - k * r * 1.2;
+          const s = r * 0.24 * (1 - k * 0.3);
+          ctx.fillStyle = rgba(1 - k);
+          ctx.beginPath();
+          ctx.moveTo(hx, hy + s * 0.9);
+          ctx.bezierCurveTo(hx - s * 1.3, hy, hx - s * 0.6, hy - s * 0.9, hx, hy - s * 0.3);
+          ctx.bezierCurveTo(hx + s * 0.6, hy - s * 0.9, hx + s * 1.3, hy, hx, hy + s * 0.9);
+          ctx.fill();
+        }
+      } else if (look === 'star') {
+        for (let i = 0; i < 5; i++) {
+          const a = T * 0.9 + ph + (i * TAU) / 5;
+          this.sparkle(x + Math.cos(a) * r * 1.35, y + Math.sin(a) * r * 0.45 - r * 0.1, r * (0.14 + 0.05 * Math.sin(T * 4 + i)), E.color);
+        }
+      } else if (look === 'bolt') {
+        const k = (T * 1.3 + ph) % 1;
+        if (k < 0.2) {
+          const seed = Math.floor(T * 1.3 + ph);
+          for (let b = 0; b < 2; b++) {
+            const a = seed * 2.3 + b * 3;
+            ctx.beginPath();
+            for (let i = 0; i < 4; i++) {
+              const d = r * (0.9 + i * 0.32);
+              const w = (i % 2 ? 0.25 : -0.2);
+              const px = x + Math.cos(a + w) * d;
+              const py = y + Math.sin(a + w) * d;
+              if (i) ctx.lineTo(px, py);
+              else ctx.moveTo(px, py);
+            }
+            ctx.strokeStyle = rgba(0.55);
+            ctx.lineWidth = Math.max(2, r * 0.16);
+            ctx.stroke();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = Math.max(0.8, r * 0.05);
+            ctx.stroke();
+          }
+        }
+      } else if (look === 'rainbow') {
+        ctx.lineWidth = Math.max(1.5, r * 0.13);
+        for (let i = 0; i < 12; i++) {
+          ctx.strokeStyle = `hsl(${(T * 120 + i * 30) % 360}, 90%, 65%)`;
+          ctx.beginPath();
+          ctx.arc(x, y, r * 1.12, (i * TAU) / 12, ((i + 1) * TAU) / 12 + 0.03);
+          ctx.stroke();
+        }
+      } else if (look === 'orbit') {
+        const tilt = -0.35;
+        ctx.strokeStyle = rgba(0.7);
+        ctx.lineWidth = Math.max(1, r * 0.06);
+        ctx.beginPath();
+        ctx.ellipse(x, y, r * 1.55, r * 0.42, tilt, 0, TAU);
+        ctx.stroke();
+        const a = T * 2 + ph;
+        const ex = Math.cos(a) * r * 1.55;
+        const ey = Math.sin(a) * r * 0.42;
+        const px = x + ex * Math.cos(tilt) - ey * Math.sin(tilt);
+        const py = y + ex * Math.sin(tilt) + ey * Math.cos(tilt);
+        ctx.fillStyle = E.color;
+        ctx.beginPath();
+        ctx.arc(px, py, r * 0.14, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(px, py, r * 0.06, 0, TAU);
+        ctx.fill();
+      } else if (look === 'crown') {
+        const cy = y - r * 0.92 + Math.sin(T * 3 + ph) * r * 0.05;
+        const w = r * 0.95;
+        const h = r * 0.55;
+        const g = ctx.createLinearGradient(0, cy - h, 0, cy);
+        g.addColorStop(0, '#fff2a8');
+        g.addColorStop(1, '#e09a12');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(x - w / 2, cy);
+        ctx.lineTo(x - w / 2, cy - h * 0.85);
+        ctx.lineTo(x - w / 4, cy - h * 0.4);
+        ctx.lineTo(x, cy - h);
+        ctx.lineTo(x + w / 4, cy - h * 0.4);
+        ctx.lineTo(x + w / 2, cy - h * 0.85);
+        ctx.lineTo(x + w / 2, cy);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#e8305a';
+        ctx.beginPath();
+        ctx.arc(x, cy - h * 0.22, r * 0.08, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = '#4fb3ff';
+        ctx.beginPath();
+        ctx.arc(x - w * 0.3, cy - h * 0.2, r * 0.06, 0, TAU);
+        ctx.arc(x + w * 0.3, cy - h * 0.2, r * 0.06, 0, TAU);
+        ctx.fill();
+      } else if (look === 'halo') {
+        const hy = y - r * 1.22 + Math.sin(T * 2 + ph) * r * 0.06;
+        ctx.strokeStyle = rgba(0.35);
+        ctx.lineWidth = Math.max(3, r * 0.3);
+        ctx.beginPath();
+        ctx.ellipse(x, hy, r * 0.75, r * 0.22, 0, 0, TAU);
+        ctx.stroke();
+        ctx.strokeStyle = E.color;
+        ctx.lineWidth = Math.max(1.5, r * 0.12);
+        ctx.stroke();
+      } else if (look === 'void') {
+        ctx.strokeStyle = rgba(0.85);
+        ctx.lineWidth = Math.max(1, r * 0.07);
+        ctx.beginPath();
+        ctx.arc(x, y, r * 1.02, 0, TAU);
+        ctx.stroke();
+      } else if (look === 'flame') {
+        for (let i = 0; i < 3; i++) {
+          const k = (T * 0.8 + i / 3 + ph * 0.1) % 1;
+          ctx.fillStyle = `rgba(255,${180 - Math.round(k * 100)},60,${1 - k})`;
+          ctx.beginPath();
+          ctx.arc(x + Math.sin(i * 2.1 + T * 2) * r * 0.5, y - r * 1.1 - k * r * 1.1, r * 0.07, 0, TAU);
+          ctx.fill();
+        }
+      }
+    }
+  }
+
+  sparkle(x, y, r, color = '#ffffff') {
+    const { ctx } = this;
+    ctx.fillStyle = color;
     ctx.beginPath();
     ctx.moveTo(x, y - r);
     ctx.quadraticCurveTo(x, y, x + r, y);
@@ -1170,4 +1860,4 @@ export default class DirtGame {
   }
 }
 
-export { TIERS, UPGRADES, costOf, dirtPerTap, baseValue, dryTime, slotsOf, shinePerTap, rollRate, polishRate, digRate };
+export { TYPES, EFFECTS, GROUPS, UPGRADES, costOf, dirtPerTap, baseValue, dryTime, slotsOf, shinePerTap, rollRate, polishRate, digRate };

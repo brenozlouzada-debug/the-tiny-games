@@ -671,6 +671,24 @@ svg { display: block; }
 .shelf-row.locked { opacity: 0.55; }
 .shop-row.hl { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .shelf-odds { font-size: 12px; font-weight: 900; color: var(--muted); white-space: nowrap; }
+.dex-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 14px; padding: 4px; border-radius: 14px; background: rgba(255, 255, 255, 0.06); }
+.dex-tab { height: 38px; border-radius: 10px; font-size: 14px; font-weight: 900; color: var(--muted); }
+.dex-tab.on { background: linear-gradient(180deg, var(--accent-hi), var(--accent)); color: var(--accent-ink); }
+.dex-pane[hidden] { display: none; }
+.dex-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 16px 2px 7px; text-align: left; }
+.dex-head b { color: var(--g); font-size: 15px; font-weight: 900; }
+.dex-head span { font-size: 12px; font-weight: 800; color: var(--muted); }
+.dex-head.top b { background: linear-gradient(90deg, #ff8fd0, #ffd166, #7af0ff, #c58cff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.dex-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.dex-cell { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; padding: 4px 2px 7px; border-radius: 12px; background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line); }
+.dex-cell.locked { opacity: 0.6; }
+.dex-ball { width: 44px; height: 44px; }
+.dex-q { display: grid; place-items: center; width: 30px; height: 30px; margin: 7px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #4a4560, #2a2640 72%); color: rgba(255, 255, 255, 0.4); font-size: 15px; font-weight: 900; }
+.dex-name { max-width: 100%; margin-bottom: 1px; font-size: 11px; font-weight: 900; line-height: 1.15; text-align: center; overflow-wrap: break-word; -webkit-hyphens: auto; hyphens: auto; }
+.dex-odds, .dex-mult { max-width: 100%; font-size: 10px; font-weight: 800; line-height: 1.2; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dex-mult { color: var(--accent); }
+.dex-fx { width: 56px; height: 56px; margin: -6px 0; }
+.dex-pane .shelf-row { grid-template-columns: 56px 1fr auto; }
 .go-btn, .ctrl-btn { position: relative; }
 .go-btn.deal::after, .ctrl-btn.deal::after {
   content: '';

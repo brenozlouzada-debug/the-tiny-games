@@ -74,7 +74,7 @@ const GAMES = {
   },
   dirt: {
     Game: DirtGame,
-    best: (b) => (b && b.lifetime >= 1 ? `${money(b.lifetime)} earned · ${b.found}/${b.total} balls found` : 'No dirt sold yet'),
+    best: (b) => (b && b.lifetime >= 1 ? `${money(b.lifetime)} earned · ${b.found}/${b.total} dirt${b.effTotal ? ` · ${b.effects}/${b.effTotal} effects` : ''}` : 'No dirt sold yet'),
   },
   candy: {
     Game: CandyGame,
