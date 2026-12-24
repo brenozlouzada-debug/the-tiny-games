@@ -268,6 +268,12 @@ svg { display: block; }
 #play[data-theme="lock"] { --accent: #ffb636; --accent-hi: #ffdc96; --accent-ink: #2a1505; }
 #play[data-theme="pop"]  { --accent: #ff6fae; --accent-hi: #ffb4d4; --accent-ink: #2b0a1c; }
 #play[data-theme="ink"]  { --accent: #4cf0e0; --accent-hi: #b5fff6; --accent-ink: #04262a; }
+#play[data-theme="shot"] { --accent: #ff8a5c; --accent-hi: #ffc6ad; --accent-ink: #2b0c05; }
+#play[data-theme="stack"] { --accent: #ffc94a; --accent-hi: #ffe6a3; --accent-ink: #2b1a00; }
+#play[data-theme="hop"]   { --accent: #b5f23d; --accent-hi: #e2ffad; --accent-ink: #142400; }
+#play[data-theme="echo"]  { --accent: #c4a1ff; --accent-hi: #e6d8ff; --accent-ink: #1d0b45; }
+#play[data-theme="brick"] { --accent: #5cc8ff; --accent-hi: #b8e8ff; --accent-ink: #041b33; }
+#play[data-theme="mine"]  { --accent: #ff6b6b; --accent-hi: #ffb3b3; --accent-ink: #2b0606; }
 
 .topbar {
   position: relative;
@@ -625,6 +631,9 @@ svg { display: block; }
 .lvl.locked { opacity: 0.4; }
 .lvl.locked span { color: var(--muted); }
 .lvl:not(:disabled):active { transform: scale(0.93); }
+
+.mine-mode { flex: 1; min-width: 0; display: flex; gap: 8px; }
+.mine-mode .chip-btn { flex: 1; min-width: 0; justify-content: center; padding: 0 8px; }
 
 .ink-stars { display: flex; justify-content: center; gap: 6px; margin: 6px 0 10px; font-size: 46px; line-height: 1; }
 .ink-stars span { color: rgba(255, 255, 255, 0.14); }

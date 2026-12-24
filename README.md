@@ -1,6 +1,6 @@
 # The Tiny Games
 
-Four pocket-sized arcade games in one tiny web app. It's plain HTML, CSS and JavaScript, with no build step and no dependencies.
+Ten pocket-sized arcade games in one tiny web app. It's plain HTML, CSS and JavaScript, with no build step and no dependencies.
 
 | Game | How it plays |
 | --- | --- |
@@ -8,6 +8,12 @@ Four pocket-sized arcade games in one tiny web app. It's plain HTML, CSS and Jav
 | **Rhythm Lockpicker** | Tap anywhere when the needle crosses a glowing pin. Every crack reverses the needle. Each safe adds pins, shrinks them and speeds up the needle. Wrong taps cost 1.5 s. |
 | **Color-Chain Pop** | Drag one path through 3+ touching tiles of the same color (diagonals count). Chains of 6+ leave a line-clear tile, 9+ leave a bomb. Reach each stage's goal within 20 moves. |
 | **Ink Path** | Draw lines with your finger, then tap **Drop** and guide the marble into the golden cup. You can keep drawing while it falls. Ink is limited: use half or less for 3 stars. 10 levels with spikes, bumpers and no-ink zones. |
+| **Trick Shot** | Drag to aim the cannon, turn the pads that have a ring and slide the ones on a rail, then tap **Fire** to bounce the ball into the cup. The dotted line shows the path to the first bounce, and your last shot stays faintly on screen. One shot = 3 stars. 10 levels. |
+| **Sky Stack** | Tap to drop the sliding block onto the tower. Whatever hangs over the edge is sliced off. Land it dead-on for a Perfect; three in a row and the block grows back. |
+| **Wall Hop** | You climb on your own. Tap to leap to the other wall (tap again mid-air to turn back). Dodge spikes and saws, grab gems for 10 points each. It speeds up as you go. |
+| **Echo** | Six crystals light up and sing a sequence. Tap them back in the same order. Each round adds a note. 3 lives, and a life back every 10 rounds. |
+| **Brick Bounce** | Slide anywhere to move the paddle, tap to launch. Break bricks in a row for bigger points. Catch capsules: W wide paddle, 3 multi-ball, S slow ball, ♥ extra life. |
+| **Mine Field** | Tap to dig, hold to flag (or switch modes below the board). Numbers count the touching mines. Tap a number whose mines are flagged to dig around it. Three board sizes, best time saved for each. |
 
 High scores, sound and haptics settings are saved on the device.
 
@@ -24,6 +30,12 @@ golf.js               Marble Golf
 lock.js               Rhythm Lockpicker
 pop.js                Color-Chain Pop
 ink.js                Ink Path
+shot.js               Trick Shot
+stack.js              Sky Stack
+hop.js                Wall Hop
+echo.js               Echo
+brick.js              Brick Bounce
+mine.js               Mine Field
 logo.svg              logo + browser tab icon
 apple-touch-icon.png  Home Screen icon (iOS needs a PNG)
 ```

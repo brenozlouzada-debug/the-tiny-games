@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>The Tiny Games</title>
-  <meta name="description" content="Four pocket-sized arcade games: Marble Golf, Rhythm Lockpicker, Color-Chain Pop and Ink Path.">
+  <meta name="description" content="Ten pocket-sized arcade games: Marble Golf, Rhythm Lockpicker, Color-Chain Pop, Ink Path, Trick Shot, Sky Stack, Wall Hop, Echo, Brick Bounce and Mine Field.">
   <meta name="theme-color" content="#110c24">
 
   <!-- Safari "Add to Home Screen": opens full-screen with its own name and icon (no PWA manifest needed) -->
@@ -28,7 +28,7 @@
       <header class="brand">
         <img class="logo" src="logo.svg" width="116" height="116" alt="The Tiny Games logo">
         <h1>The Tiny Games</h1>
-        <p class="tagline">Four pocket-sized arcade games</p>
+        <p class="tagline">Ten pocket-sized arcade games</p>
       </header>
 
       <nav class="cards" aria-label="Games">
@@ -105,6 +105,127 @@
             <span class="card-title">Ink Path</span>
             <span class="card-desc">Draw the line. Drop the marble.</span>
             <span class="card-best" data-best="ink"></span>
+          </span>
+          <span class="card-go" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M9 5l7 7-7 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </button>
+        <button class="game-card" data-game="shot" style="--c1:#ff6a4d;--c2:#a8164f;--i:4">
+          <span class="card-art" aria-hidden="true">
+            <svg viewBox="0 0 64 64" width="58" height="58">
+              <path d="M19 41C24 24 32 15 40 12" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-dasharray="0.1 6.5" opacity=".85"/>
+              <path d="M43 16C47 26 49 34 51 41" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-dasharray="0.1 6.5" opacity=".6"/>
+              <path d="M33 9L52 14" stroke="#ff9a76" stroke-width="5.5" stroke-linecap="round"/>
+              <path d="M34.5 7.6L50.5 11.9" stroke="#fff" stroke-opacity=".7" stroke-width="1.4" stroke-linecap="round"/>
+              <path d="M43 44V56H59V44" fill="none" stroke="#ffd166" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+              <g transform="rotate(-48 14 50)"><rect x="9" y="44.5" width="22" height="11" rx="3.5" fill="#3a2b5c"/><rect x="24" y="43.8" width="3" height="12.4" fill="#ffd166"/></g>
+              <path d="M5 58a9 9 0 0 1 18 0z" fill="#5a4886"/>
+              <circle cx="14" cy="50" r="2.6" fill="#ffd166"/>
+              <circle cx="40" cy="12" r="4" fill="#ffd166"/><circle cx="38.8" cy="10.8" r="1.3" fill="#fff"/>
+            </svg>
+          </span>
+          <span class="card-body">
+            <span class="card-title">Trick Shot</span>
+            <span class="card-desc">Aim, bounce, sink it.</span>
+            <span class="card-best" data-best="shot"></span>
+          </span>
+          <span class="card-go" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M9 5l7 7-7 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </button>
+        <button class="game-card" data-game="stack" style="--c1:#f5a524;--c2:#e0457b;--i:5">
+          <span class="card-art" aria-hidden="true">
+            <svg viewBox="0 0 64 64" width="58" height="58">
+              <rect x="12" y="49" width="38" height="9" rx="2" fill="#5ec8ff"/>
+              <rect x="15" y="40" width="33" height="9" rx="2" fill="#7ee08a"/>
+              <rect x="18" y="31" width="29" height="9" rx="2" fill="#ffd166"/>
+              <rect x="20" y="22" width="25" height="9" rx="2" fill="#ff8fab"/>
+              <g fill="#fff" opacity=".45"><rect x="14" y="50.2" width="34" height="1.8"/><rect x="17" y="41.2" width="29" height="1.8"/><rect x="20" y="32.2" width="25" height="1.8"/><rect x="22" y="23.2" width="21" height="1.8"/></g>
+              <rect x="29" y="7" width="25" height="9" rx="2" fill="#fff"/>
+              <path d="M24 9.5h-6M24 13.5h-10" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".7"/>
+              <rect x="51" y="25" width="7" height="7" rx="1.5" fill="#ff8fab" transform="rotate(28 54.5 28.5)"/>
+            </svg>
+          </span>
+          <span class="card-body">
+            <span class="card-title">Sky Stack</span>
+            <span class="card-desc">Tap to drop. Build it sky-high.</span>
+            <span class="card-best" data-best="stack"></span>
+          </span>
+          <span class="card-go" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M9 5l7 7-7 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </button>
+        <button class="game-card" data-game="hop" style="--c1:#5cb82e;--c2:#0f7f74;--i:6">
+          <span class="card-art" aria-hidden="true">
+            <svg viewBox="0 0 64 64" width="58" height="58">
+              <rect x="3" y="3" width="9" height="58" rx="2.5" fill="#20193f"/>
+              <rect x="52" y="3" width="9" height="58" rx="2.5" fill="#20193f"/>
+              <path d="M52 8l-7 4 7 4zM52 16l-7 4 7 4z" fill="#ff4d6d"/>
+              <path d="M12 36l7 4-7 4z" fill="#ff4d6d"/>
+              <path d="M17 54C22 36 36 28 46 22" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-dasharray="0.1 6.2" opacity=".8"/>
+              <path d="M30 7l5 5.5-5 5.5-5-5.5z" fill="#d8ff7a"/>
+              <rect x="24" y="30" width="17" height="17" rx="5.5" fill="#d8ff7a" transform="rotate(-14 32.5 38.5)"/>
+              <circle cx="33" cy="36" r="2.8" fill="#fff"/><circle cx="38.5" cy="34.6" r="2.8" fill="#fff"/>
+              <circle cx="34.2" cy="36" r="1.3" fill="#16210a"/><circle cx="39.7" cy="34.6" r="1.3" fill="#16210a"/>
+            </svg>
+          </span>
+          <span class="card-body">
+            <span class="card-title">Wall Hop</span>
+            <span class="card-desc">Tap to leap. Dodge the spikes.</span>
+            <span class="card-best" data-best="hop"></span>
+          </span>
+          <span class="card-go" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M9 5l7 7-7 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </button>
+        <button class="game-card" data-game="echo" style="--c1:#b388ff;--c2:#4a1fb8;--i:7">
+          <span class="card-art" aria-hidden="true">
+            <svg viewBox="0 0 64 64" width="58" height="58">
+              <circle cx="32" cy="32" r="20" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="2"/>
+              <circle cx="32" cy="12" r="11.5" fill="none" stroke="#ff8a9a" stroke-opacity=".55" stroke-width="2.5"/>
+              <circle cx="32" cy="12" r="7.5" fill="#ff5d73"/>
+              <circle cx="49.3" cy="22" r="7" fill="#ff9f43" opacity=".55"/>
+              <circle cx="49.3" cy="42" r="7" fill="#ffd93d" opacity=".55"/>
+              <circle cx="32" cy="52" r="7" fill="#4ade80" opacity=".55"/>
+              <circle cx="14.7" cy="42" r="7" fill="#38bdf8" opacity=".55"/>
+              <circle cx="14.7" cy="22" r="7" fill="#a78bfa" opacity=".55"/>
+              <circle cx="29.5" cy="9.5" r="2.2" fill="#fff" opacity=".85"/>
+              <circle cx="32" cy="32" r="7" fill="#fff" opacity=".16"/>
+              <path d="M29 29.5v5M32 27.5v9M35 29.5v5" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span class="card-body">
+            <span class="card-title">Echo</span>
+            <span class="card-desc">Watch, listen, repeat.</span>
+            <span class="card-best" data-best="echo"></span>
+          </span>
+          <span class="card-go" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M9 5l7 7-7 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </button>
+        <button class="game-card" data-game="brick" style="--c1:#4fc3ff;--c2:#2346d6;--i:8">
+          <span class="card-art" aria-hidden="true">
+            <svg viewBox="0 0 64 64" width="58" height="58">
+              <g><rect x="5" y="7" width="16" height="7" rx="2" fill="#ff5d73"/><rect x="24" y="7" width="16" height="7" rx="2" fill="#ff5d73"/><rect x="43" y="7" width="16" height="7" rx="2" fill="#ff5d73"/></g>
+              <g><rect x="5" y="17" width="16" height="7" rx="2" fill="#ffc93d"/><rect x="43" y="17" width="16" height="7" rx="2" fill="#ffc93d"/></g>
+              <g><rect x="5" y="27" width="16" height="7" rx="2" fill="#9be15d"/><rect x="24" y="27" width="16" height="7" rx="2" fill="#9be15d"/></g>
+              <g fill="#fff" opacity=".45"><rect x="7" y="8" width="12" height="1.6"/><rect x="26" y="8" width="12" height="1.6"/><rect x="45" y="8" width="12" height="1.6"/></g>
+              <path d="M30 52L39 37" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="0.1 5.5" opacity=".75"/>
+              <circle cx="42" cy="32" r="4.6" fill="#fff"/>
+              <rect x="17" y="53" width="28" height="6.5" rx="3.25" fill="#b8e8ff"/>
+            </svg>
+          </span>
+          <span class="card-body">
+            <span class="card-title">Brick Bounce</span>
+            <span class="card-desc">Slide, bounce, smash bricks.</span>
+            <span class="card-best" data-best="brick"></span>
+          </span>
+          <span class="card-go" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M9 5l7 7-7 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </button>
+        <button class="game-card" data-game="mine" style="--c1:#7c8db5;--c2:#2a3252;--i:9">
+          <span class="card-art" aria-hidden="true">
+            <svg viewBox="0 0 64 64" width="58" height="58">
+              <g fill="#5d6d96"><rect x="5" y="5" width="16" height="16" rx="4"/><rect x="24" y="5" width="16" height="16" rx="4"/><rect x="43" y="5" width="16" height="16" rx="4"/><rect x="43" y="24" width="16" height="16" rx="4"/><rect x="43" y="43" width="16" height="16" rx="4"/></g>
+              <g fill="#1f2539"><rect x="5" y="24" width="16" height="16" rx="4"/><rect x="24" y="24" width="16" height="16" rx="4"/><rect x="5" y="43" width="16" height="16" rx="4"/><rect x="24" y="43" width="16" height="16" rx="4"/></g>
+              <g font-family="system-ui, -apple-system, sans-serif" font-weight="900" font-size="12" text-anchor="middle"><text x="13" y="36.5" fill="#6cb6ff">1</text><text x="32" y="36.5" fill="#5ee08f">2</text><text x="32" y="55.5" fill="#6cb6ff">1</text></g>
+              <path d="M49 35.5V28" stroke="#e8ecf6" stroke-width="1.8" stroke-linecap="round"/><path d="M49.6 27.8l6.4 2.6-6.4 2.6z" fill="#ff5a5f"/>
+              <g transform="translate(51 13)"><path d="M-6 0h12M0-6v12M-4.3-4.3l8.6 8.6M4.3-4.3l-8.6 8.6" stroke="#141826" stroke-width="1.8"/><circle r="4.4" fill="#262c40"/><circle r="1.4" fill="#ff6b6b"/></g>
+            </svg>
+          </span>
+          <span class="card-body">
+            <span class="card-title">Mine Field</span>
+            <span class="card-desc">Read the numbers. Flag the mines.</span>
+            <span class="card-best" data-best="mine"></span>
           </span>
           <span class="card-go" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M9 5l7 7-7 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
         </button>

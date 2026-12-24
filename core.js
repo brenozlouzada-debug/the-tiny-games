@@ -203,6 +203,68 @@ export const sfx = {
   },
   fall() { tone(700, 0.55, { type: 'triangle', vol: 0.12, to: 110 }); },
 
+  // Trick Shot
+  cannon() {
+    noise(0.4, { vol: 0.34, type: 'lowpass', f: 1400, to: 90 });
+    tone(130, 0.28, { vol: 0.3, to: 42 });
+    noise(0.06, { vol: 0.16, type: 'highpass', f: 2500 });
+  },
+  boing(i) {
+    const f = 260 * Math.pow(2, Math.min(i, 12) / 12);
+    tone(f, 0.2, { vol: 0.18, to: f * 2.2 });
+    tone(f * 3, 0.08, { type: 'triangle', vol: 0.05, delay: 0.01 });
+  },
+
+  // Sky Stack
+  place(i, perfect) {
+    const f = note(i % 15, 392);
+    tone(f, 0.16, { type: 'triangle', vol: 0.14 });
+    noise(0.06, { vol: 0.09, type: 'lowpass', f: 900 });
+    if (perfect) {
+      tone(f * 2, 0.24, { vol: 0.09, delay: 0.03 });
+      tone(f * 3, 0.2, { type: 'triangle', vol: 0.05, delay: 0.08 });
+    }
+  },
+  chop() {
+    noise(0.13, { vol: 0.14, type: 'bandpass', f: 1900, to: 500, q: 1.4 });
+    tone(210, 0.09, { type: 'triangle', vol: 0.06, to: 120 });
+  },
+
+  // Wall Hop
+  hop() {
+    tone(380, 0.11, { type: 'triangle', vol: 0.1, to: 860 });
+    noise(0.07, { vol: 0.05, type: 'highpass', f: 3200 });
+  },
+  grip() { noise(0.045, { vol: 0.07, type: 'lowpass', f: 800 }); },
+  gem(i) {
+    const f = note(5 + (i % 7), 523.25);
+    tone(f, 0.12, { type: 'triangle', vol: 0.12 });
+    tone(f * 1.5, 0.18, { vol: 0.07, delay: 0.05 });
+  },
+
+  // Echo
+  echo(i) {
+    const f = [523.25, 587.33, 659.25, 783.99, 880, 1046.5][i % 6];
+    tone(f, 0.55, { vol: 0.17, attack: 0.008 });
+    tone(f * 2, 0.3, { type: 'triangle', vol: 0.04 });
+  },
+
+  // Brick Bounce
+  paddle() { tone(300, 0.07, { type: 'square', vol: 0.05, to: 440 }); },
+  brick(row, broke) {
+    const f = note(14 - Math.min(row, 14), 330);
+    tone(f, broke ? 0.12 : 0.06, { type: broke ? 'triangle' : 'square', vol: broke ? 0.13 : 0.045 });
+    if (broke) noise(0.06, { vol: 0.07, type: 'bandpass', f: 3000 });
+  },
+  powerup() { [660, 880, 1320].forEach((f, i) => tone(f, 0.12, { type: 'triangle', vol: 0.1, delay: i * 0.05 })); },
+
+  // Mine Field
+  dig(n) {
+    tone(250 + Math.min(n, 30) * 14, 0.07, { type: 'triangle', vol: 0.09 });
+    noise(0.05, { vol: 0.06, type: 'lowpass', f: 1300 });
+  },
+  flag(on) { tone(on ? 880 : 520, 0.08, { type: 'triangle', vol: 0.1, to: on ? 1180 : 360 }); },
+
   // shared
   win() {
     [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.35, { type: 'triangle', vol: 0.13, delay: i * 0.09 }));

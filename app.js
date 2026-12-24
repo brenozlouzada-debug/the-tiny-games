@@ -4,10 +4,17 @@ import GolfGame from './golf.js';
 import LockGame from './lock.js';
 import PopGame from './pop.js';
 import InkGame from './ink.js';
+import ShotGame from './shot.js';
+import StackGame from './stack.js';
+import HopGame from './hop.js';
+import EchoGame from './echo.js';
+import BrickGame from './brick.js';
+import MineGame from './mine.js';
 
 const $ = (sel) => document.querySelector(sel);
 const fmt = (n) => Number(n).toLocaleString('en-US');
 const relPar = (d) => (d === 0 ? 'even par' : d > 0 ? `+${d}` : `−${-d}`);
+const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 
 const GAMES = {
   golf: {
@@ -25,6 +32,33 @@ const GAMES = {
   ink: {
     Game: InkGame,
     best: (b) => (b && b.levels ? `${b.stars} ★ · ${b.levels}/${b.total} levels` : 'No paths drawn yet'),
+  },
+  shot: {
+    Game: ShotGame,
+    best: (b) => (b && b.levels ? `${b.stars} ★ · ${b.levels}/${b.total} levels` : 'No trick shots yet'),
+  },
+  stack: {
+    Game: StackGame,
+    best: (b) => (b ? `Best: ${b.score} floors` : 'No towers yet'),
+  },
+  hop: {
+    Game: HopGame,
+    best: (b) => (b ? `Best: ${fmt(b.score)} · ${fmt(b.height)} m` : 'No climbs yet'),
+  },
+  echo: {
+    Game: EchoGame,
+    best: (b) => (b ? `Best: ${b.score} notes in a row` : 'No echoes yet'),
+  },
+  brick: {
+    Game: BrickGame,
+    best: (b) => (b ? `Best: ${fmt(b.score)} · stage ${b.stage}` : 'No bricks smashed yet'),
+  },
+  mine: {
+    Game: MineGame,
+    best: (b) => {
+      const k = b && ['hard', 'medium', 'easy'].find((x) => b[x]);
+      return k ? `Best: ${mmss(b[k])} on ${k[0].toUpperCase()}${k.slice(1)}` : 'No fields cleared yet';
+    },
   },
 };
 
@@ -232,6 +266,7 @@ $('#resetScores').addEventListener('click', () => {
   if (!confirm('Reset all high scores?')) return;
   for (const id of Object.keys(GAMES)) store.remove(`best.${id}`);
   store.remove('ink.progress');
+  store.remove('shot.progress');
   renderBests();
   sfx.back();
 });
