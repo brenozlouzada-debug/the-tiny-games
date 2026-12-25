@@ -15,6 +15,11 @@ import CandyGame from './candy.js';
 import SpeedGame from './speed.js';
 import BlocksGame from './blocks.js';
 import FishGame from './fish.js';
+import HoopGame from './hoop.js';
+import BowlGame from './bowl.js';
+import MathGame from './math.js';
+import WordsGame from './words.js';
+import PairsGame from './pairs.js';
 
 const $ = (sel) => document.querySelector(sel);
 const fmt = (n) => Number(n).toLocaleString('en-US');
@@ -31,7 +36,7 @@ const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart
 const GAMES = {
   golf: {
     Game: GolfGame,
-    best: (b) => (b ? `Best round: ${b.strokes} strokes (${relPar(b.strokes - b.par)})` : 'No rounds yet'),
+    best: (b) => (b ? `Best: ${b.strokes} strokes (${relPar(b.strokes - b.par)})` : 'No rounds yet'),
   },
   lock: {
     Game: LockGame,
@@ -74,19 +79,39 @@ const GAMES = {
   },
   dirt: {
     Game: DirtGame,
-    best: (b) => (b && b.lifetime >= 1 ? `${money(b.lifetime)} earned · ${b.found}/${b.total} dirt${b.effTotal ? ` · ${b.effects}/${b.effTotal} effects` : ''}` : 'No dirt sold yet'),
+    best: (b) => (b && b.lifetime >= 1 ? `${money(b.lifetime)} · ${b.found}/${b.total} dirt` : 'No dirt sold yet'),
   },
   candy: {
     Game: CandyGame,
-    best: (b) => (b && b.earned >= 1 ? `${money(b.earned)} earned · ${big(b.made)} candies` : 'No candy made yet'),
+    best: (b) => (b && b.earned >= 1 ? `${money(b.earned)} · ${big(b.made)} candies` : 'No candy made yet'),
   },
   speed: {
     Game: SpeedGame,
-    best: (b) => (b && b.dist ? `Best: ${fmt(b.dist)} m · top speed ${big(b.speed)}` : 'No runs yet'),
+    best: (b) => (b && b.dist ? `Best: ${fmt(b.dist)} m · ⚡ ${big(b.speed)}` : 'No runs yet'),
   },
   blocks: {
     Game: BlocksGame,
     best: (b) => (b ? `Best: ${fmt(b.score)} · ${fmt(b.lines)} line${b.lines === 1 ? '' : 's'}` : 'No boards played yet'),
+  },
+  hoop: {
+    Game: HoopGame,
+    best: (b) => (b ? `Best: ${b.score} · ${b.made} basket${b.made === 1 ? '' : 's'}` : 'No shots yet'),
+  },
+  bowl: {
+    Game: BowlGame,
+    best: (b) => (b ? `Best: ${b.score} · ${b.strikes} strike${b.strikes === 1 ? '' : 's'}` : 'No games bowled yet'),
+  },
+  math: {
+    Game: MathGame,
+    best: (b) => (b ? `Best: ${b.score} · ${b.streak} in a row` : 'No dashes yet'),
+  },
+  words: {
+    Game: WordsGame,
+    best: (b) => (b ? `${b.solved}/${b.total} themes · ${b.stars} ★` : 'No words found yet'),
+  },
+  pairs: {
+    Game: PairsGame,
+    best: (b) => (b ? `${b.level}/${b.total} levels · ${b.stars} ★` : 'No pairs found yet'),
   },
   fish: {
     Game: FishGame,
@@ -269,6 +294,47 @@ for (const card of document.querySelectorAll('.game-card')) {
 }
 
 /* ---------- hub ---------- */
+// Filter tabs: All, Arcade, Puzzle and Relax. The choice is remembered.
+const KIND = {
+  golf: 'sports', lock: 'arcade', pop: 'puzzle', ink: 'puzzle', shot: 'puzzle', stack: 'arcade', hop: 'arcade', echo: 'brain',
+  brick: 'arcade', mine: 'puzzle', dirt: 'relax', candy: 'relax', speed: 'arcade', blocks: 'puzzle', fish: 'relax',
+  hoop: 'sports', bowl: 'sports', math: 'brain', words: 'brain', pairs: 'brain',
+};
+function setFilter(cat, animate) {
+  if (!document.querySelector(`.hub-tab[data-cat="${cat}"]`)) cat = 'all';
+  for (const tab of document.querySelectorAll('.hub-tab')) {
+    const on = tab.dataset.cat === cat;
+    tab.classList.toggle('on', on);
+    tab.setAttribute('aria-selected', String(on));
+  }
+  let i = 0;
+  for (const card of document.querySelectorAll('.game-card')) {
+    const show = cat === 'all' || KIND[card.dataset.game] === cat;
+    card.hidden = !show;
+    if (!show) continue;
+    card.style.setProperty('--i', animate ? i * 0.6 : i);
+    i++;
+    if (animate) {
+      card.style.animation = 'none';
+      void card.offsetWidth;
+      card.style.animation = '';
+    }
+  }
+  store.set('hubFilter', cat);
+}
+for (const tab of document.querySelectorAll('.hub-tab')) {
+  const cat = tab.dataset.cat;
+  const cards = [...document.querySelectorAll('.game-card')];
+  tab.querySelector('span').textContent = String(cards.filter((c) => cat === 'all' || KIND[c.dataset.game] === cat).length);
+  tab.addEventListener('click', () => {
+    if (tab.classList.contains('on')) return;
+    sfx.ui();
+    haptic('light');
+    setFilter(cat, true);
+  });
+}
+setFilter(store.get('hubFilter', 'all'), false);
+
 function renderBests() {
   for (const el of document.querySelectorAll('[data-best]')) {
     const id = el.dataset.best;
@@ -295,7 +361,7 @@ bindToggle($('#soundToggle'), 'sound');
 bindToggle($('#hapticToggle'), 'haptics');
 
 $('#resetScores').addEventListener('click', () => {
-  if (!confirm('Reset all high scores and saved progress, including your Dirt Rich yard, Candy Works factory and fish journal?')) return;
+  if (!confirm('Reset all high scores and saved progress, including your Dirt Rich yard, Candy Works factory, fish journal and the stars you\u2019ve earned?')) return;
   for (const id of Object.keys(GAMES)) store.remove(`best.${id}`);
   store.remove('ink.progress');
   store.remove('shot.progress');
@@ -304,6 +370,9 @@ $('#resetScores').addEventListener('click', () => {
   store.remove('speed.save');
   store.remove('blocks.save');
   store.remove('fish.save');
+  store.remove('words.progress');
+  store.remove('words.last');
+  store.remove('pairs.progress');
   renderBests();
   sfx.back();
 });

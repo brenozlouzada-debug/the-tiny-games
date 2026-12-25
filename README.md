@@ -1,6 +1,8 @@
 # The Tiny Games
 
-Fifteen pocket-sized games in one tiny web app. It's plain HTML, CSS and JavaScript, with no build step and no dependencies.
+Twenty pocket-sized games in one tiny web app. It's plain HTML, CSS and JavaScript, with no build step and no dependencies.
+
+The menu sorts the games into five topics: **Arcade**, **Puzzle**, **Sports**, **Brain** and **Relax** (tap **All** to see everything).
 
 | Game | How it plays |
 | --- | --- |
@@ -19,6 +21,11 @@ Fifteen pocket-sized games in one tiny web app. It's plain HTML, CSS and JavaScr
 | **Speed Rush** | You gain speed every second. Tap left or right (or swipe) to change lanes. Smash through walls whose number is at or below your speed (green ones you can break, red ones you can't), grab speed pads and trophies, and dodge cones. Smashed walls and trophies earn wins: spend them on upgrades, then rebirth for a permanent speed boost. |
 | **Block Fit** | Drag the three pieces onto the 8×8 board. Fill a row or column to clear it; clear several at once or keep clearing turn after turn for a combo. The game ends when none of your pieces fit. Your board is saved if you leave. |
 | **Reel In** | Hold to charge your cast, let go to throw. Let the hook sink to the depth you want (deeper water has rarer fish), and tap the moment a fish bites. Then hold to reel and let go when the line gets tight or the fish thrashes. Too tight and the line snaps, too slack and it gets away. Catch as much as you can before sunset. There are 7 fishing spots with 12 fish each: Willow Lake, Coral Reef, Frozen Fjord, Misty Swamp, Open Sea, Lava Lake and Moon Pool. Each new kind of fish you find brings the next spot closer, and the journal keeps every fish you've caught. |
+| **Buzzer Beater** | A 60-second basketball shootout. Drag toward the hoop to aim (a longer drag shoots harder) and let go. Baskets are worth 2, or 3 from behind the line, and a clean swish adds 1. Make 3 in a row to catch fire for double points. Once you're scoring well, the hoop starts moving. |
+| **Strike Lane** | Ten frames of bowling with real scoring. Drag sideways to line the ball up, then swipe up to bowl: the angle aims it, a faster swipe rolls it harder, and a curved swipe puts hook on the ball. Hit the pocket for strikes. |
+| **Math Dash** | A sum flashes up: tap ✓ if it's right or ✗ if it's wrong. Right answers add time, wrong ones cost 3 seconds. Every 5 right answers the sums get harder, from adding up to times tables and dividing. |
+| **Hidden Words** | A word search with 16 themes. Eight words hide in a 9×9 grid: across, down, diagonally or backwards. Drag from the first letter to the last to circle one. Finish in under 2 minutes without a hint for 3 stars. |
+| **Pair Up** | A memory card game. Flip two cards at a time; matching pictures stay face up. Clear the table in as few moves as you can for 3 stars. 10 levels, from 6 pairs up to 18. Peek shows every card for a moment but costs 3 moves. |
 
 High scores, sound and haptics settings are saved on the device.
 
@@ -46,6 +53,11 @@ candy.js              Candy Works
 speed.js              Speed Rush
 blocks.js             Block Fit
 fish.js               Reel In
+hoop.js               Buzzer Beater
+bowl.js               Strike Lane
+math.js               Math Dash
+words.js              Hidden Words
+pairs.js              Pair Up
 logo.svg              logo + browser tab icon
 apple-touch-icon.png  Home Screen icon (iOS needs a PNG)
 ```

@@ -323,6 +323,41 @@ export const sfx = {
     [523, 659, 784].forEach((f, i) => tone(f, 0.2, { type: 'triangle', vol: 0.1, delay: 0.1 + i * 0.07 }));
     if (rare) tone(1568, 0.4, { type: 'triangle', vol: 0.08, delay: 0.34 });
   },
+  // Buzzer Beater
+  flick(p) { noise(0.12, { vol: 0.05 + p * 0.1, type: 'bandpass', f: 1400, to: 700, q: 1.1 }); },
+  rim(v) {
+    const k = Math.min(1, v / 700);
+    tone(560 + Math.random() * 90, 0.16, { type: 'triangle', vol: 0.05 + 0.12 * k, to: 420 });
+    tone(1180, 0.05, { type: 'square', vol: 0.02 + 0.04 * k });
+  },
+  board(v) { noise(0.08, { vol: 0.06 + 0.14 * Math.min(1, v / 700), type: 'lowpass', f: 700, to: 250 }); },
+  dribble(v) { tone(150, 0.08, { vol: 0.05 + 0.12 * Math.min(1, v / 600), to: 70 }); },
+  swish() { noise(0.28, { vol: 0.12, type: 'highpass', f: 2600, to: 5200, attack: 0.02 }); },
+  buzzer() { tone(196, 0.9, { type: 'square', vol: 0.06 }); tone(198, 0.9, { type: 'sawtooth', vol: 0.04 }); },
+
+  // Strike Lane
+  roll(p) { noise(1.4, { vol: 0.07 + p * 0.05, type: 'lowpass', f: 260, to: 160, attack: 0.08 }); },
+  pins(n) {
+    const k = Math.min(1, n / 10);
+    noise(0.35 + k * 0.3, { vol: 0.08 + k * 0.16, type: 'bandpass', f: 1800, to: 700, q: 0.9 });
+    for (let i = 0; i < Math.min(5, n); i++) tone(900 + Math.random() * 700, 0.07, { type: 'triangle', vol: 0.05, delay: i * 0.035 });
+  },
+  gutter() { noise(0.5, { vol: 0.08, type: 'lowpass', f: 400, to: 180 }); tone(240, 0.3, { type: 'triangle', vol: 0.05, to: 150 }); },
+  strike() { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.22, { type: 'triangle', vol: 0.11, delay: i * 0.06 })); },
+
+  // Math Dash
+  right(i) { const f = note(5 + (i % 10)); tone(f, 0.1, { type: 'triangle', vol: 0.13 }); tone(f * 1.5, 0.12, { type: 'triangle', vol: 0.07, delay: 0.05 }); },
+  nope() { tone(220, 0.18, { type: 'square', vol: 0.06, to: 150 }); },
+
+  // Hidden Words
+  letter(i) { tone(note(4 + i), 0.05, { type: 'triangle', vol: 0.06 }); },
+  found(i) { [0, 2, 4].forEach((k, j) => tone(note(5 + k + (i % 3)), 0.16, { type: 'triangle', vol: 0.1, delay: j * 0.06 })); },
+
+  // Pair Up
+  flip() { noise(0.05, { vol: 0.06, type: 'bandpass', f: 2200, q: 2 }); tone(640, 0.04, { type: 'triangle', vol: 0.04 }); },
+  match(i) { const f = note(6 + (i % 8)); tone(f, 0.14, { type: 'triangle', vol: 0.12 }); tone(f * 2, 0.16, { vol: 0.05, delay: 0.06 }); },
+  miss() { tone(330, 0.1, { type: 'triangle', vol: 0.07, to: 250 }); tone(262, 0.12, { type: 'triangle', vol: 0.06, delay: 0.08, to: 200 }); },
+
   // shared
   win() {
     [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.35, { type: 'triangle', vol: 0.13, delay: i * 0.09 }));

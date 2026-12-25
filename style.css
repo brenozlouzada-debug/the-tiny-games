@@ -128,7 +128,36 @@ svg { display: block; }
 }
 .tagline { margin: 0; color: var(--muted); font-size: 15px; font-weight: 700; }
 
+.hub-tabs {
+  width: 100%;
+  max-width: 460px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin: -4px 0 16px;
+  padding: 4px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--line);
+}
+.hub-tab {
+  height: 38px;
+  border-radius: 14px;
+  font-size: 14px;
+  font-weight: 900;
+  color: var(--muted);
+  transition: background 0.2s ease, color 0.2s ease;
+}
+.hub-tab span { font-size: 11px; font-weight: 800; opacity: 0.7; }
+.hub-tab.on {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.1));
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 6px 14px -8px rgba(0, 0, 0, 0.6);
+}
+.hub-tab:active { transform: scale(0.96); }
+
 .cards { width: 100%; max-width: 460px; display: grid; gap: 14px; }
+.game-card[hidden] { display: none; }
 
 .game-card {
   position: relative;
@@ -150,6 +179,16 @@ svg { display: block; }
   animation: rise 0.5s cubic-bezier(0.2, 1.2, 0.4, 1) both;
   animation-delay: calc(var(--i) * 70ms + 80ms);
 }
+.game-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.2) 1.2px, transparent 1.7px);
+  background-size: 13px 13px;
+  -webkit-mask-image: linear-gradient(105deg, transparent 40%, rgba(0, 0, 0, 0.9) 100%);
+  mask-image: linear-gradient(105deg, transparent 40%, rgba(0, 0, 0, 0.9) 100%);
+  pointer-events: none;
+}
 .game-card::after {
   content: "";
   position: absolute;
@@ -169,6 +208,7 @@ svg { display: block; }
   box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.28), inset 0 -1px 0 rgba(255, 255, 255, 0.12);
 }
 .card-body { min-width: 0; }
+.card-art, .card-body, .card-go { position: relative; z-index: 1; }
 .card-title { display: block; font-size: 21px; font-weight: 900; color: #fff; letter-spacing: -0.01em; }
 .card-desc { display: block; margin-top: 2px; font-size: 14px; font-weight: 700; color: rgba(255, 255, 255, 0.86); }
 .card-best {
@@ -279,6 +319,11 @@ svg { display: block; }
 #play[data-theme="speed"] { --accent: #ffb627; --accent-hi: #ffe08a; --accent-ink: #2b1700; }
 #play[data-theme="blocks"] { --accent: #3ee0b5; --accent-hi: #b5f7e4; --accent-ink: #04261d; }
 #play[data-theme="fish"]  { --accent: #4fd1ff; --accent-hi: #bdeeff; --accent-ink: #032536; }
+#play[data-theme="hoop"]  { --accent: #ff8a3d; --accent-hi: #ffc49a; --accent-ink: #2b0f02; }
+#play[data-theme="bowl"]  { --accent: #7ab8ff; --accent-hi: #c7e0ff; --accent-ink: #061a33; }
+#play[data-theme="math"]  { --accent: #ffd23f; --accent-hi: #fff0a8; --accent-ink: #2b2000; }
+#play[data-theme="words"] { --accent: #5ee0a0; --accent-hi: #b9f7d8; --accent-ink: #032a18; }
+#play[data-theme="pairs"] { --accent: #ff8fb8; --accent-hi: #ffd0e2; --accent-ink: #330a1c; }
 
 .topbar {
   position: relative;
@@ -468,6 +513,46 @@ svg { display: block; }
 .ov-stat b { color: var(--ink); font-size: 17px; font-variant-numeric: tabular-nums; }
 
 .ov-actions { display: grid; gap: 10px; margin-top: 18px; }
+
+/* Math Dash answer buttons */
+.math-btn {
+  flex: 1;
+  height: 64px;
+  border-radius: 20px;
+  display: grid;
+  place-items: center;
+  touch-action: manipulation;
+  transition: filter 0.2s ease;
+}
+.math-btn.no { background: linear-gradient(180deg, #ff9a9a, #ff4d5e); color: #3a0610; box-shadow: 0 10px 22px -12px #ff4d5e, inset 0 -3px 0 rgba(0, 0, 0, 0.16); }
+.math-btn.yes { background: linear-gradient(180deg, #9af5bf, #2fd27a); color: #05301a; box-shadow: 0 10px 22px -12px #2fd27a, inset 0 -3px 0 rgba(0, 0, 0, 0.16); }
+.math-btn:active { transform: translateY(2px) scale(0.98); }
+.math-btn.flash { animation: math-flash 0.25s ease; }
+@keyframes math-flash { 0% { filter: brightness(1.35); } 100% { filter: none; } }
+
+/* Hidden Words theme picker */
+.theme-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 14px 0 2px; max-height: 48vh; overflow-y: auto; padding: 2px; }
+.theme-btn {
+  display: grid; grid-template-columns: auto 1fr; column-gap: 9px; align-items: center; text-align: left;
+  padding: 9px 10px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line);
+}
+.theme-btn i { grid-row: span 2; font-style: normal; font-size: 24px; line-height: 1; }
+.theme-btn b { font-size: 14px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.theme-btn span { font-size: 11px; color: var(--accent); letter-spacing: -0.05em; line-height: 1.1; }
+.theme-btn.cur { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.theme-btn:active { transform: scale(0.96); }
+.go-btn:disabled { opacity: 0.4; }
+.go-btn small { font-size: 12px; font-weight: 800; opacity: 0.7; }
+
+/* Strike Lane's scorecard on the end screen */
+.bowl-card { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)) minmax(0, 1.45fr); gap: 2px; margin: 14px 0 2px; }
+.bowl-f {
+  display: grid; grid-template-rows: 18px 22px; align-items: center;
+  border-radius: 8px; background: rgba(255, 255, 255, 0.07); border: 1px solid var(--line);
+  font-variant-numeric: tabular-nums; overflow: hidden;
+}
+.bowl-f i { font-style: normal; font-size: 10px; font-weight: 900; color: var(--muted); letter-spacing: 0.02em; white-space: nowrap; }
+.bowl-f b { font-size: 11.5px; font-weight: 900; color: var(--ink); letter-spacing: -0.04em; }
 .btn {
   height: 54px;
   border-radius: 18px;
