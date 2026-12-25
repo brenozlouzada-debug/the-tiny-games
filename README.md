@@ -120,7 +120,11 @@ sand.js               Sand Box
 fireworks.js          Sky Show
 domino.js             Domino Run
 logo.svg              logo + browser tab icon
-apple-touch-icon.png  Home Screen icon (iOS needs a PNG)
+tiny-games-icon-180.png   Home Screen icon (iOS needs a PNG)
+tiny-games-icon-192.png   app icon, larger sizes
+tiny-games-icon-512.png
+tiny-games-favicon-32.png browser tab and bookmark icon
+tiny-games-favicon-64.png
 ```
 
 This is **not** a PWA: there is no manifest and no service worker. Safari's **Add to Home Screen** still gives it its own icon and a full-screen window thanks to the `apple-mobile-web-app-*` tags in `index.html`. The games need an internet connection.
