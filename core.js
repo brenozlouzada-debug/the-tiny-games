@@ -123,11 +123,11 @@ export const sfx = {
   toggle(on) { tone(on ? 660 : 440, 0.1, { type: 'triangle', vol: 0.15, to: on ? 990 : 300 }); },
 
   // Marble Golf
-  shoot(p) {
+  shoot(p = 0.5) {
     noise(0.14, { vol: 0.1 + p * 0.25, type: 'bandpass', f: 2400, to: 500, q: 1.2 });
     tone(220, 0.12, { vol: 0.2, to: 90 });
   },
-  wall(v) {
+  wall(v = 300) {
     const k = Math.min(1, v / 900);
     tone(1000 + Math.random() * 300, 0.045, { type: 'triangle', vol: 0.04 + 0.18 * k });
     noise(0.04, { vol: 0.05 + 0.12 * k, type: 'highpass', f: 1800 });
@@ -172,10 +172,10 @@ export const sfx = {
   },
 
   // Color-Chain Pop
-  link(i) { tone(note(i), 0.14, { type: 'triangle', vol: 0.13 }); },
+  link(i = 0) { tone(note(i), 0.14, { type: 'triangle', vol: 0.13 }); },
   unlink() { tone(330, 0.06, { type: 'triangle', vol: 0.07 }); },
   charge() { tone(880, 0.2, { type: 'sine', vol: 0.1, to: 1760 }); },
-  pop(i) {
+  pop(i = 0) {
     const f = note(i, 392);
     tone(f, 0.09, { vol: 0.11, to: f * 1.5 });
     noise(0.05, { vol: 0.06, type: 'bandpass', f: 2500 });
@@ -209,14 +209,14 @@ export const sfx = {
     tone(130, 0.28, { vol: 0.3, to: 42 });
     noise(0.06, { vol: 0.16, type: 'highpass', f: 2500 });
   },
-  boing(i) {
+  boing(i = 0) {
     const f = 260 * Math.pow(2, Math.min(i, 12) / 12);
     tone(f, 0.2, { vol: 0.18, to: f * 2.2 });
     tone(f * 3, 0.08, { type: 'triangle', vol: 0.05, delay: 0.01 });
   },
 
   // Sky Stack
-  place(i, perfect) {
+  place(i = 0, perfect = false) {
     const f = note(i % 15, 392);
     tone(f, 0.16, { type: 'triangle', vol: 0.14 });
     noise(0.06, { vol: 0.09, type: 'lowpass', f: 900 });
@@ -236,14 +236,14 @@ export const sfx = {
     noise(0.07, { vol: 0.05, type: 'highpass', f: 3200 });
   },
   grip() { noise(0.045, { vol: 0.07, type: 'lowpass', f: 800 }); },
-  gem(i) {
+  gem(i = 0) {
     const f = note(5 + (i % 7), 523.25);
     tone(f, 0.12, { type: 'triangle', vol: 0.12 });
     tone(f * 1.5, 0.18, { vol: 0.07, delay: 0.05 });
   },
 
   // Echo
-  echo(i) {
+  echo(i = 0) {
     const f = [523.25, 587.33, 659.25, 783.99, 880, 1046.5][i % 6];
     tone(f, 0.55, { vol: 0.17, attack: 0.008 });
     tone(f * 2, 0.3, { type: 'triangle', vol: 0.04 });
@@ -251,7 +251,7 @@ export const sfx = {
 
   // Brick Bounce
   paddle() { tone(300, 0.07, { type: 'square', vol: 0.05, to: 440 }); },
-  brick(row, broke) {
+  brick(row = 0, broke = false) {
     const f = note(14 - Math.min(row, 14), 330);
     tone(f, broke ? 0.12 : 0.06, { type: broke ? 'triangle' : 'square', vol: broke ? 0.13 : 0.045 });
     if (broke) noise(0.06, { vol: 0.07, type: 'bandpass', f: 3000 });
@@ -259,7 +259,7 @@ export const sfx = {
   powerup() { [660, 880, 1320].forEach((f, i) => tone(f, 0.12, { type: 'triangle', vol: 0.1, delay: i * 0.05 })); },
 
   // Mine Field
-  dig(n) {
+  dig(n = 0) {
     tone(250 + Math.min(n, 30) * 14, 0.07, { type: 'triangle', vol: 0.09 });
     noise(0.05, { vol: 0.06, type: 'lowpass', f: 1300 });
   },
@@ -284,11 +284,11 @@ export const sfx = {
     tone(523, 0.08, { type: 'triangle', vol: 0.1 });
     tone(784, 0.14, { type: 'triangle', vol: 0.1, delay: 0.07 });
   },
-  rare(t) { [0, 1, 2, 3].forEach((k) => tone(note(3 + t + k * 2, 392), 0.3, { type: 'triangle', vol: 0.11, delay: k * 0.07 })); },
+  rare(t = 0) { [0, 1, 2, 3].forEach((k) => tone(note(3 + t + k * 2, 392), 0.3, { type: 'triangle', vol: 0.11, delay: k * 0.07 })); },
 
 
   // Candy Works
-  plop(i) { const f = note(5 + (i % 5), 392); tone(f, 0.1, { vol: 0.1, to: f * 0.65 }); },
+  plop(i = 0) { const f = note(5 + (i % 5), 392); tone(f, 0.1, { vol: 0.1, to: f * 0.65 }); },
   press() { tone(170, 0.07, { type: 'square', vol: 0.05, to: 120 }); noise(0.05, { vol: 0.08, f: 900 }); },
 
   // Speed Rush
@@ -306,7 +306,7 @@ export const sfx = {
 
   // Block Fit
   snap() { tone(330, 0.06, { type: 'triangle', vol: 0.11, to: 280 }); noise(0.04, { vol: 0.06, type: 'bandpass', f: 1800 }); },
-  clear(n) {
+  clear(n = 1) {
     for (let k = 0; k < Math.min(n + 2, 7); k++) tone(note(4 + k * 2), 0.18, { type: 'triangle', vol: 0.09, delay: k * 0.05 });
     noise(0.25, { vol: 0.06, type: 'highpass', f: 3000 });
   },
@@ -324,20 +324,20 @@ export const sfx = {
     if (rare) tone(1568, 0.4, { type: 'triangle', vol: 0.08, delay: 0.34 });
   },
   // Buzzer Beater
-  flick(p) { noise(0.12, { vol: 0.05 + p * 0.1, type: 'bandpass', f: 1400, to: 700, q: 1.1 }); },
-  rim(v) {
+  flick(p = 0.5) { noise(0.12, { vol: 0.05 + p * 0.1, type: 'bandpass', f: 1400, to: 700, q: 1.1 }); },
+  rim(v = 300) {
     const k = Math.min(1, v / 700);
     tone(560 + Math.random() * 90, 0.16, { type: 'triangle', vol: 0.05 + 0.12 * k, to: 420 });
     tone(1180, 0.05, { type: 'square', vol: 0.02 + 0.04 * k });
   },
-  board(v) { noise(0.08, { vol: 0.06 + 0.14 * Math.min(1, v / 700), type: 'lowpass', f: 700, to: 250 }); },
-  dribble(v) { tone(150, 0.08, { vol: 0.05 + 0.12 * Math.min(1, v / 600), to: 70 }); },
+  board(v = 300) { noise(0.08, { vol: 0.06 + 0.14 * Math.min(1, v / 700), type: 'lowpass', f: 700, to: 250 }); },
+  dribble(v = 300) { tone(150, 0.08, { vol: 0.05 + 0.12 * Math.min(1, v / 600), to: 70 }); },
   swish() { noise(0.28, { vol: 0.12, type: 'highpass', f: 2600, to: 5200, attack: 0.02 }); },
   buzzer() { tone(196, 0.9, { type: 'square', vol: 0.06 }); tone(198, 0.9, { type: 'sawtooth', vol: 0.04 }); },
 
   // Strike Lane
-  roll(p) { noise(1.4, { vol: 0.07 + p * 0.05, type: 'lowpass', f: 260, to: 160, attack: 0.08 }); },
-  pins(n) {
+  roll(p = 0.5) { noise(1.4, { vol: 0.07 + p * 0.05, type: 'lowpass', f: 260, to: 160, attack: 0.08 }); },
+  pins(n = 5) {
     const k = Math.min(1, n / 10);
     noise(0.35 + k * 0.3, { vol: 0.08 + k * 0.16, type: 'bandpass', f: 1800, to: 700, q: 0.9 });
     for (let i = 0; i < Math.min(5, n); i++) tone(900 + Math.random() * 700, 0.07, { type: 'triangle', vol: 0.05, delay: i * 0.035 });
@@ -346,17 +346,89 @@ export const sfx = {
   strike() { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.22, { type: 'triangle', vol: 0.11, delay: i * 0.06 })); },
 
   // Math Dash
-  right(i) { const f = note(5 + (i % 10)); tone(f, 0.1, { type: 'triangle', vol: 0.13 }); tone(f * 1.5, 0.12, { type: 'triangle', vol: 0.07, delay: 0.05 }); },
+  right(i = 0) { const f = note(5 + (i % 10)); tone(f, 0.1, { type: 'triangle', vol: 0.13 }); tone(f * 1.5, 0.12, { type: 'triangle', vol: 0.07, delay: 0.05 }); },
   nope() { tone(220, 0.18, { type: 'square', vol: 0.06, to: 150 }); },
 
   // Hidden Words
-  letter(i) { tone(note(4 + i), 0.05, { type: 'triangle', vol: 0.06 }); },
-  found(i) { [0, 2, 4].forEach((k, j) => tone(note(5 + k + (i % 3)), 0.16, { type: 'triangle', vol: 0.1, delay: j * 0.06 })); },
+  letter(i = 0) { tone(note(4 + i), 0.05, { type: 'triangle', vol: 0.06 }); },
+  found(i = 0) { [0, 2, 4].forEach((k, j) => tone(note(5 + k + (i % 3)), 0.16, { type: 'triangle', vol: 0.1, delay: j * 0.06 })); },
 
   // Pair Up
   flip() { noise(0.05, { vol: 0.06, type: 'bandpass', f: 2200, q: 2 }); tone(640, 0.04, { type: 'triangle', vol: 0.04 }); },
-  match(i) { const f = note(6 + (i % 8)); tone(f, 0.14, { type: 'triangle', vol: 0.12 }); tone(f * 2, 0.16, { vol: 0.05, delay: 0.06 }); },
+  match(i = 0) { const f = note(6 + (i % 8)); tone(f, 0.14, { type: 'triangle', vol: 0.12 }); tone(f * 2, 0.16, { vol: 0.05, delay: 0.06 }); },
   miss() { tone(330, 0.1, { type: 'triangle', vol: 0.07, to: 250 }); tone(262, 0.12, { type: 'triangle', vol: 0.06, delay: 0.08, to: 200 }); },
+
+  // instruments for the music games and toys
+  // note(freq, { inst, dur, vol, delay }): inst is 'piano', 'bell', 'marimba', 'pluck', 'organ', 'bass', 'glass' or 'chip'
+  note(freq, { inst = 'piano', dur = 0.5, vol = 0.16, delay = 0 } = {}) {
+    if (inst === 'bell') {
+      tone(freq, dur * 2.2, { vol: vol * 0.9, delay });
+      tone(freq * 2.76, dur * 0.9, { vol: vol * 0.25, delay });
+      tone(freq * 5.4, dur * 0.4, { vol: vol * 0.1, delay });
+    } else if (inst === 'marimba') {
+      tone(freq, dur * 0.7, { vol, delay, attack: 0.002 });
+      tone(freq * 4, dur * 0.15, { vol: vol * 0.3, delay, attack: 0.002 });
+    } else if (inst === 'pluck') {
+      tone(freq, dur * 0.8, { type: 'triangle', vol, delay, attack: 0.002 });
+      tone(freq * 2, dur * 0.25, { type: 'sawtooth', vol: vol * 0.12, delay, attack: 0.002 });
+    } else if (inst === 'organ') {
+      tone(freq, dur, { type: 'sine', vol: vol * 0.8, delay, attack: 0.03 });
+      tone(freq * 2, dur, { type: 'sine', vol: vol * 0.35, delay, attack: 0.03 });
+      tone(freq * 3, dur, { type: 'sine', vol: vol * 0.15, delay, attack: 0.03 });
+    } else if (inst === 'bass') {
+      tone(freq, dur, { type: 'triangle', vol: vol * 1.3, delay, attack: 0.005 });
+      tone(freq * 2, dur * 0.5, { type: 'square', vol: vol * 0.08, delay });
+    } else if (inst === 'glass') {
+      tone(freq, dur * 1.6, { vol: vol * 0.8, delay, attack: 0.03 });
+      tone(freq * 2.01, dur * 1.2, { vol: vol * 0.18, delay, attack: 0.04 });
+    } else if (inst === 'chip') {
+      tone(freq, dur * 0.6, { type: 'square', vol: vol * 0.45, delay, attack: 0.002 });
+    } else {
+      tone(freq, dur, { type: 'triangle', vol, delay, attack: 0.003 });
+      tone(freq * 2, dur * 0.6, { vol: vol * 0.3, delay, attack: 0.003 });
+      tone(freq * 3, dur * 0.3, { vol: vol * 0.08, delay, attack: 0.003 });
+    }
+  },
+  // drum(kind, { vol, delay }): kick, snare, hat, clap, tom, shaker
+  drum(kind, { vol = 1, delay = 0 } = {}) {
+    if (kind === 'kick') {
+      tone(150, 0.32, { vol: 0.5 * vol, to: 42, delay, attack: 0.002 });
+      noise(0.03, { vol: 0.1 * vol, type: 'lowpass', f: 900, delay });
+    } else if (kind === 'snare') {
+      noise(0.18, { vol: 0.24 * vol, type: 'bandpass', f: 1800, q: 0.7, delay });
+      tone(190, 0.1, { type: 'triangle', vol: 0.18 * vol, to: 140, delay });
+    } else if (kind === 'hat') {
+      noise(0.05, { vol: 0.12 * vol, type: 'highpass', f: 7000, delay });
+    } else if (kind === 'clap') {
+      for (let i = 0; i < 3; i++) noise(0.06 + i * 0.04, { vol: 0.16 * vol, type: 'bandpass', f: 1400, q: 1.2, delay: delay + i * 0.012 });
+    } else if (kind === 'tom') {
+      tone(210, 0.28, { vol: 0.32 * vol, to: 110, delay });
+    } else if (kind === 'shaker') {
+      noise(0.08, { vol: 0.08 * vol, type: 'highpass', f: 4500, delay, attack: 0.02 });
+    }
+  },
+  good(i = 0) { const f = note(5 + (i % 10)); tone(f, 0.12, { type: 'triangle', vol: 0.12 }); tone(f * 1.5, 0.14, { vol: 0.05, delay: 0.05 }); },
+  bad() { tone(220, 0.16, { type: 'square', vol: 0.05, to: 140 }); noise(0.08, { vol: 0.06, type: 'lowpass', f: 600 }); },
+  tap(i = 0) { tone(880 + (i % 6) * 60, 0.04, { type: 'triangle', vol: 0.08 }); },
+  whoosh() { noise(0.25, { vol: 0.12, type: 'bandpass', f: 600, to: 2400, q: 1 }); },
+  zap() { tone(1400, 0.16, { type: 'sawtooth', vol: 0.05, to: 300 }); noise(0.12, { vol: 0.05, type: 'highpass', f: 3000 }); },
+  launch() { noise(0.5, { vol: 0.08, type: 'bandpass', f: 900, to: 3200, q: 2 }); },
+  boom(big = 1) {
+    noise(0.7 * big, { vol: 0.25, type: 'lowpass', f: 900, to: 120 });
+    tone(90, 0.4, { vol: 0.25, to: 40 });
+    noise(0.5, { vol: 0.05, type: 'highpass', f: 5000, delay: 0.08 });
+  },
+  crackle() { for (let i = 0; i < 6; i++) noise(0.03, { vol: 0.07, type: 'highpass', f: 4000, delay: 0.25 + Math.random() * 0.5 }); },
+  bubble(p = 0.5) {
+    const f = 500 + p * 700;
+    noise(0.03, { vol: 0.16, type: 'bandpass', f: f * 2, q: 2 });
+    tone(f, 0.05, { vol: 0.08, to: f * 1.8 });
+  },
+  honk() { tone(370, 0.22, { type: 'square', vol: 0.05 }); tone(466, 0.22, { type: 'square', vol: 0.04 }); },
+  thud() { tone(110, 0.14, { vol: 0.3, to: 60 }); noise(0.06, { vol: 0.1, type: 'lowpass', f: 500 }); },
+  slurp() { tone(300, 0.12, { vol: 0.08, to: 700 }); },
+  whistle() { tone(2200, 0.35, { vol: 0.06, to: 2350 }); },
+  cheer() { noise(1.1, { vol: 0.09, type: 'bandpass', f: 1500, q: 0.4, attack: 0.15 }); },
 
   // shared
   win() {

@@ -1,8 +1,8 @@
 # The Tiny Games
 
-Twenty pocket-sized games in one tiny web app. It's plain HTML, CSS and JavaScript, with no build step and no dependencies.
+Fifty pocket-sized games in one tiny web app. It's plain HTML, CSS and JavaScript, with no build step and no dependencies.
 
-The menu sorts the games into five topics: **Arcade**, **Puzzle**, **Sports**, **Brain** and **Relax** (tap **All** to see everything).
+The menu sorts the games into nine topics: **Arcade**, **Puzzle**, **Sports**, **Brain**, **Relax**, **Music**, **Tactics**, **Reflex** and **Create** (tap **All** to see everything).
 
 | Game | How it plays |
 | --- | --- |
@@ -20,14 +20,44 @@ The menu sorts the games into five topics: **Arcade**, **Puzzle**, **Sports**, *
 | **Candy Works** | A candy factory tycoon. Tap **Drop** to make candy, or buy droppers that make it for you. Candy rides the belts through machines that multiply its value (chocolate dip, sprinkler, glazer, gift wrapper) and sells when it reaches the truck. Tap a machine or dropper to upgrade it. Grab the golden gumdrop when it floats by. The factory keeps earning while you're away (up to 2 hours). |
 | **Speed Rush** | You gain speed every second. Tap left or right (or swipe) to change lanes. Smash through walls whose number is at or below your speed (green ones you can break, red ones you can't), grab speed pads and trophies, and dodge cones. Smashed walls and trophies earn wins: spend them on upgrades, then rebirth for a permanent speed boost. |
 | **Block Fit** | Drag the three pieces onto the 8×8 board. Fill a row or column to clear it; clear several at once or keep clearing turn after turn for a combo. The game ends when none of your pieces fit. Your board is saved if you leave. |
-| **Reel In** | Hold to charge your cast, let go to throw. Let the hook sink to the depth you want (deeper water has rarer fish), and tap the moment a fish bites. Then hold to reel and let go when the line gets tight or the fish thrashes. Too tight and the line snaps, too slack and it gets away. Catch as much as you can before sunset. There are 7 fishing spots with 12 fish each: Willow Lake, Coral Reef, Frozen Fjord, Misty Swamp, Open Sea, Lava Lake and Moon Pool. Each new kind of fish you find brings the next spot closer, and the journal keeps every fish you've caught. |
+| **Reel In** | Hold to charge your cast, let go to throw. Let the hook sink to the depth you want, and tap the moment a fish bites. Every spot has 8 depths, from the shallows down to places like sunken shipwrecks and a dragon's heart, and the view follows your hook down. The deeper you go, the rarer and pricier the fish. Then hold to reel and let go when the line gets tight or the fish thrashes. Too tight and the line snaps, too slack and it gets away. Catch as much as you can before sunset. There are 7 fishing spots with 24 fish each: Willow Lake, Coral Reef, Frozen Fjord, Misty Swamp, Open Sea, Lava Lake and Moon Pool. Each new kind of fish you find brings the next spot closer, and the journal keeps every fish you've caught. |
 | **Buzzer Beater** | A 60-second basketball shootout. Drag toward the hoop to aim (a longer drag shoots harder) and let go. Baskets are worth 2, or 3 from behind the line, and a clean swish adds 1. Make 3 in a row to catch fire for double points. Once you're scoring well, the hoop starts moving. |
 | **Strike Lane** | Ten frames of bowling with real scoring. Drag sideways to line the ball up, then swipe up to bowl: the angle aims it, a faster swipe rolls it harder, and a curved swipe puts hook on the ball. Hit the pocket for strikes. |
 | **Math Dash** | A sum flashes up: tap ✓ if it's right or ✗ if it's wrong. Right answers add time, wrong ones cost 3 seconds. Every 5 right answers the sums get harder, from adding up to times tables and dividing. |
 | **Hidden Words** | A word search with 16 themes. Eight words hide in a 9×9 grid: across, down, diagonally or backwards. Drag from the first letter to the last to circle one. Finish in under 2 minutes without a hint for 3 stars. |
 | **Pair Up** | A memory card game. Flip two cards at a time; matching pictures stay face up. Clear the table in as few moves as you can for 3 stars. 10 levels, from 6 pairs up to 18. Peek shows every card for a moment but costs 3 moves. |
+| **Orbit Hop** | Arcade. Your moon circles a planet; tap to let go and it flies straight off the way it was heading. Pass close to the next planet and its pull catches you. Grab stars on the way. Planets only hold you for a few seconds, and later ones drift and spin you faster. |
+| **Spot Kick** | Sports. Ten shots at goal. Swipe up from the ball: the direction aims, a longer swipe lifts it higher, a faster one hits it harder, and a bent swipe curls the ball round the wall and past the keeper. Score through the glowing target for double points. |
+| **Bullseye** | Sports. Archery over 20, 40 and 60 metres. Press and hold to draw the bow, slide to steady the swaying sight, let go to shoot. Watch the wind flag and aim into it. 10 arrows, up to 100 points. |
+| **Color Snap** | Brain. A colour word appears painted in another colour. Tap the INK colour or the colour the WORD names, whichever the rule says, and the rule can flip at any moment. 60 seconds; mistakes cost 3 seconds and streaks earn bonus points. Later the buttons turn into words, more colours join and the buttons move. |
+| **Koi Pond** | Relax. Tap the water to scatter food and the koi glide over to eat. Every bite makes a koi bigger, and feeding the pond enough brings a baby koi with its own pattern (up to 9). Swish your finger fast and they dart away. Your pond is saved. |
+| **Bubble Wrap** | Relax. Tap or drag across the sheet to pop bubbles. Stubborn ones need a second press, golden ones burst into confetti. Clear a sheet and a new one slides in; your total pops and fastest sheet are kept. |
+| **Note Rain** | Music. Drops fall into four puddles, and each one is a note. Tap a puddle as its drop lands to play the tune. It gets faster and busier every few bars; miss five drops and the rain stops. |
+| **Bottle Band** | Music. Each level hums a little tune. Drag the water in each bottle up or down until it sings the same note (more water, higher note), then check. 15 levels. |
+| **Melody Mender** | Music. A tune is broken into note tiles and shuffled. Listen, then drag the tiles back into order. Tap a tile to hear it. Fewer checks earn more stars. |
+| **Groove Copy** | Music. The drummer plays a beat on BOOM, CLAP and TSS. After the count-in, play it back on the pads in time. Each beat gets longer and faster; three fumbles end the set. |
+| **Chime Drop** | Music. Drag wooden bars into place (tap to turn them) so the falling ball bounces through every bell in one drop, playing a tune as it goes. 15 levels, all solvable. |
+| **Pitch Climb** | Music. Two notes play: was the second higher, lower or the same? Each right answer climbs the cliff, and the notes creep closer together. Three slips end the climb. |
+| **Fast Paws** | Reflex. A cat waits by a mouse hole. Swat the moment the mouse peeks out, but not the sock or the toy fish. Ten rounds; your score is your average reaction time. |
+| **Toast Pop** | Reflex. Nine toasters. Tap each slice when it's golden: too early wastes it, too late burns it and sets off the alarm. Bagels brown faster and are worth more. 60 seconds. |
+| **Laser Dodge** | Reflex. Slide anywhere to steer a glowing orb. Lasers flash a warning line before they fire, beams sweep and pulses ripple out. Grab sparks and survive as long as you can. |
+| **Juggle Jam** | Reflex. Tap near a ball to bump it back up; where you tap nudges it sideways. A new ball joins every so often, up to five. Drop one and the show is over. |
+| **Traffic Cop** | Reflex. Tap a road to switch its light. Keep cars from meeting in the middle, and don't leave drivers waiting too long: three angry drivers end your shift. |
+| **Sort Rush** | Reflex. Swipe each falling thing into the left or right bin. The bins change every ten items and the chute speeds up. Three wrong throws end the rush. |
+| **Robo Route** | Tactics. Write a little program (forward, turn, jump) and press Run. Collect every gear, then reach the flag. Use as few commands as the best possible program for 3 stars. 12 levels. |
+| **Rope Duel** | Tactics. A tug-of-war with animal cards 1 to 7. You and your rival pick in secret; the bigger animal pulls the rope, but the mouse scares the elephant. Beat six rivals, each with their own habits. |
+| **Snowball Fort** | Tactics. A turn-based snowball fight on a grid. Move a kid up to two squares or throw along a straight line; forts block throws until they're knocked down. 8 yards. |
+| **Ant Hills** | Tactics. Drag from one of your hills to another to send half its ants marching. Outnumber a hill's guards to take it; bigger hills hatch ants faster. Take every hill. |
+| **Lane Clash** | Tactics. Three lanes, six turns, one animal card a turn, played at the same time as your rival. Each animal has a power and a trick. Win two lanes to win the match. |
+| **Garden Guard** | Tactics. Plant frogs, sprinklers and bee hives in the flower pots to stop the bugs reaching your vegetables. Bugs drop coins for more helpers and upgrades. Hold out for 15 waves. |
+| **Music Box** | Create. A 16-step loop sequencer: tap or drag to place notes (they always sound nice together) and drums. Change the instrument and speed, try **Surprise**, and keep three songs. |
+| **Spin Art** | Create. Hold your finger over a spinning card to drip paint and watch it fling into streaks. Pick colours or the rainbow, change the spin, and save favourites to a gallery. |
+| **Kaleido** | Create. Draw once and every line is mirrored into 4, 6, 8 or 12 slices. Change brush and colour, undo strokes, and save to a gallery. |
+| **Sand Box** | Create. Pour sand, water and stone, drop seeds that sprout when water reaches them, and set plants alight with fire (water puts it out). |
+| **Sky Show** | Create. Tap the night sky to launch fireworks: peony, willow, ring, heart, crackle or surprise. Record a show and play it back, or press **Finale**. |
+| **Domino Run** | Create. Draw lines of dominoes from the first one, then tip it and ring every bell. Split lines to send the run both ways and steer round rocks. Fewer dominoes earn more stars. 10 tables plus free play. |
 
-High scores, sound and haptics settings are saved on the device.
+High scores, saved songs and pictures, your koi pond, sound and haptics settings are all saved on the device.
 
 ## Files
 
@@ -58,6 +88,37 @@ bowl.js               Strike Lane
 math.js               Math Dash
 words.js              Hidden Words
 pairs.js              Pair Up
+kit.js                shared base for the 30 newer games
+orbit.js              Orbit Hop
+kick.js               Spot Kick
+arrow.js              Bullseye
+colorsnap.js          Color Snap
+koi.js                Koi Pond
+wrap.js               Bubble Wrap
+rain.js               Note Rain
+bottle.js             Bottle Band
+mend.js               Melody Mender
+groove.js             Groove Copy
+chime.js              Chime Drop
+pitch.js              Pitch Climb
+paws.js               Fast Paws
+toast.js              Toast Pop
+dodge.js              Laser Dodge
+juggle.js             Juggle Jam
+traffic.js            Traffic Cop
+sort.js               Sort Rush
+robo.js               Robo Route
+duel.js               Rope Duel
+snow.js               Snowball Fort
+ants.js               Ant Hills
+lanes.js              Lane Clash
+guard.js              Garden Guard
+musicbox.js           Music Box
+spin.js               Spin Art
+kaleido.js            Kaleido
+sand.js               Sand Box
+fireworks.js          Sky Show
+domino.js             Domino Run
 logo.svg              logo + browser tab icon
 apple-touch-icon.png  Home Screen icon (iOS needs a PNG)
 ```

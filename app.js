@@ -20,6 +20,38 @@ import BowlGame from './bowl.js';
 import MathGame from './math.js';
 import WordsGame from './words.js';
 import PairsGame from './pairs.js';
+// new games
+import RainGame from './rain.js';
+import BottleGame from './bottle.js';
+import MendGame from './mend.js';
+import GrooveGame from './groove.js';
+import ChimeGame from './chime.js';
+import PitchGame from './pitch.js';
+import PawsGame from './paws.js';
+import ToastGame from './toast.js';
+import DodgeGame from './dodge.js';
+import JuggleGame from './juggle.js';
+import TrafficGame from './traffic.js';
+import SortGame from './sort.js';
+import RoboGame from './robo.js';
+import DuelGame from './duel.js';
+import SnowGame from './snow.js';
+import AntsGame from './ants.js';
+import LanesGame from './lanes.js';
+import GuardGame from './guard.js';
+import MusicBoxGame from './musicbox.js';
+import SpinGame from './spin.js';
+import KaleidoGame from './kaleido.js';
+import SandGame from './sand.js';
+import FireworksGame from './fireworks.js';
+import DominoGame from './domino.js';
+import OrbitGame from './orbit.js';
+import KickGame from './kick.js';
+import ArrowGame from './arrow.js';
+import ColorSnapGame from './colorsnap.js';
+import KoiGame from './koi.js';
+import WrapGame from './wrap.js';
+// /new games
 
 const $ = (sel) => document.querySelector(sel);
 const fmt = (n) => Number(n).toLocaleString('en-US');
@@ -117,6 +149,128 @@ const GAMES = {
     Game: FishGame,
     best: (b) => (b && b.species ? (b.spots ? `${b.species}/${b.total} fish · ${b.spots}/${b.spotTotal} spots` : `Best day: ${money(b.haul)} · ${b.species}/${b.total} fish found`) : 'No fish caught yet'),
   },
+  // new games
+  rain: {
+    Game: RainGame,
+    best: (b) => (b ? `Best: ${fmt(b.score)} · combo ${b.combo}` : 'No songs played yet'),
+  },
+  bottle: {
+    Game: BottleGame,
+    best: (b) => (b && b.levels ? `${b.levels}/${b.total} levels · ${b.stars} ★` : 'No bottles tuned yet'),
+  },
+  mend: {
+    Game: MendGame,
+    best: (b) => (b && b.levels ? `${b.levels}/${b.total} levels · ${b.stars} ★` : 'No tunes mended yet'),
+  },
+  groove: {
+    Game: GrooveGame,
+    best: (b) => (b ? `Best: ${fmt(b.score)} · ${b.round - 1} beat${b.round === 2 ? '' : 's'}` : 'No beats copied yet'),
+  },
+  chime: {
+    Game: ChimeGame,
+    best: (b) => (b && b.levels ? `${b.levels}/${b.total} levels · ${b.stars} ★` : 'No bells rung yet'),
+  },
+  pitch: {
+    Game: PitchGame,
+    best: (b) => (b ? `Best: ${b.score * 10} m climbed` : 'No climbs yet'),
+  },
+  paws: {
+    Game: PawsGame,
+    best: (b) => (b ? `Best average: ${b.ms} ms` : 'No swats yet'),
+  },
+  toast: {
+    Game: ToastGame,
+    best: (b) => (b ? `Best: ${fmt(b.score)} · ${b.served} golden` : 'No toast served yet'),
+  },
+  dodge: {
+    Game: DodgeGame,
+    best: (b) => (b ? `Best: ${fmt(b.score)} · ${b.time} s` : 'No runs yet'),
+  },
+  juggle: {
+    Game: JuggleGame,
+    best: (b) => (b ? `Best: ${b.score} bumps · ${b.balls} balls` : 'No shows yet'),
+  },
+  traffic: {
+    Game: TrafficGame,
+    best: (b) => (b ? `Best: ${fmt(b.score)} cars through` : 'No shifts yet'),
+  },
+  sort: {
+    Game: SortGame,
+    best: (b) => (b ? `Best: ${fmt(b.score)} · ${b.sorted} sorted` : 'Nothing sorted yet'),
+  },
+  robo: {
+    Game: RoboGame,
+    best: (b) => (b && b.levels ? `${b.levels}/${b.total} levels · ${b.stars} ★` : 'No programs run yet'),
+  },
+  duel: {
+    Game: DuelGame,
+    best: (b) => (b ? `${b.beaten}/6 rivals beaten` : 'No duels yet'),
+  },
+  snow: {
+    Game: SnowGame,
+    best: (b) => (b && b.levels ? `${b.levels}/${b.total} yards · ${b.stars} ★` : 'No snowball fights yet'),
+  },
+  ants: {
+    Game: AntsGame,
+    best: (b) => (b && b.levels ? `${b.levels}/${b.total} meadows · ${b.stars} ★` : 'No meadows taken yet'),
+  },
+  lanes: {
+    Game: LanesGame,
+    best: (b) => (b ? `Best win streak: ${b.streak}` : 'No matches yet'),
+  },
+  guard: {
+    Game: GuardGame,
+    best: (b) => (b ? (b.won ? `Garden saved · ${b.lives} veggies left` : `Best: wave ${b.wave}`) : 'No gardens guarded yet'),
+  },
+  musicbox: {
+    Game: MusicBoxGame,
+    best: (b) => (b && b.notes ? `${b.songs} song${b.songs === 1 ? '' : 's'} · ${b.notes} notes` : 'No songs written yet'),
+  },
+  spin: {
+    Game: SpinGame,
+    best: (b) => (b && b.saved ? `${b.saved} picture${b.saved === 1 ? '' : 's'} in your gallery` : 'Nothing saved yet'),
+  },
+  kaleido: {
+    Game: KaleidoGame,
+    best: (b) => (b && b.saved ? `${b.saved} picture${b.saved === 1 ? '' : 's'} in your gallery` : 'Nothing saved yet'),
+  },
+  sand: {
+    Game: SandGame,
+    best: (b) => (b && b.grains ? `${fmt(b.grains)} grains poured` : 'The box is empty'),
+  },
+  fireworks: {
+    Game: FireworksGame,
+    best: (b) => (b && b.launched ? `${fmt(b.launched)} fireworks launched` : 'No fireworks yet'),
+  },
+  domino: {
+    Game: DominoGame,
+    best: (b) => (b && b.levels ? `${b.levels}/${b.total} tables · ${b.stars} ★` : 'No dominoes tipped yet'),
+  },
+  orbit: {
+    Game: OrbitGame,
+    best: (b) => (b ? `Best: ${b.score} planet${b.score === 1 ? '' : 's'} · ${b.stars} ★` : 'No orbits yet'),
+  },
+  kick: {
+    Game: KickGame,
+    best: (b) => (b ? `Best: ${b.score} points · ${b.goals}/10 goals` : 'No shots taken yet'),
+  },
+  arrow: {
+    Game: ArrowGame,
+    best: (b) => (b ? `Best: ${b.score}/100 · ${b.tens} bullseye${b.tens === 1 ? '' : 's'}` : 'No arrows shot yet'),
+  },
+  colorsnap: {
+    Game: ColorSnapGame,
+    best: (b) => (b ? `Best: ${b.score} points · ${b.right} right` : 'Not played yet'),
+  },
+  koi: {
+    Game: KoiGame,
+    best: (b) => (b ? `${b.koi} koi · biggest ${b.big} cm` : 'The koi are waiting'),
+  },
+  wrap: {
+    Game: WrapGame,
+    best: (b) => (b ? `${fmt(b.total)} popped · fastest sheet ${b.fast.toFixed(1)}s` : 'Nothing popped yet'),
+  },
+  // /new games
 };
 
 const hubEl = $('#hub');
@@ -226,7 +380,8 @@ const env = {
   overlay: { show: showOverlay, hide: hideOverlay, get open() { return !overlayEl.hidden; } },
   toast,
   fit,
-  sfx,
+  // a sound this copy of core.js doesn't have is skipped instead of stopping the game
+  sfx: new Proxy(sfx, { get: (t, k) => (k in t ? t[k] : () => {}) }),
   haptic,
   store,
   settings,
@@ -294,11 +449,16 @@ for (const card of document.querySelectorAll('.game-card')) {
 }
 
 /* ---------- hub ---------- */
-// Filter tabs: All, Arcade, Puzzle and Relax. The choice is remembered.
+// Filter tabs: All plus one per kind of game. The choice is remembered.
 const KIND = {
-  golf: 'sports', lock: 'arcade', pop: 'puzzle', ink: 'puzzle', shot: 'puzzle', stack: 'arcade', hop: 'arcade', echo: 'brain',
-  brick: 'arcade', mine: 'puzzle', dirt: 'relax', candy: 'relax', speed: 'arcade', blocks: 'puzzle', fish: 'relax',
-  hoop: 'sports', bowl: 'sports', math: 'brain', words: 'brain', pairs: 'brain',
+  golf: 'sports', lock: 'arcade', pop: 'puzzle', ink: 'puzzle', shot: 'puzzle', stack: 'arcade', hop: 'arcade',
+  echo: 'brain', brick: 'arcade', mine: 'puzzle', dirt: 'relax', candy: 'relax', speed: 'arcade', blocks: 'puzzle',
+  fish: 'relax', hoop: 'sports', bowl: 'sports', math: 'brain', words: 'brain', pairs: 'brain', rain: 'music',
+  bottle: 'music', mend: 'music', groove: 'music', chime: 'music', pitch: 'music', paws: 'reflex', toast: 'reflex',
+  dodge: 'reflex', juggle: 'reflex', traffic: 'reflex', sort: 'reflex', robo: 'tactics', duel: 'tactics',
+  snow: 'tactics', ants: 'tactics', lanes: 'tactics', guard: 'tactics', musicbox: 'create', spin: 'create',
+  kaleido: 'create', sand: 'create', fireworks: 'create', domino: 'create', orbit: 'arcade', kick: 'sports',
+  arrow: 'sports', colorsnap: 'brain', koi: 'relax', wrap: 'relax',
 };
 function setFilter(cat, animate) {
   if (!document.querySelector(`.hub-tab[data-cat="${cat}"]`)) cat = 'all';
@@ -373,6 +533,27 @@ $('#resetScores').addEventListener('click', () => {
   store.remove('words.progress');
   store.remove('words.last');
   store.remove('pairs.progress');
+  // new progress
+  store.remove('bottle.progress');
+  store.remove('mend.progress');
+  store.remove('chime.progress');
+  store.remove('robo.progress');
+  store.remove('duel.ladder');
+  store.remove('snow.progress');
+  store.remove('ants.progress');
+  store.remove('musicbox.songs');
+  store.remove('musicbox.slot');
+  store.remove('spin.gallery');
+  store.remove('kaleido.gallery');
+  store.remove('sand.grains');
+  store.remove('fireworks.show');
+  store.remove('fireworks.total');
+  store.remove('domino.progress');
+  store.remove('koi.pond');
+  store.remove('wrap.total');
+  store.remove('wrap.sheets');
+  store.remove('wrap.fast');
+  // /new progress
   renderBests();
   sfx.back();
 });
