@@ -609,6 +609,7 @@ export default class BooGame extends Game {
   }
 
   showButtons() {
+    if (!this.buttons.length) return; // the buttons are made when play begins; the welcome screen has none yet
     const walk = this.state === 'play' && this.scene === 'walk' && !this.menu;
     this.btn('home').hidden = !(walk && this.p.y < YARD - 260 && !this.p.carry);
     const a = this.btn('act');

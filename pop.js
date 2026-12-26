@@ -628,6 +628,15 @@ export default class PopGame {
     g.beginPath();
     roundRectPath(g, pad + S * 0.012, pad + S * 0.012, s - S * 0.024, s - S * 0.024, r * 0.95);
     g.stroke();
+    // a little sparkle in the top-left corner
+    g.fillStyle = 'rgba(255,255,255,0.85)';
+    g.beginPath();
+    g.arc(pad + s * 0.2, pad + s * 0.22, S * 0.04, 0, TAU);
+    g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.5)';
+    g.beginPath();
+    g.arc(pad + s * 0.31, pad + s * 0.17, S * 0.02, 0, TAU);
+    g.fill();
 
     const cx = S / 2;
     const cy = S / 2 + S * 0.015;
@@ -688,18 +697,50 @@ export default class PopGame {
     glow.addColorStop(1, 'rgba(255,95,162,0)');
     g.fillStyle = glow;
     g.fillRect(0, 0, w, h);
+    // soft, out-of-focus bubbles in the background
+    let seed = 5;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const tints = ['255,95,162', '120,190,255', '255,209,102', '130,230,170', '180,140,255'];
+    for (let i = 0; i < 30; i++) {
+      const x = rnd() * w;
+      const y = rnd() * h;
+      const r = 5 + rnd() * 18;
+      const tint = tints[(rnd() * tints.length) | 0];
+      if (y + r > this.by - 74 && y - r < this.by - 6) continue; // keep the goal bar clear
+      g.fillStyle = `rgba(${tint},0.07)`;
+      g.beginPath();
+      g.arc(x, y, r, 0, TAU);
+      g.fill();
+      g.strokeStyle = `rgba(${tint},0.32)`;
+      g.lineWidth = 1.2;
+      g.stroke();
+      g.strokeStyle = 'rgba(255,255,255,0.35)';
+      g.lineWidth = 1.4;
+      g.lineCap = 'round';
+      g.beginPath();
+      g.arc(x, y, r * 0.68, Math.PI * 1.08, Math.PI * 1.42);
+      g.stroke();
+    }
 
     const { bx, by, bw, bh, size } = this;
     g.fillStyle = 'rgba(0,0,0,0.35)';
     g.beginPath();
     roundRectPath(g, bx - 8, by - 8 + 5, bw + 16, bh + 16, 22);
     g.fill();
-    g.fillStyle = 'rgba(255,255,255,0.05)';
-    g.strokeStyle = 'rgba(255,255,255,0.1)';
-    g.lineWidth = 1;
+    const tray = g.createLinearGradient(0, by - 8, 0, by + bh + 8);
+    tray.addColorStop(0, '#2a1d4f');
+    tray.addColorStop(1, '#1a1235');
+    g.fillStyle = tray;
+    g.strokeStyle = 'rgba(255,255,255,0.14)';
+    g.lineWidth = 1.5;
     g.beginPath();
     roundRectPath(g, bx - 8, by - 8, bw + 16, bh + 16, 22);
     g.fill();
+    g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,0.08)';
+    g.lineWidth = 1;
+    g.beginPath();
+    roundRectPath(g, bx - 4, by - 4, bw + 8, bh + 8, 18);
     g.stroke();
     g.fillStyle = 'rgba(0,0,0,0.22)';
     for (let c2 = 0; c2 < COLS; c2++) {

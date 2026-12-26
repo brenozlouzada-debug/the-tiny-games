@@ -1,12 +1,13 @@
 // egg.js — Egg Heist
-// A walk-around egg-stealing farm. Your farm sits at the bottom of a long trail through nine wild places, from a sunny
+// A walk-around egg-stealing farm. You're a masked kid in a hoodie and a cap. Your farm sits at the bottom of a long trail through nine wild places, from a sunny
 // meadow up to a starfield. In each one a guardian sleeps beside its nests. Grab an egg and the guardian wakes up and
 // chases you all the way home, and the further out it lives the faster it runs. Train on your treadmill to get faster
 // than them, then carry the eggs back to your pen. Eggs hatch into pets (some big, some golden, diamond or even
 // rainbow) that earn coins every second, even while you're away. Coins buy better treadmills, running shoes, a bigger
 // pen and a guard dog for the raccoon that sneaks in to steal eggs. Everything is saved.
-import { Game, TAU, clamp, rand, dist } from './kit.js';
+import { Game, TAU, clamp, rand, dist, roundRectPath } from './kit.js';
 import { short, Stick, keyVec, slide, shopCard, ago } from './sim.js';
+import { RACCOON } from './art-bodies.js'; // our own sneaky raccoon, drawn in code
 
 const ZH = 440; // how tall each wild place is
 const ZONES = [
@@ -21,6 +22,17 @@ const ZONES = [
   { name: 'Starfield', guard: '🐙', gname: 'Void Kraken', spd: 60e6, rate: 450e3, hatch: 70, ground: '#2a2050', dark: '#1a1438', egg: '#c88aff', spot: '#ffffff', pets: [['👽', 'Alien'], ['🤖', 'Robo Pup'], ['🐳', 'Star Whale']] },
 ];
 const NZ = ZONES.length;
+// you: a kid in a hoodie, a cap and a thief's mask. Your shoes are whichever pair you've bought.
+const ME = { skin: '#f2c094', skinDark: '#d89a6a', hair: '#5a3418', hoodie: '#36b48a', hoodieDark: '#22805e', cap: '#ff7a3a', capDark: '#c8501e', pants: '#34406a', mask: '#2a2230' };
+const SHOE_LOOK = [
+  { col: '#4ac0e8', sole: '#2a88b0', flip: true },
+  { col: '#ffffff', sole: '#e8403a' },
+  { col: '#3a7ae8', sole: '#ffffff' },
+  { col: '#3a3a44', sole: '#d8d8e0', spikes: true },
+  { col: '#c8d0dc', sole: '#5a6070', jet: '#ff9a3a' },
+  { col: '#ffd23a', sole: '#c89a10', jet: '#fff27a' },
+  { col: '#7af0ff', sole: '#3a8ab8', jet: '#c8a0ff' },
+];
 const BASE_Y = NZ * ZH; // the safe line at the top of your farm
 const WH = BASE_Y + 620;
 const SPECIES = [{ p: 0.7, m: 1, tag: '' }, { p: 0.25, m: 2.5, tag: 'Rare' }, { p: 0.05, m: 6, tag: 'Legendary' }];
@@ -46,7 +58,7 @@ const TREADS = [
   { name: 'Cosmic treadmill', gain: 8000, cost: 350e6, col: '#c88aff' },
 ];
 const SHOES = [
-  { name: 'Bare paws', icon: '🐾', mult: 1, cost: 0 },
+  { name: 'Flip-flops', icon: '🩴', mult: 1, cost: 0 },
   { name: 'Sneakers', icon: '👟', mult: 1.5, cost: 250 },
   { name: 'Trainers', icon: '👟', mult: 2, cost: 4000 },
   { name: 'Spike shoes', icon: '🥾', mult: 3, cost: 50e3 },
@@ -1153,6 +1165,174 @@ export default class EggGame extends Game {
     this.text(`⚡${short(z.spd)}`, g.x, g.y + 30, { size: 10, color: '#ffffff', alpha: 0.85, stroke: 'rgba(0,0,0,0.5)', lw: 3 });
   }
 
+  // you, drawn around your hips: legs and shoes, the hoodie, your arms (up holding the egg when you've got one), your head
+  drawRunner(ctx, p, going) {
+    const L = ME;
+    const S = SHOE_LOOK[Math.min(this.data.shoe, SHOE_LOOK.length - 1)];
+    const face = p.face;
+    const ol = '#2a1d1a';
+    const sw = going ? Math.sin(p.bob) : 0;
+    const dazed = p.stun > 0;
+    const fill = (col, line = true) => {
+      ctx.fillStyle = col;
+      ctx.fill();
+      if (line) {
+        ctx.strokeStyle = ol;
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      }
+    };
+    // a leg or an arm through any number of joints, outlined
+    const limb = (col, w, ...pts) => {
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      for (const [c, lw] of [[ol, w + 3], [col, w]]) {
+        ctx.strokeStyle = c;
+        ctx.lineWidth = lw;
+        ctx.beginPath();
+        for (let i = 0; i < pts.length; i += 2) (i ? ctx.lineTo : ctx.moveTo).call(ctx, pts[i], pts[i + 1]);
+        ctx.stroke();
+      }
+      ctx.lineCap = 'butt';
+    };
+    const hand = (x, y) => {
+      ctx.beginPath();
+      ctx.arc(x, y, 3, 0, TAU);
+      fill(L.skin);
+    };
+    // legs, each taking its turn to stride forward
+    for (const sx of [-1, 1]) {
+      const st = sx * sw;
+      const fx = sx * 4 + face * st * 4.5;
+      const fy = 10 - Math.max(0, st) * 3.5;
+      const sx2 = fx + face * 1.5;
+      if (S.jet && going) {
+        const fl = 4 + Math.sin(this.t * 40 + sx) * 1.5;
+        ctx.globalAlpha = 0.85;
+        ctx.fillStyle = S.jet;
+        ctx.beginPath();
+        ctx.ellipse(sx2 - face * (5 + fl / 2), fy + 0.5, fl, 2, 0, 0, TAU);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+      limb(L.pants, 5.5, sx * 4, -2, fx, fy - 2.5);
+      ctx.beginPath();
+      ctx.ellipse(sx2, fy + 0.8, 5, 2.6, 0, 0, TAU);
+      fill(S.sole);
+      if (S.flip) {
+        ctx.beginPath();
+        ctx.ellipse(sx2, fy - 0.3, 3.6, 2.1, 0, 0, TAU);
+        fill(L.skin, false);
+        ctx.strokeStyle = S.col;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(sx2 - 2.6, fy - 1);
+        ctx.lineTo(sx2 + face * 1.5, fy + 0.2);
+        ctx.lineTo(sx2 + 2.6, fy - 1);
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.ellipse(sx2, fy - 0.4, 4.4, 2.5, 0, 0, TAU);
+        fill(S.col, false);
+        ctx.fillStyle = 'rgba(255,255,255,0.45)';
+        ctx.fillRect(sx2 - 1.5, fy - 2, 3, 1);
+        if (S.spikes) for (const k of [-2.5, 0, 2.5]) this.circle(sx2 + k, fy + 3.2, 0.8, '#d8d8e0');
+      }
+    }
+    // the hood bunched up behind your neck, then the hoodie
+    ctx.beginPath();
+    ctx.ellipse(0, -21, 9, 4.5, 0, 0, TAU);
+    fill(L.hoodieDark);
+    const hg = ctx.createLinearGradient(-10, 0, 10, 0);
+    hg.addColorStop(0, L.hoodie);
+    hg.addColorStop(1, L.hoodieDark);
+    ctx.beginPath();
+    roundRectPath(ctx, -10, -22, 20, 23, 8);
+    fill(hg);
+    ctx.fillStyle = 'rgba(0,0,0,0.16)';
+    ctx.beginPath();
+    roundRectPath(ctx, -6, -9, 12, 6, 2.5);
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(-2.5, -20);
+    ctx.lineTo(-3, -14);
+    ctx.moveTo(2.5, -20);
+    ctx.lineTo(3, -14);
+    ctx.stroke();
+    // arms swinging as you run (they're drawn after your head when they're up holding an egg)
+    if (!p.carry) {
+      for (const sx of [-1, 1]) {
+        const hx = sx * 12 - face * sx * sw * 3.5;
+        const hy = -6 + sx * sw * 1.5;
+        limb(L.hoodie, 5, sx * 8.5, -18, hx, hy);
+        hand(hx, hy);
+      }
+    }
+    // your head: hair, a thief's mask, and a cap with its brim pointing the way you're going
+    const hy = -31;
+    const sk = ctx.createRadialGradient(-3, hy - 3, 1, 0, hy, 10);
+    sk.addColorStop(0, L.skin);
+    sk.addColorStop(1, L.skinDark);
+    ctx.beginPath();
+    ctx.arc(0, hy, 9.5, 0, TAU);
+    fill(sk);
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(0, hy, 8.7, 0, TAU);
+    ctx.clip();
+    ctx.fillStyle = L.hair;
+    ctx.beginPath();
+    ctx.ellipse(-face * 6.5, hy - 1, 4.5, 6.5, 0, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = L.mask;
+    ctx.beginPath();
+    roundRectPath(ctx, -10, hy - 1, 20, 5.5, 2.5);
+    ctx.fill();
+    ctx.restore();
+    const ex = face * 2;
+    for (const k of [-3.4, 3.4]) {
+      if (dazed) {
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(ex + k - 1.4, hy + 0.4);
+        ctx.lineTo(ex + k + 1.4, hy + 3);
+        ctx.moveTo(ex + k + 1.4, hy + 0.4);
+        ctx.lineTo(ex + k - 1.4, hy + 3);
+        ctx.stroke();
+      } else {
+        this.circle(ex + k, hy + 1.7, 1.9, '#ffffff');
+        this.circle(ex + k + face * 0.5, hy + 1.8, 1.1, '#1a1020');
+      }
+    }
+    for (const k of [-6, 6]) this.circle(ex + k * 0.9, hy + 5.4, 1.6, 'rgba(255,110,110,0.35)');
+    ctx.strokeStyle = '#8a3a2a';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    if (dazed) ctx.arc(ex, hy + 6.6, 1.3, 0, TAU);
+    else ctx.arc(ex, hy + 5, 2.2, 0.35, Math.PI - 0.35);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, hy - 1.5, 10, Math.PI, 0);
+    ctx.closePath();
+    fill(L.cap);
+    ctx.beginPath();
+    ctx.ellipse(face * 9, hy - 2, 7, 2.5, 0, 0, TAU);
+    fill(L.capDark);
+    this.circle(0, hy - 11.5, 1.6, L.capDark);
+    // the egg held up over your head
+    if (p.carry) {
+      this.drawEgg(0, hy - 23 + Math.sin(this.t * 8), p.carry.z, p.carry.sz, 1.35);
+      // elbows out to the sides so your face still shows
+      for (const sx of [-1, 1]) {
+        limb(L.hoodie, 4.6, sx * 8.5, -18, sx * 15, hy + 2, sx * 11, hy - 14);
+        hand(sx * 10.5, hy - 15);
+      }
+    }
+  }
+
   drawPlayer(ctx) {
     const p = this.p;
     const hop = p.moving || this.training ? Math.abs(Math.sin(p.bob)) * 4 : 0;
@@ -1160,9 +1340,12 @@ export default class EggGame extends Game {
     ctx.beginPath();
     ctx.ellipse(p.x, p.y + 13, 14, 5, 0, 0, TAU);
     ctx.fill();
-    const spin = p.stun > 0 ? p.stun * 14 : 0;
-    this.emoji('🦊', p.x, p.y - hop, 30, -p.face, spin);
-    if (p.carry) this.drawEgg(p.x, p.y - 30 - hop + Math.sin(this.t * 8), p.carry.z, p.carry.sz, 1.1);
+    ctx.save();
+    ctx.translate(p.x, p.y - hop);
+    if (p.stun > 0) ctx.rotate(Math.sin(p.stun * 18) * 0.35);
+    ctx.scale(0.82, 0.82);
+    this.drawRunner(ctx, p, p.moving || this.training);
+    ctx.restore();
     if (p.stun > 0) {
       for (let i = 0; i < 3; i++) {
         const a = this.t * 6 + (i * TAU) / 3;
@@ -1321,7 +1504,7 @@ export default class EggGame extends Game {
   }
 
   drawCoon(ctx, c) {
-    this.emoji('🦝', c.x, c.y, 26, c.face);
+    this.emoji(RACCOON, c.x, c.y, 26, c.face);
     if (c.loot) this.drawEgg(c.x, c.y - 22, c.loot.z, c.loot.sz, 0.9);
     if (c.state === 'grab') {
       const f = 1 - c.t / 3;

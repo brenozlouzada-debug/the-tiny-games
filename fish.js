@@ -8,27 +8,36 @@ import { TAU, clamp, lerp, rand, FONT, createLoop, Particles, Shake, roundRectPa
 const W = 360;
 const H = 640;
 const SURFACE = 196;
-const BOTTOM = 604;
+const BOTTOM = 1004;
 const TIP = { x: 124, y: 104 };
 const LAND = { x: 116, y: SURFACE + 6 };   // a hooked fish is reeled to here
 const DAY = 120;
 const SINK = 45;                          // how fast the hook sinks with your finger up
-const EAGER = [1.1, 0.9, 0.7, 0.5];       // how readily fish in each zone go for the hook
+const EAGER = [1.1, 0.9, 0.7, 0.5, 0.5, 0.45, 0.42, 0.4];       // how readily fish in each zone go for the hook
 const ZONES = [
   { top: 216, bot: 300, count: 4 },
   { top: 306, bot: 404, count: 3 },
   { top: 410, bot: 500, count: 3 },
   { top: 508, bot: 590, count: 2 },
+  // the deep: below here the view follows the hook down
+  { top: 598, bot: 690, count: 2 },
+  { top: 698, bot: 790, count: 2 },
+  { top: 798, bot: 890, count: 2 },
+  { top: 898, bot: 990, count: 2 },
 ];
+const CAM_MAX = BOTTOM + 30 - H; // how far the view can scroll down
+const DEEP_Y = 590; // below the first four depths you reel faster
+const DIVE = 594; // how deep a fish from the first four depths can dive while you fight it
 
 // Fishing spots. `need` is how many different kinds of fish you must have found (anywhere) to fish there.
 const PLACES = [
   {
     id: 'lake', name: 'Willow Lake', icon: '🌿', need: 0, accent: '#8be27e',
     blurb: 'A quiet dock on a freshwater lake.',
-    zones: ['Shallows', 'Midwater', 'Deep', 'Abyss'],
+    zones: ['Shallows', 'Midwater', 'Deep', 'Abyss', 'Lost caves', 'Cold springs', 'Sinkhole', 'Bottomless deep'],
     sky: [[0, '#ff9e7a', '#ffe1bd'], [0.3, '#58b4ff', '#c4ebff'], [0.7, '#58b4ff', '#c4ebff'], [1, '#43328a', '#ff8a5c']],
     water: ['#3fb0de', '#1f78b4', '#123f7a', '#081638'],
+    deep: ['#0a1a32', '#08263a', '#0e0c28', '#040309'], abyss: 'rgba(190,215,255,0.10)',
     floor: '#5a4a3a', rock: '#3c3240', plant: '#2f6b4f', deco: 'weeds',
     shore: 'hills', stand: 'dock', coat: '#ffcf3f', hat: '#2f7a5a',
     rays: 'rgba(255,255,255,0.05)', glare: 'rgba(255,255,255,0.35)', bubble: 'rgba(255,255,255,0.6)',
@@ -36,9 +45,10 @@ const PLACES = [
   {
     id: 'reef', name: 'Coral Reef', icon: '🐠', need: 3, accent: '#ff8fb0', eager: 1.15,
     blurb: 'Warm, clear water full of bright fish.',
-    zones: ['Lagoon', 'Reef', 'Drop-off', 'Trench'],
+    zones: ['Lagoon', 'Reef', 'Drop-off', 'Trench', 'Twilight reef', 'Sea caves', 'Shipwreck', 'Hadal trench'],
     sky: [[0, '#ffa87a', '#ffe6c4'], [0.3, '#2ec4ff', '#c8f6ff'], [0.7, '#2ec4ff', '#c8f6ff'], [1, '#b0407a', '#ffc46b']],
     water: ['#4fe3e0', '#1fb0c8', '#156a9a', '#0a2a5a'],
+    deep: ['#0a2048', '#0a1a3a', '#0b1226', '#040712'], abyss: 'rgba(120,200,255,0.12)',
     floor: '#e8d2a0', rock: '#c98aa0', plant: '#2fae7a', deco: 'coral',
     shore: 'palms', stand: 'pier', coat: '#ff7aa8', hat: '#fff1c4',
     rays: 'rgba(255,255,255,0.08)', glare: 'rgba(255,255,255,0.4)', bubble: 'rgba(255,255,255,0.65)',
@@ -46,9 +56,10 @@ const PLACES = [
   {
     id: 'ice', name: 'Frozen Fjord', icon: '❄️', need: 7, accent: '#9fe8ff', ambient: 'snow', aurora: true,
     blurb: 'Icy water under the northern lights.',
-    zones: ['Slush', 'Cold water', 'Deep', 'Black ice'],
+    zones: ['Slush', 'Cold water', 'Deep', 'Black ice', 'Glacier caves', 'Frozen wrecks', 'Polar abyss', 'Heart of ice'],
     sky: [[0, '#a8b8e8', '#f4e8ff'], [0.3, '#86b8e8', '#e6f4ff'], [0.62, '#86b8e8', '#e6f4ff'], [1, '#0f1640', '#3f3a7a']],
     water: ['#6fbcd0', '#357f9e', '#1b4566', '#08162c'],
+    deep: ['#0a2234', '#081a2c', '#050e1e', '#071a2c'], abyss: 'rgba(150,230,255,0.24)',
     floor: '#34404e', rock: '#252e3a', plant: '#bfe8ff', deco: 'ice',
     shore: 'peaks', stand: 'ice', coat: '#e8505a', hat: '#3f6fd0',
     rays: 'rgba(220,245,255,0.06)', glare: 'rgba(235,250,255,0.45)', bubble: 'rgba(230,248,255,0.6)',
@@ -56,9 +67,10 @@ const PLACES = [
   {
     id: 'swamp', name: 'Misty Swamp', icon: '🐸', need: 12, accent: '#c6ff5a', ambient: 'fireflies',
     blurb: 'Murky water, twisted roots and old monsters.',
-    zones: ['Lily pads', 'Murk', 'Roots', 'Sunken hollow'],
+    zones: ['Lily pads', 'Murk', 'Roots', 'Sunken hollow', 'Peat bog', 'Sunken temple', 'Tar pits', 'Witch\u2019s well'],
     sky: [[0, '#c9a27a', '#eadcae'], [0.3, '#93b8a0', '#dceac6'], [0.7, '#93b8a0', '#dceac6'], [1, '#3a2a4a', '#c46a4a']],
     water: ['#6a8a4a', '#40603a', '#24382a', '#0e1812'],
+    deep: ['#151a0c', '#0b1a14', '#0a0806', '#0f0a18'], abyss: 'rgba(190,255,90,0.14)',
     floor: '#3a3020', rock: '#2a2418', plant: '#55752f', deco: 'roots',
     shore: 'cypress', stand: 'boardwalk', coat: '#8fae5a', hat: '#6a4a2a',
     rays: 'rgba(230,255,200,0.04)', glare: 'rgba(230,245,210,0.3)', bubble: 'rgba(220,240,200,0.5)',
@@ -66,9 +78,10 @@ const PLACES = [
   {
     id: 'sea', name: 'Open Sea', icon: '⛵', need: 18, accent: '#66c0ff',
     blurb: 'Big, strong fish far out from shore.',
-    zones: ['Surface', 'Open water', 'Deep blue', 'Midnight zone'],
+    zones: ['Surface', 'Open water', 'Deep blue', 'Midnight zone', 'Abyssal plain', 'Smoker vents', 'Hadal zone', 'Great rift'],
     sky: [[0, '#ff8f6a', '#ffd9b0'], [0.3, '#3f9cff', '#c4e6ff'], [0.7, '#3f9cff', '#c4e6ff'], [1, '#2f2a6a', '#ff7a5a']],
     water: ['#2f8fd0', '#1a5fa8', '#0f3270', '#040c26'],
+    deep: ['#040a1e', '#100a0c', '#03061a', '#020308'], abyss: 'rgba(255,130,70,0.14)',
     floor: '#4a4a5a', rock: '#2c2c3c', plant: '#3a6a44', deco: 'kelp',
     shore: 'horizon', stand: 'boat', coat: '#ffcf3f', hat: '#1f4a8a',
     rays: 'rgba(255,255,255,0.05)', glare: 'rgba(255,255,255,0.35)', bubble: 'rgba(255,255,255,0.55)',
@@ -76,9 +89,10 @@ const PLACES = [
   {
     id: 'lava', name: 'Lava Lake', icon: '🌋', need: 25, accent: '#ff8a3a', ambient: 'embers', sun: 'haze',
     blurb: 'Fireproof fish swim in glowing lava.',
-    zones: ['Embers', 'Magma', 'Core', 'Inferno'],
+    zones: ['Embers', 'Magma', 'Core', 'Inferno', 'Obsidian caves', 'Sulfur springs', 'Mantle', 'Dragon\u2019s heart'],
     sky: [[0, '#3a1420', '#b8481f'], [0.5, '#4a1a1a', '#e0601f'], [1, '#1a0a14', '#8a2a1a']],
     water: ['#ff8a2a', '#c8401a', '#6a1810', '#1f0606'],
+    deep: ['#180508', '#1e1406', '#2a0804', '#3a0a04'], abyss: 'rgba(255,90,30,0.36)',
     floor: '#1a0a0a', rock: '#2e1616', plant: '#ff7a1a', deco: 'lava',
     shore: 'volcano', stand: 'rock', coat: '#c8ccd4', hat: '#8a8f99',
     rays: 'rgba(255,230,140,0.06)', glare: 'rgba(255,230,150,0.5)', bubble: 'rgba(255,210,110,0.75)',
@@ -86,9 +100,10 @@ const PLACES = [
   {
     id: 'moon', name: 'Moon Pool', icon: '🌙', need: 33, accent: '#c58cff', ambient: 'stars', sun: 'moon', night: true,
     blurb: 'A magic pond where it is always night.',
-    zones: ['Moonlight', 'Starwater', 'Nebula', 'Void'],
+    zones: ['Moonlight', 'Starwater', 'Nebula', 'Void', 'Stardust', 'Comet tail', 'Black hole', 'Edge of dreams'],
     sky: [[0, '#0f0a2a', '#3a2a6a'], [0.5, '#140f3a', '#4a3a8a'], [1, '#0a0620', '#2a1a5a']],
     water: ['#4a58b8', '#2a3484', '#171d56', '#070922'],
+    deep: ['#0d0b2a', '#0a1030', '#030208', '#160a2e'], abyss: 'rgba(200,140,255,0.26)',
     floor: '#1a1a3a', rock: '#12122a', plant: '#8a7aff', deco: 'crystals',
     shore: 'isles', stand: 'lantern', coat: '#8a7aff', hat: '#ffd23f',
     rays: 'rgba(210,215,255,0.05)', glare: 'rgba(210,220,255,0.35)', bubble: 'rgba(210,225,255,0.6)',
@@ -112,6 +127,19 @@ const SPECIES = {
     { name: 'Lanternfish', zone: 3, value: 190, kg: [0.4, 1.5], len: 26, color: '#2d3a58', fin: '#1d2640', w: 4, str: 0.7, glow: '#6ff7ff' },
     { name: 'Anglerfish', zone: 3, value: 320, kg: [2, 9], len: 40, color: '#45343f', fin: '#2e222a', w: 2, str: 0.9, glow: '#ffe066', angler: true },
     { name: 'Moonfish', zone: 3, value: 900, kg: [6, 20], len: 52, color: '#e2e8ff', fin: '#aab8ff', w: 0.5, str: 1, glow: '#d6deff', tall: true },
+    // the deep
+    { name: 'Blind cavefish', zone: 4, value: 240, kg: [0.2, 0.8], len: 24, color: '#f2d6d6', fin: '#d9b3b3', w: 6, str: 0.74, clear: true },
+    { name: 'Cave eel', zone: 4, value: 360, kg: [1, 5], len: 58, color: '#7a6f8a', fin: '#5a5068', w: 4, str: 0.8, eel: true, spots: '#c8c0d8' },
+    { name: 'Crystal shiner', zone: 4, value: 680, kg: [0.1, 0.5], len: 26, color: '#bfe8ff', fin: '#8fd0ff', w: 1.6, str: 0.88, clear: true, glow: '#bfe8ff', band: '#ffffff' },
+    { name: 'Spring trout', zone: 5, value: 400, kg: [1, 4], len: 38, color: '#9ab8d0', fin: '#6f8fa8', w: 6, str: 0.78, band: '#ff9ab8', spots: '#ffffff' },
+    { name: 'Stone catfish', zone: 5, value: 600, kg: [5, 20], len: 50, color: '#6a6a72', fin: '#4a4a52', w: 3.5, str: 0.85, whiskers: true, spots: '#9a9aa8' },
+    { name: 'Silver sturgeon', zone: 5, value: 1200, kg: [20, 80], len: 66, color: '#c8d4e0', fin: '#93a3b3', w: 1.4, str: 0.92, sword: true, spots: '#ffffff' },
+    { name: 'Ghost carp', zone: 6, value: 650, kg: [3, 12], len: 44, color: '#e8f0ff', fin: '#b8c8f0', w: 5, str: 0.82, tall: true, clear: true, glow: '#e8f0ff' },
+    { name: 'Pit viper eel', zone: 6, value: 950, kg: [2, 8], len: 62, color: '#3a4a2a', fin: '#2a3a1f', w: 3, str: 0.88, eel: true, band: '#c8e060', glow: '#c8e060' },
+    { name: 'Old Ironjaw', zone: 6, value: 2100, kg: [40, 120], len: 68, color: '#5a5f66', fin: '#3f444a', w: 1, str: 0.96, tall: true, whiskers: true, spots: '#8a9098' },
+    { name: 'Pale lantern', zone: 7, value: 1100, kg: [0.5, 2], len: 30, color: '#2d3a58', fin: '#1d2640', w: 4, str: 0.85, tall: true, glow: '#e8f0ff', spots: '#e8f0ff' },
+    { name: 'Abyss angler', zone: 7, value: 1700, kg: [4, 14], len: 46, color: '#2a2440', fin: '#1c1830', w: 2, str: 0.92, angler: true, glow: '#7af0ff' },
+    { name: 'The Lake Lord', zone: 7, value: 5000, kg: [80, 200], len: 70, color: '#3f5a4a', fin: '#2a3f33', w: 0.4, str: 1, tall: true, whiskers: true, crown: true, glow: '#8be27e', spots: '#c8f0a8' },
   ],
   reef: [
     { name: 'Clownfish', zone: 0, value: 8, kg: [0.1, 0.3], len: 20, color: '#ff8a3d', fin: '#e8661a', w: 10, str: 0.2, stripes: '#ffffff' },
@@ -126,6 +154,19 @@ const SPECIES = {
     { name: 'Lanternshark', zone: 3, value: 250, kg: [0.5, 2], len: 38, color: '#2a2f4a', fin: '#1d2138', w: 4, str: 0.75, shark: true, glow: '#7fd2ff' },
     { name: 'Gulper eel', zone: 3, value: 420, kg: [1, 3], len: 60, color: '#1f1a2e', fin: '#141020', w: 2, str: 0.9, eel: true, glow: '#ff5ad1' },
     { name: 'Rainbow queen', zone: 3, value: 1300, kg: [3, 10], len: 46, color: '#ffffff', fin: '#ffd0ff', w: 0.5, str: 1, tall: true, rainbow: true, glow: '#ffd0ff', crown: true },
+    // the deep
+    { name: 'Squirrelfish', zone: 4, value: 320, kg: [0.2, 1], len: 28, color: '#ff5a4a', fin: '#ff9a8a', w: 6, str: 0.74, spots: '#ffd0c0' },
+    { name: 'Batfish', zone: 4, value: 490, kg: [1, 4], len: 40, color: '#5a5a6a', fin: '#3f3f4f', w: 4, str: 0.8, tall: true, sail: true, stripes: '#d8d8e0' },
+    { name: 'Leafy dragon', zone: 4, value: 920, kg: [0.2, 0.8], len: 44, color: '#c8b84a', fin: '#ffb03a', w: 1.6, str: 0.88, slim: true, sail: true, spots: '#7a8a2a' },
+    { name: 'Cave sweeper', zone: 5, value: 540, kg: [0.2, 0.8], len: 26, color: '#d8a06a', fin: '#b87a4a', w: 6, str: 0.78, tall: true },
+    { name: 'Ribbon eel', zone: 5, value: 810, kg: [0.5, 2], len: 60, color: '#3b7dff', fin: '#ffe14d', w: 3.5, str: 0.85, eel: true, band: '#ffe14d' },
+    { name: 'Coelacanth', zone: 5, value: 1600, kg: [40, 90], len: 62, color: '#3f4f7a', fin: '#2a3658', w: 1.4, str: 0.92, tall: true, spots: '#c8d0f0' },
+    { name: 'Wreck snapper', zone: 6, value: 880, kg: [2, 8], len: 42, color: '#c0504a', fin: '#903a36', w: 5, str: 0.82, tall: true, stripes: '#ffb0a8' },
+    { name: 'Goliath grouper', zone: 6, value: 1300, kg: [100, 300], len: 74, color: '#6a5a48', fin: '#4a3f32', w: 3, str: 0.88, tall: true, spots: '#a89070' },
+    { name: 'Doubloon fish', zone: 6, value: 2850, kg: [2, 6], len: 38, color: '#ffcf3a', fin: '#e0a020', w: 1, str: 0.96, tall: true, ring: true, glow: '#ffe066', spots: '#fff0a8' },
+    { name: 'Snailfish', zone: 7, value: 1500, kg: [0.3, 1.5], len: 30, color: '#f0d0e0', fin: '#d8b0c8', w: 4, str: 0.85, clear: true, glow: '#ffd0e8' },
+    { name: 'Fangtooth', zone: 7, value: 2300, kg: [0.5, 2], len: 34, color: '#2a1f2a', fin: '#1a141a', w: 2, str: 0.92, spikes: true, angler: true, glow: '#ff5a5a' },
+    { name: 'Coral emperor', zone: 7, value: 6750, kg: [10, 40], len: 60, color: '#ffffff', fin: '#ffd0ff', w: 0.4, str: 1, tall: true, sail: true, rainbow: true, crown: true, glow: '#ffd0ff' },
   ],
   ice: [
     { name: 'Smelt', zone: 0, value: 10, kg: [0.03, 0.12], len: 18, color: '#cfe3ec', fin: '#9db8c6', w: 10, str: 0.2, band: '#7fc0e0' },
@@ -140,6 +181,19 @@ const SPECIES = {
     { name: 'Aurora eel', zone: 3, value: 340, kg: [1, 5], len: 58, color: '#2a3a5a', fin: '#1f2a44', w: 4, str: 0.8, eel: true, glow: '#7affc4', band: '#7affc4' },
     { name: 'Snowflake fish', zone: 3, value: 560, kg: [0.5, 2], len: 30, color: '#ffffff', fin: '#cfeeff', w: 2, str: 0.85, tall: true, spikes: true, glow: '#bfe8ff' },
     { name: 'Glacier king', zone: 3, value: 1800, kg: [20, 60], len: 60, color: '#bfe8ff', fin: '#8fd0ff', w: 0.5, str: 1, sail: true, glow: '#e8fbff', crown: true },
+    // the deep
+    { name: 'Frost goby', zone: 4, value: 430, kg: [0.05, 0.3], len: 22, color: '#cfe8ff', fin: '#9fc8e8', w: 6, str: 0.74, spots: '#ffffff' },
+    { name: 'Glacier char', zone: 4, value: 650, kg: [2, 8], len: 44, color: '#7f909e', fin: '#ff9a6a', w: 4, str: 0.8, belly: '#ff9a6a', spots: '#ffffff' },
+    { name: 'Narwhal fish', zone: 4, value: 1200, kg: [30, 90], len: 66, color: '#c8d0dc', fin: '#8a98a8', w: 1.6, str: 0.88, sword: true, spots: '#6a7a8a' },
+    { name: 'Rusty cod', zone: 5, value: 720, kg: [2, 8], len: 42, color: '#a8704a', fin: '#7a4f32', w: 6, str: 0.78, whiskers: true, spots: '#d8a07a' },
+    { name: 'Polar eel', zone: 5, value: 1100, kg: [1, 5], len: 60, color: '#e8f4ff', fin: '#bfe0f0', w: 3.5, str: 0.85, eel: true, glow: '#bfe8ff' },
+    { name: 'Walrus fish', zone: 5, value: 2150, kg: [60, 180], len: 64, color: '#8a6a5a', fin: '#6a4f42', w: 1.4, str: 0.92, tall: true, whiskers: true, belly: '#c8a890' },
+    { name: 'Ice angler', zone: 6, value: 1150, kg: [2, 9], len: 42, color: '#2a3a5a', fin: '#1f2a44', w: 5, str: 0.82, angler: true, glow: '#bfe8ff' },
+    { name: 'Frostbite shark', zone: 6, value: 1700, kg: [80, 250], len: 72, color: '#a8c8e0', fin: '#7aa0c0', w: 3, str: 0.88, shark: true, belly: '#f0f8ff' },
+    { name: 'Diamond fish', zone: 6, value: 3800, kg: [1, 4], len: 32, color: '#e8fbff', fin: '#bfe8ff', w: 1, str: 0.96, tall: true, clear: true, spikes: true, glow: '#ffffff' },
+    { name: 'Frozen lantern', zone: 7, value: 2000, kg: [0.5, 2], len: 30, color: '#1f2a44', fin: '#141c30', w: 4, str: 0.85, tall: true, glow: '#7affc4', spots: '#7affc4' },
+    { name: 'Polar squid', zone: 7, value: 3050, kg: [20, 80], len: 62, color: '#e8f4ff', fin: '#bfe0f0', w: 2, str: 0.92, squid: true, glow: '#bfe8ff' },
+    { name: 'Winter emperor', zone: 7, value: 9000, kg: [40, 120], len: 66, color: '#ffffff', fin: '#8fd0ff', w: 0.4, str: 1, sail: true, crown: true, glow: '#e8fbff', band: '#8fd0ff' },
   ],
   swamp: [
     { name: 'Bluegill', zone: 0, value: 14, kg: [0.1, 0.5], len: 22, color: '#5f8fb0', fin: '#2c4a66', w: 10, str: 0.25, tall: true, belly: '#ffb84d' },
@@ -154,6 +208,19 @@ const SPECIES = {
     { name: 'Bog lantern', zone: 3, value: 330, kg: [0.3, 1.5], len: 26, color: '#2a3a1f', fin: '#1f2a16', w: 4, str: 0.75, tall: true, glow: '#c6ff5a' },
     { name: 'Swamp angler', zone: 3, value: 560, kg: [2, 9], len: 40, color: '#3f3a2a', fin: '#2a261c', w: 2, str: 0.9, angler: true, glow: '#9dff6a' },
     { name: 'Old Mossback', zone: 3, value: 2400, kg: [30, 90], len: 64, color: '#5a7a3a', fin: '#3f5a28', w: 0.5, str: 1, tall: true, whiskers: true, spots: '#9dbf5a', glow: '#c6ff5a', crown: true },
+    // the deep
+    { name: 'Peat loach', zone: 4, value: 530, kg: [0.1, 0.5], len: 30, color: '#6a5a3a', fin: '#4a3f28', w: 6, str: 0.74, slim: true, whiskers: true, spots: '#3a3020' },
+    { name: 'Mud puffer', zone: 4, value: 790, kg: [0.5, 2], len: 28, color: '#7a6a4a', fin: '#5a4c32', w: 4, str: 0.8, tall: true, spikes: true, spots: '#4a3f2a' },
+    { name: 'Croc gar', zone: 4, value: 1500, kg: [30, 120], len: 76, color: '#5f6a4a', fin: '#3f4a30', w: 1.6, str: 0.88, slim: true, sword: true, spots: '#2a3020' },
+    { name: 'Temple carp', zone: 5, value: 880, kg: [3, 12], len: 44, color: '#d8a03a', fin: '#b07a20', w: 6, str: 0.78, tall: true, spots: '#ff6a3a' },
+    { name: 'Jade eel', zone: 5, value: 1300, kg: [1, 5], len: 60, color: '#3fae74', fin: '#2a7a50', w: 3.5, str: 0.85, eel: true, glow: '#9dff6a' },
+    { name: 'Idol fish', zone: 5, value: 2650, kg: [3, 10], len: 40, color: '#c8a03a', fin: '#8a6a20', w: 1.4, str: 0.92, tall: true, ring: true, glow: '#ffe066' },
+    { name: 'Tar catfish', zone: 6, value: 1450, kg: [10, 40], len: 54, color: '#2a2420', fin: '#1a1612', w: 5, str: 0.82, whiskers: true, spots: '#5a5040' },
+    { name: 'Bubble angler', zone: 6, value: 2100, kg: [2, 9], len: 42, color: '#3a2f1f', fin: '#2a2016', w: 3, str: 0.88, angler: true, glow: '#c6ff5a' },
+    { name: 'Mire shark', zone: 6, value: 4600, kg: [60, 200], len: 72, color: '#4a4a2a', fin: '#33331c', w: 1, str: 0.96, shark: true, glow: '#9dff6a', spots: '#9dff6a' },
+    { name: 'Witchfin', zone: 7, value: 2400, kg: [1, 4], len: 38, color: '#5a2a6a', fin: '#3f1c4a', w: 4, str: 0.85, sail: true, glow: '#c77dff' },
+    { name: 'Hex eel', zone: 7, value: 3750, kg: [3, 12], len: 66, color: '#2a1a3a', fin: '#1c1028', w: 2, str: 0.92, eel: true, glow: '#c6ff5a', band: '#c6ff5a' },
+    { name: 'Swamp queen', zone: 7, value: 11000, kg: [60, 160], len: 66, color: '#4a7a3a', fin: '#33552a', w: 0.4, str: 1, tall: true, whiskers: true, crown: true, glow: '#c6ff5a', spots: '#c6ff5a' },
   ],
   sea: [
     { name: 'Sardine', zone: 0, value: 18, kg: [0.05, 0.2], len: 18, color: '#b9cfe0', fin: '#6f8ca8', w: 10, str: 0.2, band: '#3f6f9a' },
@@ -168,6 +235,19 @@ const SPECIES = {
     { name: 'Oarfish', zone: 3, value: 560, kg: [20, 100], len: 76, color: '#d8dde8', fin: '#ff5a6a', w: 4, str: 0.85, eel: true, sail: true },
     { name: 'Giant squid', zone: 3, value: 950, kg: [50, 200], len: 62, color: '#c0504a', fin: '#9a3a36', w: 2, str: 1, squid: true },
     { name: 'Kraken', zone: 3, value: 4200, kg: [200, 600], len: 76, color: '#7a2a4a', fin: '#5a1a36', w: 0.5, str: 1.05, squid: true, glow: '#ff6ad5', crown: true },
+    // the deep
+    { name: 'Hatchetfish', zone: 4, value: 860, kg: [0.05, 0.2], len: 22, color: '#c8d0dc', fin: '#8a98a8', w: 6, str: 0.74, tall: true, glow: '#7af0ff' },
+    { name: 'Viperfish', zone: 4, value: 1300, kg: [0.2, 1], len: 34, color: '#2a3a4a', fin: '#1c2833', w: 4, str: 0.8, slim: true, spikes: true, glow: '#7af0ff' },
+    { name: 'Frilled shark', zone: 4, value: 2450, kg: [10, 40], len: 70, color: '#5a4a3a', fin: '#3f3328', w: 1.6, str: 0.88, shark: true, slim: true, spots: '#c8a890' },
+    { name: 'Vent fish', zone: 5, value: 1450, kg: [1, 4], len: 34, color: '#e0d0c0', fin: '#b8a890', w: 6, str: 0.78, spots: '#ff9a6a' },
+    { name: 'Vent eel', zone: 5, value: 2150, kg: [2, 8], len: 62, color: '#c0504a', fin: '#8a3430', w: 3.5, str: 0.85, eel: true, glow: '#ff9a4a' },
+    { name: 'Sulfur shark', zone: 5, value: 4300, kg: [80, 250], len: 74, color: '#c8b84a', fin: '#9a8a30', w: 1.4, str: 0.92, shark: true, glow: '#ffe14d', belly: '#fff0a8' },
+    { name: 'Barreleye', zone: 6, value: 2350, kg: [0.1, 0.5], len: 30, color: '#3a4a5a', fin: '#2a3644', w: 5, str: 0.82, tall: true, clear: true, glow: '#7affc4' },
+    { name: 'Ghost shark', zone: 6, value: 3400, kg: [20, 60], len: 66, color: '#d8e0f0', fin: '#a8b8d0', w: 3, str: 0.88, shark: true, clear: true, glow: '#e8f0ff' },
+    { name: 'Megamouth', zone: 6, value: 7550, kg: [300, 900], len: 78, color: '#5a5a6a', fin: '#3f3f4f', w: 1, str: 0.96, shark: true, tall: true, belly: '#c8c8d8' },
+    { name: 'Rift angler', zone: 7, value: 3950, kg: [3, 12], len: 46, color: '#1a1430', fin: '#100c20', w: 4, str: 0.85, angler: true, glow: '#7af0ff', spots: '#7af0ff' },
+    { name: 'Colossal squid', zone: 7, value: 6100, kg: [300, 700], len: 78, color: '#8a2a3a', fin: '#5a1a26', w: 2, str: 0.92, squid: true, glow: '#ff6ad5' },
+    { name: 'Leviathan', zone: 7, value: 18000, kg: [800, 2000], len: 80, color: '#2a3a6a', fin: '#1c2850', w: 0.4, str: 1, eel: true, sail: true, crown: true, glow: '#7af0ff', band: '#7af0ff' },
   ],
   lava: [
     { name: 'Ember minnow', zone: 0, value: 26, kg: [0.05, 0.2], len: 18, color: '#ffd75a', fin: '#c8401a', w: 10, str: 0.25, glow: '#ffcf5a' },
@@ -182,6 +262,19 @@ const SPECIES = {
     { name: 'Sunfire eel', zone: 3, value: 760, kg: [2, 8], len: 60, color: '#ffe14d', fin: '#ff9a1a', w: 4, str: 0.85, eel: true, glow: '#fff0a8' },
     { name: 'Dragonfish', zone: 3, value: 1200, kg: [3, 12], len: 50, color: '#8a1a2a', fin: '#5a0f1a', w: 2, str: 1, spikes: true, angler: true, glow: '#ff3a3a' },
     { name: 'Phoenix fish', zone: 3, value: 5000, kg: [5, 20], len: 56, color: '#ff7a2a', fin: '#ffd23f', w: 0.5, str: 1.05, sail: true, flame: true, glow: '#fff0a8', crown: true },
+    // the deep
+    { name: 'Glass minnow', zone: 4, value: 1100, kg: [0.05, 0.2], len: 22, color: '#3a2a3a', fin: '#2a1f2a', w: 6, str: 0.74, clear: true, glow: '#ff7a1a' },
+    { name: 'Cinder eel', zone: 4, value: 1600, kg: [1, 5], len: 58, color: '#4a3a3a', fin: '#2f2424', w: 4, str: 0.8, eel: true, glow: '#ff7a1a', spots: '#ff8a3a' },
+    { name: 'Obsidian shark', zone: 4, value: 3050, kg: [40, 150], len: 70, color: '#1f1a24', fin: '#140f18', w: 1.6, str: 0.88, shark: true, glow: '#c77dff', spots: '#c77dff' },
+    { name: 'Steam trout', zone: 5, value: 1800, kg: [1, 4], len: 40, color: '#ffb08a', fin: '#e0805a', w: 6, str: 0.78, band: '#ffffff' },
+    { name: 'Sulfur puffer', zone: 5, value: 2700, kg: [0.5, 2], len: 30, color: '#ffe14d', fin: '#c8a03a', w: 3.5, str: 0.85, tall: true, spikes: true, spots: '#c8a03a' },
+    { name: 'Brimstone koi', zone: 5, value: 5400, kg: [3, 10], len: 44, color: '#ffd23f', fin: '#ff7a1a', w: 1.4, str: 0.92, flame: true, glow: '#ffd75a', spots: '#ff5a1a' },
+    { name: 'Lava angler', zone: 6, value: 2900, kg: [2, 9], len: 42, color: '#3a1a1a', fin: '#2a1010', w: 5, str: 0.82, angler: true, glow: '#ffb03a' },
+    { name: 'Pyro eel', zone: 6, value: 4300, kg: [3, 10], len: 64, color: '#ff7a1a', fin: '#c04a10', w: 3, str: 0.88, eel: true, glow: '#ffe14d', band: '#ffe14d' },
+    { name: 'Volcano grouper', zone: 6, value: 9450, kg: [40, 120], len: 62, color: '#5a2a1a', fin: '#3f1c10', w: 1, str: 0.96, tall: true, flame: true, spots: '#ff7a1a' },
+    { name: 'Ember dragonet', zone: 7, value: 4950, kg: [1, 4], len: 40, color: '#ff3a2a', fin: '#ffd23f', w: 4, str: 0.85, sail: true, flame: true, glow: '#ff8a3a' },
+    { name: 'Inferno squid', zone: 7, value: 7650, kg: [50, 200], len: 66, color: '#ff5a1a', fin: '#c03a10', w: 2, str: 0.92, squid: true, glow: '#ffd23f' },
+    { name: 'Dragon king', zone: 7, value: 22500, kg: [60, 180], len: 72, color: '#8a1a2a', fin: '#ffd23f', w: 0.4, str: 1, sail: true, flame: true, crown: true, spikes: true, glow: '#ffd23f' },
   ],
   moon: [
     { name: 'Glowfin', zone: 0, value: 36, kg: [0.05, 0.2], len: 20, color: '#bfe0ff', fin: '#8ab4ff', w: 10, str: 0.25, glow: '#bfe8ff' },
@@ -196,6 +289,19 @@ const SPECIES = {
     { name: 'Void angler', zone: 3, value: 1050, kg: [2, 9], len: 42, color: '#1a1430', fin: '#100c20', w: 4, str: 1, angler: true, glow: '#ff5ad1' },
     { name: 'Cosmic squid', zone: 3, value: 1700, kg: [10, 50], len: 58, color: '#3a2a6a', fin: '#261c48', w: 2, str: 1, squid: true, glow: '#7af0ff', spots: '#7af0ff' },
     { name: 'Eclipse fish', zone: 3, value: 8000, kg: [10, 40], len: 58, color: '#0a0a14', fin: '#2a2a3a', w: 0.5, str: 1.05, tall: true, ring: true, glow: '#ffd23f', crown: true },
+    // the deep
+    { name: 'Stardust minnow', zone: 4, value: 1550, kg: [0.05, 0.2], len: 22, color: '#ffe58a', fin: '#ffc84a', w: 6, str: 0.74, glow: '#fff3b0', spots: '#ffffff' },
+    { name: 'Aurora trout', zone: 4, value: 2350, kg: [1, 4], len: 42, color: '#8ab4ff', fin: '#5a7ad8', w: 4, str: 0.8, band: '#7affc4', glow: '#7affc4' },
+    { name: 'Meteor shark', zone: 4, value: 4400, kg: [40, 150], len: 70, color: '#4a3a6a', fin: '#33284a', w: 1.6, str: 0.88, shark: true, flame: true, glow: '#ffb03a' },
+    { name: 'Gemini fish', zone: 5, value: 2600, kg: [1, 4], len: 34, color: '#c58cff', fin: '#9a5ad8', w: 6, str: 0.78, tall: true, glow: '#e0c0ff', spots: '#ffffff' },
+    { name: 'Comet eel', zone: 5, value: 3900, kg: [2, 8], len: 64, color: '#cfe0ff', fin: '#9ab8f0', w: 3.5, str: 0.85, eel: true, glow: '#ffffff', band: '#ffffff' },
+    { name: 'Ringed angler', zone: 5, value: 7800, kg: [3, 12], len: 44, color: '#3a2a6a', fin: '#261c48', w: 1.4, str: 0.92, angler: true, ring: true, glow: '#ffd08a' },
+    { name: 'Quasar fish', zone: 6, value: 4200, kg: [1, 5], len: 38, color: '#1a1430', fin: '#100c20', w: 5, str: 0.82, sail: true, glow: '#7af0ff', spots: '#7af0ff' },
+    { name: 'Gravity eel', zone: 6, value: 6200, kg: [5, 20], len: 68, color: '#0a0a14', fin: '#1a1a2a', w: 3, str: 0.88, eel: true, glow: '#c58cff', band: '#c58cff' },
+    { name: 'Supernova koi', zone: 6, value: 13500, kg: [5, 15], len: 46, color: '#ffffff', fin: '#ffd0ff', w: 1, str: 0.96, rainbow: true, flame: true, glow: '#ffd0ff' },
+    { name: 'Dream eater', zone: 7, value: 7150, kg: [5, 20], len: 48, color: '#2a1f5a', fin: '#1c1440', w: 4, str: 0.85, angler: true, spikes: true, glow: '#ff8fd0' },
+    { name: 'Starlight squid', zone: 7, value: 11000, kg: [40, 150], len: 66, color: '#ffe58a', fin: '#ffc84a', w: 2, str: 0.92, squid: true, glow: '#fff3b0', spots: '#ffffff' },
+    { name: 'Moon emperor', zone: 7, value: 32500, kg: [30, 100], len: 64, color: '#e2e8ff', fin: '#aab8ff', w: 0.4, str: 1, tall: true, ring: true, rainbow: true, crown: true, glow: '#ffffff' },
   ],
 };
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -246,6 +352,7 @@ export default class FishGame {
     this.bound = [];
     this.view = { w: 1, h: 1, dpr: 1, s: 1, ox: 0, oy: 0 };
     this.t = 0;
+    this.cam = 0; // how far the view has scrolled down to follow the hook
     this.state = 'intro';
     this.holding = false;
     this.fish = [];
@@ -375,6 +482,7 @@ export default class FishGame {
     this.target = null;
     this.fight = null;
     this.card = null;
+    this.cam = 0;
     this.fish = [];
     ZONES.forEach((z, zi) => { for (let k = 0; k < z.count; k++) this.spawn(zi, true); });
     this.fx.clear();
@@ -403,7 +511,7 @@ export default class FishGame {
       title: 'Reel In',
       steps: [
         '<b>Hold</b> to swing the rod, <b>let go</b> to cast.',
-        'Finger up, the hook sinks. Finger down, you reel it in. Deeper water holds rarer fish.',
+        'Finger up, the hook sinks. Finger down, you reel it in. Every spot has <b>8 depths</b>, and the deeper you go, the rarer the fish.',
         'When a <b>!</b> pops up, tap fast to hook the fish.',
         'Hold to reel, but let go when the fish thrashes or the line snaps. Too slack and it slips away.',
         `Find new kinds of fish to open <b>${PLACES.length - 1} more spots</b>, like a coral reef and a lava lake.`,
@@ -708,6 +816,10 @@ export default class FishGame {
         this.lure = { x: TIP.x, y: TIP.y };
       }
     }
+    // the view follows the hook down into the deep, and back up
+    const follow = this.state === 'water' ? this.lure.y - 400 : this.state === 'fight' ? this.lure.y - 380 : 0;
+    this.cam += (clamp(follow, 0, CAM_MAX) - this.cam) * (1 - Math.exp(-dt * 4));
+    if (Math.abs(this.cam) < 0.05) this.cam = 0;
     this.ambient(dt, P);
     this.fx.update(dt);
     this.shake.update(dt);
@@ -718,7 +830,7 @@ export default class FishGame {
   // bubbles, and each spot's own snow, fireflies, embers or star sparkles
   ambient(dt, P) {
     const fx = this.fx;
-    if (Math.random() < dt * 2) fx.burst(rand(20, W - 20), BOTTOM - 4, { count: 1, color: P.bubble, speed: 10, angle: -Math.PI / 2, spread: 0.4, life: 3, size: 2.5, gravity: -40, drag: 0.4 });
+    if (Math.random() < dt * 2) fx.burst(rand(20, W - 20), Math.min(BOTTOM - 4, this.cam + H + 20), { count: 1, color: P.bubble, speed: 10, angle: -Math.PI / 2, spread: 0.4, life: 3, size: 2.5, gravity: -40, drag: 0.4 });
     if (P.ambient === 'snow' && Math.random() < dt * 12) {
       fx.burst(rand(-10, W + 10), -this.view.oy / this.view.s - 6, { count: 1, color: 'rgba(255,255,255,0.9)', speed: 14, angle: Math.PI / 2, spread: 1.2, life: rand(6, 8), size: 3, gravity: 14, drag: 0.5 });
     } else if (P.ambient === 'fireflies' && Math.random() < dt * 2.5) {
@@ -726,7 +838,7 @@ export default class FishGame {
     } else if (P.ambient === 'embers' && Math.random() < dt * 7) {
       fx.burst(rand(120, W), SURFACE - 2, { count: 1, colors: ['#ffcf5a', '#ff7a1a'], speed: 34, angle: -Math.PI / 2, spread: 0.9, life: 2.4, size: 3, gravity: -16, drag: 0.6 });
     } else if (P.ambient === 'stars' && Math.random() < dt * 6) {
-      fx.burst(rand(10, W - 10), rand(SURFACE + 12, BOTTOM - 24), { count: 1, color: '#eef2ff', speed: 6, spread: TAU, life: 1.3, size: 2.6, gravity: 0, drag: 0 });
+      fx.burst(rand(10, W - 10), rand(Math.max(SURFACE + 12, this.cam), Math.min(BOTTOM - 24, this.cam + H)), { count: 1, color: '#eef2ff', speed: 6, spread: TAU, life: 1.3, size: 2.6, gravity: 0, drag: 0 });
     }
   }
 
@@ -805,7 +917,7 @@ export default class FishGame {
       const dx = LAND.x - L.x;
       const dy = LAND.y - L.y;
       const d = Math.hypot(dx, dy);
-      const sp = 140 * dt;
+      const sp = 140 * (1 + clamp((L.y - DEEP_Y) / 400, 0, 1)) * dt;
       if (d <= sp + 4) {
         this.state = 'ready';
         this.lure = { x: TIP.x, y: TIP.y };
@@ -821,7 +933,8 @@ export default class FishGame {
     } else {
       // a nibbling fish holds the hook still
       const held = this.target && (this.target.state === 'nibble' || this.target.state === 'bite');
-      if (!held) L.y = Math.min(BOTTOM - 8, L.y + SINK * dt);
+      // it gathers speed as it goes, so the deep is a few seconds away, not half the day
+      if (!held) L.y = Math.min(BOTTOM - 8, L.y + (SINK + Math.max(0, L.y - 300) * 0.2) * dt);
     }
   }
 
@@ -841,9 +954,11 @@ export default class FishGame {
       }
     }
     const dashing = F.dash > 0;
+    const deep = clamp((f.y - DEEP_Y) / 400, 0, 1);
     if (this.holding) {
       F.tension += (0.2 + s * 0.5 + (dashing ? 1.4 : 0)) * tired * dt;
-      const sp = (100 - s * 45) * (dashing ? 0.15 : 1) * dt;
+      // the deep pulls hard, but a fish from down there tires on the long way up
+      const sp = (100 - s * 45) * (dashing ? 0.15 : 1) * (1 + deep * 2.2 + (f.zi >= 4 ? 0.2 : 0)) * dt;
       const dx = LAND.x - f.x;
       const dy = LAND.y - f.y;
       const d = Math.hypot(dx, dy) || 1;
@@ -858,13 +973,13 @@ export default class FishGame {
       F.tension -= 0.6 * dt;
     }
     if (!this.holding || dashing) {
-      const run = (35 + s * 75) * tired * (dashing ? 1.7 : 1) * (this.holding ? 0.5 : 1) * dt;
+      const run = (35 + s * 75) * tired * (dashing ? 1.7 : 1) * (this.holding ? 0.5 : 1) * (1 - deep * 0.35) * dt;
       const ax = f.x - LAND.x;
       const ay = f.y - LAND.y + 60;
       const d = Math.hypot(ax, ay) || 1;
       const wob = Math.sin(this.t * 2 + f.wig) * 0.5;
       f.x = clamp(f.x + ((ax / d) + wob * (ay / d)) * run, 24, W - 16);
-      f.y = clamp(f.y + ((ay / d) - wob * (ax / d)) * run, SURFACE + 16, BOTTOM - 10);
+      f.y = clamp(f.y + ((ay / d) - wob * (ax / d)) * run, SURFACE + 16, f.zi < 4 ? DIVE : Math.min(BOTTOM - 10, ZONES[f.zi].bot + 10));
       f.dir = ax > 0 ? 1 : -1;
     }
     F.stamina = Math.max(0, F.stamina - dt * (0.03 + (F.tension > 0.4 ? 0.07 : 0)));
@@ -932,26 +1047,29 @@ export default class FishGame {
   /* ---------- drawing ---------- */
   // water, floor and depth labels: these only change with the spot or the screen size
   renderStatic() {
-    const { w, h, dpr, s, ox, oy } = this.view;
+    const { w, h, s, ox, oy } = this.view;
     const P = this.place;
     const c = this.layer || (this.layer = document.createElement('canvas'));
-    c.width = Math.max(1, Math.round(w * dpr));
-    c.height = Math.max(1, Math.round(h * dpr));
+    // the layer is one screen tall plus everything the view can scroll down to
+    const lh = h + CAM_MAX * s;
+    const ls = Math.min(this.view.dpr, Math.sqrt(12e6 / Math.max(1, w * lh)));
+    this.layerScale = ls;
+    c.width = Math.max(1, Math.round(w * ls));
+    c.height = Math.max(1, Math.round(lh * ls));
     const g = c.getContext('2d');
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.fillStyle = P.water[3];
-    g.fillRect(0, 0, w, h);
+    g.setTransform(ls, 0, 0, ls, 0, 0);
+    g.fillStyle = P.deep[3];
+    g.fillRect(0, 0, w, lh);
     g.translate(ox, oy);
     g.scale(s, s);
     const ex = ox / s + 2;
     const ey = oy / s + 2;
+    const end = H + CAM_MAX + ey;
     const water = g.createLinearGradient(0, SURFACE, 0, BOTTOM);
-    water.addColorStop(0, P.water[0]);
-    water.addColorStop(0.3, P.water[1]);
-    water.addColorStop(0.65, P.water[2]);
-    water.addColorStop(1, P.water[3]);
+    const stops = [[SURFACE, P.water[0]], [318, P.water[1]], [461, P.water[2]], [594, P.water[3]], [690, P.deep[0]], [790, P.deep[1]], [890, P.deep[2]], [BOTTOM, P.deep[3]]];
+    for (const [y, col] of stops) water.addColorStop((y - SURFACE) / (BOTTOM - SURFACE), col);
     g.fillStyle = water;
-    g.fillRect(-ex, SURFACE, W + 2 * ex, H - SURFACE + ey);
+    g.fillRect(-ex, SURFACE, W + 2 * ex, end - SURFACE);
     // light rays
     g.fillStyle = P.rays;
     for (const [x, wd] of [[150, 30], [230, 44], [310, 26]]) {
@@ -962,13 +1080,14 @@ export default class FishGame {
       g.lineTo(x - 90, 420);
       g.fill();
     }
+    this.drawDeep(g, P, ex);
     // the floor
     g.fillStyle = P.floor;
     g.beginPath();
     g.moveTo(-ex, BOTTOM);
     for (let x = -ex; x <= W + ex; x += 20) g.lineTo(x, BOTTOM - 4 + Math.sin(x * 0.07) * 4);
-    g.lineTo(W + ex, H + ey);
-    g.lineTo(-ex, H + ey);
+    g.lineTo(W + ex, end);
+    g.lineTo(-ex, end);
     g.fill();
     g.fillStyle = P.rock;
     for (const [x, r] of [[60, 14], [210, 10], [300, 16]]) {
@@ -982,8 +1101,11 @@ export default class FishGame {
     // depth labels
     g.font = `800 9px ${FONT}`;
     g.textAlign = 'right';
-    g.fillStyle = 'rgba(255,255,255,0.3)';
-    ZONES.forEach((z, zi) => g.fillText(P.zones[zi].toUpperCase(), W - 8, z.top + 2));
+    g.textBaseline = 'alphabetic';
+    ZONES.forEach((z, zi) => {
+      g.fillStyle = zi < 4 ? 'rgba(255,255,255,0.3)' : 'rgba(255,255,255,0.36)';
+      g.fillText(P.zones[zi].toUpperCase(), W - 8, z.top + 2);
+    });
     g.strokeStyle = 'rgba(255,255,255,0.06)';
     g.setLineDash([4, 6]);
     g.lineWidth = 1;
@@ -994,6 +1116,70 @@ export default class FishGame {
       g.stroke();
     }
     g.setLineDash([]);
+  }
+
+  // the deep part of every spot: rocky walls closing in, drifting specks and a glow from the bottom
+  drawDeep(g, P, ex) {
+    const top = ZONES[4].top - 40;
+    // a soft glow rising from the very bottom
+    const glow = g.createLinearGradient(0, ZONES[7].top - 60, 0, BOTTOM);
+    glow.addColorStop(0, P.abyss.replace(/[\d.]+\)$/, '0)'));
+    glow.addColorStop(1, P.abyss);
+    g.fillStyle = glow;
+    g.fillRect(-ex, ZONES[7].top - 60, W + 2 * ex, BOTTOM - ZONES[7].top + 60);
+    // walls on both sides, a little wider the deeper they go
+    let seed = 7;
+    const rnd = () => {
+      seed = (seed * 16807) % 2147483647;
+      return seed / 2147483647;
+    };
+    for (const side of [-1, 1]) {
+      const edge = side < 0 ? -ex : W + ex;
+      const pts = [];
+      for (let y = top; y <= BOTTOM + 10; y += 26) {
+        const k = (y - top) / (BOTTOM - top);
+        pts.push([side < 0 ? 4 + k * 34 + rnd() * 16 : W - 4 - k * 34 - rnd() * 16, y]);
+      }
+      g.fillStyle = P.rock;
+      g.globalAlpha = 0.85;
+      g.beginPath();
+      g.moveTo(edge, top - 30);
+      g.lineTo(side < 0 ? 0 : W, top - 30);
+      for (const [x, y] of pts) g.lineTo(x, y);
+      g.lineTo(edge, BOTTOM + 10);
+      g.closePath();
+      g.fill();
+      // a lighter rim along the rock face
+      g.globalAlpha = 0.18;
+      g.strokeStyle = '#ffffff';
+      g.lineWidth = 1.5;
+      g.beginPath();
+      pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+      g.stroke();
+      g.globalAlpha = 1;
+      // spots that glow (ice, lava, moon) get glowing cracks and gems in the walls
+      if (P.deco === 'lava' || P.deco === 'ice' || P.deco === 'crystals') {
+        g.strokeStyle = P.deco === 'lava' ? 'rgba(255,140,40,0.6)' : P.deco === 'ice' ? 'rgba(190,240,255,0.45)' : 'rgba(200,150,255,0.5)';
+        g.lineWidth = 1.4;
+        for (let i = 2; i < pts.length - 1; i += 4) {
+          const [x, y] = pts[i];
+          g.beginPath();
+          g.moveTo(x - side * 2, y);
+          g.lineTo(x - side * -10, y + 9);
+          g.lineTo(x - side * -4, y + 20);
+          g.stroke();
+        }
+      }
+    }
+    // drifting specks, thicker the deeper you go
+    seed = 3;
+    g.fillStyle = 'rgba(255,255,255,0.16)';
+    for (let i = 0; i < 70; i++) {
+      const y = ZONES[3].top + rnd() * (BOTTOM - ZONES[3].top);
+      const x = rnd() * W;
+      const r = 0.6 + rnd() * 1.2;
+      g.fillRect(x, y, r, r);
+    }
   }
 
   drawFloor(g, P, ex) {
@@ -1143,11 +1329,18 @@ export default class FishGame {
     const { w, h, dpr, s, ox, oy } = this.view;
     const P = this.place;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.drawImage(this.layer, 0, 0, w, h);
+    // the water layer is taller than the screen: copy the part the view has scrolled to
+    const L = this.layer;
+    const ls = this.layerScale;
+    const sh = Math.min(L.height, Math.round(h * ls));
+    const sy = clamp(this.cam * s * ls, 0, L.height - sh);
+    ctx.drawImage(L, 0, sy, L.width, sh, 0, 0, w, (sh / ls) || h);
     ctx.translate(ox + this.shake.x, oy + this.shake.y);
     ctx.scale(s, s);
     const ex = ox / s + 2;
     const ey = oy / s + 2;
+    ctx.save();
+    ctx.translate(0, -this.cam);
 
     // sky through the day
     const k = clamp(1 - this.left / DAY, 0, 1);
@@ -1170,8 +1363,10 @@ export default class FishGame {
     this.drawSkyLights(P, k);
     this.drawShore(P, k, ex);
 
-    // fish (behind the surface glare)
-    for (const f of this.fish) this.drawFish(f.sp, f.x, f.y, f.dir, 1, f.wig, f.state === 'hooked' && this.fight && this.fight.dash > 0);
+    // fish (behind the surface glare), only the ones in view
+    const y0 = this.cam - ey - 70;
+    const y1 = this.cam + H + ey + 70;
+    for (const f of this.fish) if (f.y > y0 && f.y < y1) this.drawFish(f.sp, f.x, f.y, f.dir, 1, f.wig, f.state === 'hooked' && this.fight && this.fight.dash > 0);
 
     // surface
     ctx.fillStyle = P.glare;
@@ -1185,8 +1380,45 @@ export default class FishGame {
 
     this.drawDock(P, ex);
     this.drawLine();
-    this.drawUI();
     this.fx.draw(ctx);
+    ctx.restore();
+    this.drawGauge();
+    this.drawUI();
+  }
+
+  // a depth meter down the left side while the hook is in the water
+  drawGauge() {
+    const st = this.state;
+    if (st !== 'water' && st !== 'fight') return;
+    const { ctx } = this;
+    const P = this.place;
+    const x = 9;
+    const top = 230;
+    const bot = 590;
+    const at = (y) => top + ((y - SURFACE) / (BOTTOM - SURFACE)) * (bot - top);
+    const zi = ZONES.findIndex((z) => this.lure.y < z.bot + 4);
+    const cur = zi < 0 ? ZONES.length - 1 : zi;
+    ctx.fillStyle = 'rgba(8,18,40,0.7)';
+    ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    roundRectPath(ctx, x - 5, top - 6, 10, bot - top + 12, 5);
+    ctx.fill();
+    ctx.stroke();
+    ZONES.forEach((z, i) => {
+      const a = at(i ? ZONES[i - 1].bot + 4 : SURFACE);
+      const b = at(i < ZONES.length - 1 ? z.bot + 4 : BOTTOM);
+      ctx.fillStyle = i === cur ? P.accent : mix(i < 4 ? P.water[i] : P.deep[i - 4], '#ffffff', 0.22);
+      ctx.fillRect(x - 2.5, a + 1, 5, b - a - 2);
+    });
+    const my = at(this.lure.y);
+    ctx.fillStyle = '#ff7aa8';
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(x, my, 4.5, 0, TAU);
+    ctx.fill();
+    ctx.stroke();
   }
 
   // sun or moon, stars and the northern lights
@@ -1737,13 +1969,20 @@ export default class FishGame {
       ctx.setLineDash([4, 4]);
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.ellipse(tx, SURFACE + 1, 14, 4, 0, 0, TAU);
+      ctx.ellipse(tx, SURFACE + 1 - this.cam, 14, 4, 0, 0, TAU);
       ctx.stroke();
       ctx.setLineDash([]);
     } else if (st === 'water') {
       const zi = ZONES.findIndex((zz) => this.lure.y < zz.bot + 4);
       const name = this.place.zones[zi < 0 ? ZONES.length - 1 : zi];
-      if (this.lure.y > SURFACE + 8) this.tag(this.lure.x + (this.lure.x > 250 ? -50 : 50), this.lure.y, name, '#e6f6ff', 'rgba(10,30,60,0.7)');
+      const ly = this.lure.y - this.cam;
+      if (this.lure.y > SURFACE + 8) {
+        // the depth's name sits beside the hook, on whichever side has room
+        ctx.font = `900 12px ${FONT}`;
+        const half = (ctx.measureText(name).width + 18) / 2;
+        const right = this.lure.x + 16 + half * 2 < W - 4;
+        this.tag(right ? this.lure.x + 16 + half : this.lure.x - 16 - half, ly, name, '#e6f6ff', 'rgba(10,30,60,0.7)');
+      }
       const f = this.target;
       if (f && f.state === 'bite') {
         const pop = Math.min(1, f.t / 0.12);
@@ -1753,9 +1992,9 @@ export default class FishGame {
         ctx.fillStyle = '#ffe066';
         ctx.strokeStyle = '#3b2a0c';
         ctx.lineWidth = 4;
-        ctx.strokeText('!', this.lure.x, this.lure.y - 34);
-        ctx.fillText('!', this.lure.x, this.lure.y - 34);
-        this.tag(this.lure.x, this.lure.y - 62, 'TAP!', '#2b1a00', '#ffe066');
+        ctx.strokeText('!', this.lure.x, ly - 34);
+        ctx.fillText('!', this.lure.x, ly - 34);
+        this.tag(this.lure.x, ly - 62, 'TAP!', '#2b1a00', '#ffe066');
       } else if (this.save.caught < 2) {
         this.tag(196, 60, this.holding ? 'Reeling in…' : 'Wait for a bite', '#ffffff', 'rgba(10,30,60,0.75)');
       }

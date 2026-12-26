@@ -537,12 +537,55 @@ export default class CandyGame {
     g.fillRect(-ex, -ey, W + 2 * ex, H + 2 * ey);
     g.fillStyle = 'rgba(255,255,255,0.32)';
     for (let x = -ex - 20; x < W + ex; x += 40) g.fillRect(x, 0, 16, 600);
+    // sprinkles scattered over the wallpaper
+    let seed = 21;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const sprinkle = ['#ff6fa5', '#7ad1ff', '#ffd23f', '#8fe388', '#b98cff'];
+    for (let i = 0; i < 70; i++) {
+      g.save();
+      g.translate(-ex + rnd() * (W + 2 * ex), 24 + rnd() * 560);
+      g.rotate(rnd() * Math.PI);
+      g.globalAlpha = 0.35;
+      g.fillStyle = sprinkle[i % sprinkle.length];
+      g.beginPath();
+      roundRectPath(g, -4, -1.3, 8, 2.6, 1.3);
+      g.fill();
+      g.restore();
+    }
+    g.globalAlpha = 1;
 
     // ceiling beam and sign
     g.fillStyle = '#b5578a';
     g.fillRect(-ex, -ey, W + 2 * ex, 18 + ey);
     g.fillStyle = 'rgba(0,0,0,0.12)';
     g.fillRect(-ex, 18, W + 2 * ex, 4);
+    // a string of candy-coloured flags under the beam
+    g.strokeStyle = 'rgba(125,90,140,0.6)';
+    g.lineWidth = 1.2;
+    const sag = (x) => 24 + Math.abs(Math.sin(((x + ex) / (W + 2 * ex)) * Math.PI * 4)) * 8;
+    g.beginPath();
+    for (let x = -ex; x <= W + ex; x += 6) {
+      if (x === -ex) g.moveTo(x, sag(x));
+      else g.lineTo(x, sag(x));
+    }
+    g.stroke();
+    for (let x = -ex + 8, k = 0; x < W + ex; x += 20, k++) {
+      const y = sag(x);
+      g.fillStyle = sprinkle[k % sprinkle.length];
+      g.beginPath();
+      g.moveTo(x - 6, y);
+      g.lineTo(x + 6, y);
+      g.lineTo(x, y + 11);
+      g.closePath();
+      g.fill();
+      g.fillStyle = 'rgba(255,255,255,0.35)';
+      g.beginPath();
+      g.moveTo(x - 6, y);
+      g.lineTo(x - 1, y);
+      g.lineTo(x - 2.5, y + 5);
+      g.closePath();
+      g.fill();
+    }
 
     // floor
     g.fillStyle = '#8c3f6c';

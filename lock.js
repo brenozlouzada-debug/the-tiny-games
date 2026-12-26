@@ -365,19 +365,101 @@ export default class LockGame {
     c.height = Math.max(1, Math.round(h * dpr));
     const g = c.getContext('2d');
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.fillStyle = '#120b1f';
+    // a vault wall of riveted steel panels
+    g.fillStyle = '#17102a';
     g.fillRect(0, 0, w, h);
+    const pw = 94;
+    const ph = 70;
+    for (let y = -ph / 2, row = 0; y < h; y += ph, row++) {
+      for (let x = row % 2 ? -pw / 2 : 0; x < w; x += pw) {
+        const pg = g.createLinearGradient(0, y, 0, y + ph);
+        pg.addColorStop(0, 'rgba(255,255,255,0.045)');
+        pg.addColorStop(1, 'rgba(0,0,0,0.12)');
+        g.fillStyle = pg;
+        g.fillRect(x + 1.5, y + 1.5, pw - 3, ph - 3);
+        g.fillStyle = 'rgba(255,255,255,0.08)';
+        g.fillRect(x + 1.5, y + 1.5, pw - 3, 1);
+        for (const [rx, ry] of [[7, 7], [pw - 7, 7], [7, ph - 7], [pw - 7, ph - 7]]) {
+          g.fillStyle = 'rgba(0,0,0,0.35)';
+          g.beginPath();
+          g.arc(x + rx + 0.6, y + ry + 0.8, 2.2, 0, TAU);
+          g.fill();
+          g.fillStyle = 'rgba(255,255,255,0.16)';
+          g.beginPath();
+          g.arc(x + rx, y + ry, 1.9, 0, TAU);
+          g.fill();
+        }
+      }
+    }
+    // a warm lamp glow on the safe
     const glow = g.createRadialGradient(this.cx, this.cy, this.R * 0.4, this.cx, this.cy, Math.max(w, h) * 0.75);
-    glow.addColorStop(0, 'rgba(255,150,40,0.28)');
-    glow.addColorStop(0.45, 'rgba(160,60,120,0.12)');
+    glow.addColorStop(0, 'rgba(255,150,40,0.3)');
+    glow.addColorStop(0.45, 'rgba(160,60,120,0.14)');
     glow.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = glow;
     g.fillRect(0, 0, w, h);
-    g.strokeStyle = 'rgba(255,255,255,0.035)';
-    g.lineWidth = 1;
-    for (let r = this.R * 1.5; r < Math.max(w, h); r += 26) {
+    const vg = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.max(w, h) * 0.72);
+    vg.addColorStop(0, 'rgba(0,0,0,0)');
+    vg.addColorStop(1, 'rgba(5,2,12,0.6)');
+    g.fillStyle = vg;
+    g.fillRect(0, 0, w, h);
+
+    // the safe door behind the dial: steel plate, hinges on the left, bolts in the corners
+    const R = this.R;
+    const half = Math.min(R * 1.38, w / 2 - 10);
+    const x0 = this.cx - half;
+    const y0 = this.cy - half;
+    const side = half * 2;
+    const rr = (x, y, ww, hh, r) => {
       g.beginPath();
-      g.arc(this.cx, this.cy, r, 0, TAU);
+      g.moveTo(x + r, y);
+      g.arcTo(x + ww, y, x + ww, y + hh, r);
+      g.arcTo(x + ww, y + hh, x, y + hh, r);
+      g.arcTo(x, y + hh, x, y, r);
+      g.arcTo(x, y, x + ww, y, r);
+      g.closePath();
+    };
+    g.fillStyle = 'rgba(0,0,0,0.45)';
+    rr(x0 + 4, y0 + 12, side, side, 26);
+    g.fill();
+    for (const k of [0.22, 0.78]) {
+      g.fillStyle = '#4a4270';
+      rr(x0 - 7, y0 + side * k - 22, 14, 44, 5);
+      g.fill();
+      g.fillStyle = 'rgba(255,255,255,0.22)';
+      g.fillRect(x0 - 5, y0 + side * k - 19, 2, 38);
+    }
+    const door = g.createLinearGradient(x0, y0, x0 + side, y0 + side);
+    door.addColorStop(0, '#4d4578');
+    door.addColorStop(0.5, '#2c254f');
+    door.addColorStop(1, '#1b1636');
+    g.fillStyle = door;
+    rr(x0, y0, side, side, 26);
+    g.fill();
+    g.lineWidth = 2;
+    g.strokeStyle = 'rgba(255,255,255,0.14)';
+    g.stroke();
+    g.strokeStyle = 'rgba(0,0,0,0.3)';
+    g.lineWidth = 3;
+    rr(x0 + 12, y0 + 12, side - 24, side - 24, 18);
+    g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,0.06)';
+    g.lineWidth = 1.5;
+    rr(x0 + 13.5, y0 + 13.5, side - 27, side - 27, 17);
+    g.stroke();
+    for (const [bx, by] of [[x0 + 26, y0 + 26], [x0 + side - 26, y0 + 26], [x0 + 26, y0 + side - 26], [x0 + side - 26, y0 + side - 26]]) {
+      const bg = g.createRadialGradient(bx - 2, by - 2, 0.5, bx, by, 6.5);
+      bg.addColorStop(0, '#d9d2ff');
+      bg.addColorStop(1, '#5a5288');
+      g.fillStyle = bg;
+      g.beginPath();
+      g.arc(bx, by, 6, 0, TAU);
+      g.fill();
+      g.strokeStyle = 'rgba(20,10,40,0.6)';
+      g.lineWidth = 1.5;
+      g.beginPath();
+      g.moveTo(bx - 3.5, by);
+      g.lineTo(bx + 3.5, by);
       g.stroke();
     }
   }

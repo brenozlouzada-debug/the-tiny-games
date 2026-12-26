@@ -108,6 +108,77 @@ export default class BrickGame {
     this.view.s = s;
     this.view.ox = (w - W * s) / 2;
     this.view.oy = (h - H * s) / 2;
+    this.buildArena();
+  }
+
+  // The arena background is drawn once per size: a neon night with stars, a glowing horizon and a floor grid.
+  buildArena() {
+    const { w, h, dpr, s, ox, oy } = this.view;
+    const c = this.arena || (this.arena = document.createElement('canvas'));
+    c.width = Math.max(1, Math.round(w * dpr));
+    c.height = Math.max(1, Math.round(h * dpr));
+    const g = c.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.fillStyle = '#060a1c';
+    g.fillRect(0, 0, w, h);
+    g.translate(ox, oy);
+    g.scale(s, s);
+    const bg = g.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#0b1238');
+    bg.addColorStop(0.62, '#1a1450');
+    bg.addColorStop(1, '#2a0f45');
+    g.fillStyle = bg;
+    g.fillRect(0, 0, W, H);
+    let seed = 3;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 70; i++) {
+      g.fillStyle = `rgba(200,220,255,${0.15 + rnd() * 0.45})`;
+      const z = rnd() < 0.15 ? 2 : 1.2;
+      g.fillRect(rnd() * W, rnd() * H * 0.62, z, z);
+    }
+    // a glowing horizon with a big soft sun behind it
+    const HZ = 430;
+    const sun = g.createRadialGradient(W / 2, HZ, 4, W / 2, HZ, 150);
+    sun.addColorStop(0, 'rgba(255,120,200,0.35)');
+    sun.addColorStop(1, 'rgba(255,120,200,0)');
+    g.fillStyle = sun;
+    g.fillRect(0, HZ - 150, W, 300);
+    g.fillStyle = 'rgba(255,140,210,0.6)';
+    g.fillRect(0, HZ - 1, W, 2);
+    // floor grid in perspective
+    g.save();
+    g.beginPath();
+    g.rect(0, HZ, W, H - HZ + 10);
+    g.clip();
+    g.strokeStyle = 'rgba(255,110,200,0.22)';
+    g.lineWidth = 1;
+    for (let k = -10; k <= 10; k++) {
+      g.beginPath();
+      g.moveTo(W / 2 + k * 14, HZ);
+      g.lineTo(W / 2 + k * 90, H + 10);
+      g.stroke();
+    }
+    for (let d = 1; d < 14; d++) {
+      const y = HZ + Math.pow(d / 13, 1.8) * (H - HZ + 10);
+      g.globalAlpha = 0.3 + (d / 13) * 0.7;
+      g.beginPath();
+      g.moveTo(0, y);
+      g.lineTo(W, y);
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+    g.restore();
+    const vig = g.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.75);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(0,0,10,0.4)');
+    g.fillStyle = vig;
+    g.fillRect(0, 0, W, H);
+    g.strokeStyle = 'rgba(92,200,255,0.18)';
+    g.lineWidth = 6;
+    g.strokeRect(1, 1, W - 2, H + 10);
+    g.strokeStyle = 'rgba(92,200,255,0.6)';
+    g.lineWidth = 2;
+    g.strokeRect(1, 1, W - 2, H + 10);
   }
 
   /* ---------- flow ---------- */
@@ -491,29 +562,25 @@ export default class BrickGame {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = '#060a1c';
     ctx.fillRect(0, 0, w, h);
+    if (this.arena) ctx.drawImage(this.arena, this.shake.x, this.shake.y, w, h);
     ctx.translate(ox + this.shake.x, oy + this.shake.y);
     ctx.scale(s, s);
-
-    // arena
-    const g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, '#13204a');
-    g.addColorStop(1, '#0a1030');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, W, H);
-    ctx.strokeStyle = 'rgba(120,170,255,0.06)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    for (let x = 24; x < W; x += 24) { ctx.moveTo(x, 0); ctx.lineTo(x, H); }
-    for (let y = 24; y < H; y += 24) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
-    ctx.stroke();
-    ctx.strokeStyle = 'rgba(92,200,255,0.4)';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(1, 1, W - 2, H + 10);
 
     // bricks
     for (const b of this.bricks) {
       const col = ROW_COLORS[b.row % ROW_COLORS.length];
       const dim = b.max > 1 ? 1 - (b.max - b.hp) * 0.22 : 1;
+      // a soft neon glow and a drop shadow under each brick
+      ctx.globalAlpha = 0.22 * dim;
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      roundRectPath(ctx, b.x - 2.5, b.y - 2, b.w + 5, b.h + 5, 7);
+      ctx.fill();
+      ctx.globalAlpha = 0.35;
+      ctx.fillStyle = '#000010';
+      ctx.beginPath();
+      roundRectPath(ctx, b.x + 1, b.y + 3, b.w - 2, b.h, 4);
+      ctx.fill();
       ctx.globalAlpha = dim;
       const bg = ctx.createLinearGradient(0, b.y, 0, b.y + b.h);
       bg.addColorStop(0, col);
@@ -522,9 +589,13 @@ export default class BrickGame {
       ctx.beginPath();
       roundRectPath(ctx, b.x, b.y, b.w, b.h, 4);
       ctx.fill();
+      ctx.fillStyle = this.shade(col, 0.5);
+      ctx.fillRect(b.x + 2, b.y + b.h - 3, b.w - 4, 2);
       ctx.globalAlpha = 1;
-      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      ctx.fillStyle = 'rgba(255,255,255,0.4)';
       ctx.fillRect(b.x + 3, b.y + 2, b.w - 6, 2.5);
+      ctx.fillStyle = 'rgba(255,255,255,0.7)';
+      ctx.fillRect(b.x + 3, b.y + 2, 4, 2.5);
       if (b.max > 1) {
         ctx.strokeStyle = 'rgba(255,255,255,0.7)';
         ctx.lineWidth = 1.5;
@@ -573,6 +644,11 @@ export default class BrickGame {
       roundRectPath(ctx, pd.x - pd.w / 2 - 6, PY - PH / 2 - 6, pd.w + 12, PH + 12, 12);
       ctx.fill();
     }
+    const under = ctx.createRadialGradient(pd.x, PY + 4, 2, pd.x, PY + 4, pd.w * 0.7);
+    under.addColorStop(0, 'rgba(92,200,255,0.35)');
+    under.addColorStop(1, 'rgba(92,200,255,0)');
+    ctx.fillStyle = under;
+    ctx.fillRect(pd.x - pd.w * 0.7, PY - pd.w * 0.3, pd.w * 1.4, pd.w * 0.7);
     const pg = ctx.createLinearGradient(0, PY - PH / 2, 0, PY + PH / 2);
     pg.addColorStop(0, '#b8e8ff');
     pg.addColorStop(0.5, '#5cc8ff');
@@ -596,6 +672,11 @@ export default class BrickGame {
         ctx.fill();
       }
       ctx.globalAlpha = 1;
+      const halo = ctx.createRadialGradient(b.x, b.y, BR * 0.5, b.x, b.y, BR * 2.6);
+      halo.addColorStop(0, slow ? 'rgba(200,255,138,0.35)' : 'rgba(159,220,255,0.35)');
+      halo.addColorStop(1, 'rgba(159,220,255,0)');
+      ctx.fillStyle = halo;
+      ctx.fillRect(b.x - BR * 2.6, b.y - BR * 2.6, BR * 5.2, BR * 5.2);
       const bg = ctx.createRadialGradient(b.x - 2, b.y - 2, 1, b.x, b.y, BR);
       bg.addColorStop(0, '#ffffff');
       bg.addColorStop(1, slow ? '#9be15d' : '#bfe6ff');

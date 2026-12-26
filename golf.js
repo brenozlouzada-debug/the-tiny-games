@@ -887,13 +887,65 @@ export default class GolfGame {
     const g = L.getContext('2d');
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    const bg = g.createRadialGradient(w / 2, h * 0.4, 0, w / 2, h * 0.4, Math.max(w, h) * 0.8);
-    bg.addColorStop(0, '#173a30');
-    bg.addColorStop(1, '#07120e');
+    // a garden around the course: deep grass with tufts, little flowers and bushes
+    const bg = g.createRadialGradient(w / 2, h * 0.42, 0, w / 2, h * 0.42, Math.max(w, h) * 0.75);
+    bg.addColorStop(0, '#2e8748');
+    bg.addColorStop(1, '#123d24');
     g.fillStyle = bg;
     g.fillRect(0, 0, w, h);
-    g.fillStyle = 'rgba(255,255,255,0.035)';
-    for (let y = 11; y < h; y += 22) for (let x = 11; x < w; x += 22) g.fillRect(x, y, 2, 2);
+    const rnd = seeded(7);
+    g.lineCap = 'round';
+    g.lineWidth = 1.5;
+    for (let i = 0; i < (w * h) / 240; i++) {
+      const x = rnd() * w;
+      const y = rnd() * h;
+      g.strokeStyle = rnd() < 0.5 ? 'rgba(170,240,150,0.16)' : 'rgba(0,40,20,0.24)';
+      g.beginPath();
+      g.moveTo(x, y);
+      g.lineTo(x + (rnd() - 0.5) * 3, y - 4 - rnd() * 3);
+      g.stroke();
+    }
+    for (let i = 0; i < (w * h) / 26000; i++) {
+      const x = rnd() * w;
+      const y = rnd() * h;
+      const r = 9 + rnd() * 8;
+      g.fillStyle = 'rgba(0,0,0,0.22)';
+      g.beginPath();
+      g.ellipse(x, y + r * 0.7, r * 1.5, r * 0.5, 0, 0, TAU);
+      g.fill();
+      for (const [dx, dy, k, c] of [[-r * 0.6, 0, 0.8, '#1d6a36'], [r * 0.6, 0, 0.75, '#1d6a36'], [0, -r * 0.35, 1, '#24803f']]) {
+        g.fillStyle = c;
+        g.beginPath();
+        g.arc(x + dx, y + dy, r * k, 0, TAU);
+        g.fill();
+      }
+      g.fillStyle = 'rgba(190,255,170,0.18)';
+      g.beginPath();
+      g.arc(x - r * 0.25, y - r * 0.7, r * 0.45, 0, TAU);
+      g.fill();
+    }
+    const petals = ['#ffffff', '#ffd166', '#ff8fb8', '#c9a8ff'];
+    for (let i = 0; i < (w * h) / 4200; i++) {
+      const x = rnd() * w;
+      const y = rnd() * h;
+      g.fillStyle = petals[(rnd() * petals.length) | 0];
+      for (let k = 0; k < 5; k++) {
+        const a = (k * TAU) / 5;
+        g.beginPath();
+        g.arc(x + Math.cos(a) * 2.2, y + Math.sin(a) * 2.2, 1.7, 0, TAU);
+        g.fill();
+      }
+      g.fillStyle = '#ffb13b';
+      g.beginPath();
+      g.arc(x, y, 1.2, 0, TAU);
+      g.fill();
+    }
+    const vg = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.3, w / 2, h / 2, Math.max(w, h) * 0.75);
+    vg.addColorStop(0, 'rgba(0,0,0,0)');
+    vg.addColorStop(1, 'rgba(0,0,0,0.38)');
+    g.fillStyle = vg;
+    g.fillRect(0, 0, w, h);
+    g.lineCap = 'butt';
 
     g.translate(ox, oy);
     g.scale(s, s);
@@ -913,19 +965,18 @@ export default class GolfGame {
     g.fillStyle = felt;
     g.fill();
 
-    // mowing stripes + inner edge shading
+    // checkered mowing, a fine speckle, and inner edge shading
     g.save();
     polyPath(g, C.shape);
     g.clip();
-    g.fillStyle = 'rgba(255,255,255,0.055)';
-    for (let k = -720; k < 720; k += 56) {
-      g.beginPath();
-      g.moveTo(k, 0);
-      g.lineTo(k + 28, 0);
-      g.lineTo(k + 28 + 640, 640);
-      g.lineTo(k + 640, 640);
-      g.closePath();
-      g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.06)';
+    for (let y = -40; y < 700; y += 64) g.fillRect(-100, y, 600, 32);
+    g.fillStyle = 'rgba(0,60,20,0.05)';
+    for (let x = -40; x < 500; x += 64) g.fillRect(x, -100, 32, 900);
+    const speck = seeded(11);
+    for (let i = 0; i < 900; i++) {
+      g.fillStyle = speck() < 0.5 ? 'rgba(255,255,255,0.07)' : 'rgba(0,50,20,0.1)';
+      g.fillRect(C.bbox.x + speck() * C.bbox.w, C.bbox.y + speck() * C.bbox.h, 1.3, 1.3);
     }
     g.lineWidth = 30;
     g.strokeStyle = 'rgba(0,50,25,0.2)';
@@ -968,15 +1019,30 @@ export default class GolfGame {
     // boost pad base
     for (const p of C.boosts) {
       rrPath(g, p);
-      g.fillStyle = 'rgba(255,186,60,0.25)';
+      const pad = g.createLinearGradient(p.x, p.y, p.x, p.y + p.h);
+      pad.addColorStop(0, 'rgba(255,160,50,0.85)');
+      pad.addColorStop(1, 'rgba(240,110,30,0.85)');
+      g.fillStyle = pad;
       g.fill();
-      g.lineWidth = 2;
-      g.strokeStyle = 'rgba(255,214,110,0.95)';
+      g.lineWidth = 3;
+      g.strokeStyle = '#ffd36e';
       g.stroke();
+      g.save();
+      rrPath(g, p);
+      g.clip();
+      g.lineWidth = 6;
+      g.strokeStyle = 'rgba(120,50,0,0.25)';
+      rrPath(g, p);
+      g.stroke();
+      g.restore();
     }
 
-    // tee
+    // tee: a darker mat under the start circle
     const [tx, ty] = C.tee;
+    g.fillStyle = 'rgba(0,70,30,0.22)';
+    g.beginPath();
+    roundRectPath(g, tx - 19, ty - 19, 38, 38, 10);
+    g.fill();
     g.setLineDash([3, 4]);
     g.lineWidth = 2;
     g.strokeStyle = 'rgba(255,255,255,0.55)';
@@ -987,15 +1053,21 @@ export default class GolfGame {
 
     // hole
     const [hx, hy] = C.hole;
+    const dip = g.createRadialGradient(hx, hy, HOLE_R, hx, hy, HOLE_R + 10);
+    dip.addColorStop(0, 'rgba(0,60,30,0.35)');
+    dip.addColorStop(1, 'rgba(0,60,30,0)');
+    g.fillStyle = dip;
+    g.fillRect(hx - HOLE_R - 10, hy - HOLE_R - 10, (HOLE_R + 10) * 2, (HOLE_R + 10) * 2);
     g.beginPath();
-    g.arc(hx, hy, HOLE_R + 3.5, 0, TAU);
-    g.fillStyle = 'rgba(255,255,255,0.28)';
+    g.arc(hx, hy, HOLE_R + 2, 0, TAU);
+    g.fillStyle = '#eef4f0';
     g.fill();
-    const hg = g.createRadialGradient(hx, hy - 4, 2, hx, hy, HOLE_R);
-    hg.addColorStop(0, '#000000');
-    hg.addColorStop(1, '#123a28');
+    const hg = g.createRadialGradient(hx, hy - 6, 1, hx, hy, HOLE_R);
+    hg.addColorStop(0, '#030806');
+    hg.addColorStop(0.7, '#0c1f16');
+    hg.addColorStop(1, '#2c4b3b');
     g.beginPath();
-    g.arc(hx, hy, HOLE_R, 0, TAU);
+    g.arc(hx, hy + 0.6, HOLE_R - 0.4, 0, TAU);
     g.fillStyle = hg;
     g.fill();
 
@@ -1007,11 +1079,36 @@ export default class GolfGame {
       g.fillStyle = 'rgba(0,0,0,0.3)';
       g.fill();
       g.restore();
+      // wooden block with grain
       rrPath(g, r, 5);
-      g.fillStyle = '#ddd5ff';
+      const wood = g.createLinearGradient(0, r.y, 0, r.y + r.h);
+      wood.addColorStop(0, '#e6a96b');
+      wood.addColorStop(1, '#b8743f');
+      g.fillStyle = wood;
       g.fill();
-      g.fillStyle = 'rgba(255,255,255,0.7)';
-      g.fillRect(r.x + 3, r.y + 2, r.w - 6, 2);
+      g.save();
+      g.clip();
+      g.strokeStyle = 'rgba(110,60,25,0.28)';
+      g.lineWidth = 1;
+      const grain = seeded(r.x * 13 + r.y * 7);
+      const across = r.w >= r.h;
+      for (let k = 0; k < 6; k++) {
+        const o = grain();
+        g.beginPath();
+        if (across) {
+          const y = r.y + 2 + o * (r.h - 4);
+          g.moveTo(r.x, y);
+          g.bezierCurveTo(r.x + r.w * 0.3, y - 1.5, r.x + r.w * 0.7, y + 1.5, r.x + r.w, y);
+        } else {
+          const x = r.x + 2 + o * (r.w - 4);
+          g.moveTo(x, r.y);
+          g.bezierCurveTo(x - 1.5, r.y + r.h * 0.3, x + 1.5, r.y + r.h * 0.7, x, r.y + r.h);
+        }
+        g.stroke();
+      }
+      g.restore();
+      g.fillStyle = 'rgba(255,235,200,0.55)';
+      g.fillRect(r.x + 3, r.y + 1.5, r.w - 6, 2);
     }
 
     // walls
@@ -1033,12 +1130,16 @@ export default class GolfGame {
     g.strokeStyle = 'rgba(0,0,0,0.32)';
     strokeWalls();
     g.restore();
-    g.strokeStyle = '#ddd5ff';
+    // wooden rails: a darker edge, the warm wood, and a lit top
+    g.strokeStyle = '#8a5228';
+    strokeWalls();
+    g.lineWidth = WALL * 2 - 2.5;
+    g.strokeStyle = '#c98848';
     strokeWalls();
     g.save();
-    g.translate(0, -1.6);
-    g.lineWidth = 2;
-    g.strokeStyle = 'rgba(255,255,255,0.85)';
+    g.translate(0, -1.4);
+    g.lineWidth = 2.2;
+    g.strokeStyle = 'rgba(255,214,160,0.9)';
     strokeWalls();
     g.restore();
   }

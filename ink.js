@@ -757,6 +757,44 @@ export default class InkGame {
       g.lineTo(W, y);
       g.stroke();
     }
+    // blueprint details: a lamp glow, faint drafting marks and ruler ticks along the edges
+    const lamp = g.createRadialGradient(W * 0.5, H * 0.18, 10, W * 0.5, H * 0.18, H * 0.75);
+    lamp.addColorStop(0, 'rgba(120,170,255,0.14)');
+    lamp.addColorStop(1, 'rgba(120,170,255,0)');
+    g.fillStyle = lamp;
+    g.fillRect(0, 0, W, H);
+    g.strokeStyle = 'rgba(160,200,255,0.07)';
+    g.lineWidth = 1.2;
+    for (const [cx, cy, r] of [[W - 46, 120, 34], [52, H - 170, 44]]) {
+      g.beginPath();
+      g.arc(cx, cy, r, 0, TAU);
+      g.stroke();
+      g.beginPath();
+      g.arc(cx, cy, r * 0.55, 0, TAU);
+      g.stroke();
+      g.beginPath();
+      g.moveTo(cx - r - 8, cy);
+      g.lineTo(cx + r + 8, cy);
+      g.moveTo(cx, cy - r - 8);
+      g.lineTo(cx, cy + r + 8);
+      g.stroke();
+    }
+    g.strokeStyle = 'rgba(160,200,255,0.22)';
+    g.lineWidth = 1;
+    for (let y = 0; y <= H; y += 10) {
+      const len = y % 100 === 0 ? 9 : y % 50 === 0 ? 6 : 3;
+      g.beginPath();
+      g.moveTo(0, y);
+      g.lineTo(len, y);
+      g.moveTo(W, y);
+      g.lineTo(W - len, y);
+      g.stroke();
+    }
+    const vig = g.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.72);
+    vig.addColorStop(0, 'rgba(4,8,24,0)');
+    vig.addColorStop(1, 'rgba(4,8,24,0.45)');
+    g.fillStyle = vig;
+    g.fillRect(0, 0, W, H);
     // open bottom: fade to dark
     const fade = g.createLinearGradient(0, H - 70, 0, H);
     fade.addColorStop(0, 'rgba(6,10,22,0)');

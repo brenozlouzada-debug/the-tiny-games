@@ -1,4 +1,5 @@
 // app.js — The Tiny Games: hub, navigation and the shared UI the games use.
+import './art.js'; // first, so every emoji any game writes comes out as one of our own drawings
 import { store, settings, saveSettings, unlockAudio, sfx, haptic, isIOS, isStandalone } from './core.js';
 import GolfGame from './golf.js';
 import LockGame from './lock.js';

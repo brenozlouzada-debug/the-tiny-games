@@ -16,12 +16,12 @@ const ROW_GAP = 34 * PX_PER_M;  // from one wall row to the next
 const WORLD_M = 500;            // length of each world
 const WORLD_PX = WORLD_M * PX_PER_M;
 const WORLDS = [
-  { name: 'Meadow', side: '#5cbf4a', side2: '#52b041', track: '#e6cf9f', line: '#fff6dc', deco: 'tree' },
-  { name: 'Desert', side: '#f0c36d', side2: '#e8b658', track: '#c98d55', line: '#ffe1b0', deco: 'cactus' },
-  { name: 'Snowfield', side: '#eef5ff', side2: '#dfeaf8', track: '#9fc4e8', line: '#ffffff', deco: 'pine' },
-  { name: 'Volcano', side: '#4a2626', side2: '#3e1f1f', track: '#2d2a33', line: '#ff7a3d', deco: 'rock' },
-  { name: 'Neon City', side: '#1d1b3a', side2: '#24214a', track: '#2c2954', line: '#4df0ff', deco: 'tower' },
-  { name: 'Outer Space', side: '#0c0c22', side2: '#12122e', track: '#3a3f6b', line: '#c9b8ff', deco: 'star' },
+  { name: 'Meadow', side: '#5cbf4a', side2: '#52b041', track: '#e6cf9f', line: '#fff6dc', deco: 'tree', curb: ['#ff5d5d', '#ffffff'], bits: ['#ffffff', '#ffd166', '#ff8fb8'] },
+  { name: 'Desert', side: '#f0c36d', side2: '#e8b658', track: '#c98d55', line: '#ffe1b0', deco: 'cactus', curb: ['#d9573b', '#fff1d6'], bits: ['#c9934a', '#d9a65a'] },
+  { name: 'Snowfield', side: '#eef5ff', side2: '#dfeaf8', track: '#9fc4e8', line: '#ffffff', deco: 'pine', curb: ['#4a8fe0', '#ffffff'], bits: ['#c9dcf2', '#b4cbe8'] },
+  { name: 'Volcano', side: '#4a2626', side2: '#3e1f1f', track: '#2d2a33', line: '#ff7a3d', deco: 'rock', curb: ['#ff7a3d', '#2a1a1a'], bits: ['#ff7a3d', '#6a3030'] },
+  { name: 'Neon City', side: '#1d1b3a', side2: '#24214a', track: '#2c2954', line: '#4df0ff', deco: 'tower', curb: ['#ff4fd8', '#4df0ff'], bits: ['#4df0ff', '#ff4fd8'] },
+  { name: 'Outer Space', side: '#0c0c22', side2: '#12122e', track: '#3a3f6b', line: '#c9b8ff', deco: 'star', curb: ['#8f7bff', '#e6ddff'], bits: ['#8f7bff', '#ffffff'] },
 ];
 const worldOf = (i) => WORLDS[i % WORLDS.length];
 const wallAt = (m) => 0.9 * Math.pow(1 + m / 100, 2.7);   // the typical wall number at m metres
@@ -571,6 +571,14 @@ export default class SpeedGame {
     }
     this.speedLines();
     this.drawRunner();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const vg = ctx.createRadialGradient(w / 2, h * 0.6, Math.min(w, h) * 0.35, w / 2, h * 0.6, Math.max(w, h) * 0.8);
+    vg.addColorStop(0, 'rgba(0,0,0,0)');
+    vg.addColorStop(1, 'rgba(0,0,0,0.28)');
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, w, h);
+    ctx.translate(ox + this.shake.x, oy + this.shake.y);
+    ctx.scale(s, s);
     this.fx.draw(ctx);
   }
 
@@ -614,10 +622,48 @@ export default class SpeedGame {
       }
       ctx.globalAlpha = 1;
     }
+    // little flowers, pebbles or sparks scattered on the sides
+    for (let d = Math.floor(dLow / 26) * 26; d < dHigh; d += 26) {
+      const k = Math.round(d / 26);
+      const r1 = Math.abs(Math.sin(k * 12.9898) * 43758.5453) % 1;
+      const r2 = Math.abs(Math.sin(k * 78.233) * 12345.678) % 1;
+      const x = r1 < 0.5 ? 6 + r2 * (TRACK_L - 22) : TRACK_R + 16 + r2 * (W - TRACK_R - 22);
+      ctx.fillStyle = wd.bits[k % wd.bits.length];
+      ctx.globalAlpha = 0.75;
+      ctx.beginPath();
+      ctx.arc(x, this.sy(d), 2, 0, TAU);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    // soft shadow beside the track, then striped curbs
+    for (const [x, dir] of [[TRACK_L - 8, -1], [TRACK_R + 8, 1]]) {
+      const sh = ctx.createLinearGradient(x, 0, x + dir * 14, 0);
+      sh.addColorStop(0, 'rgba(0,0,0,0.18)');
+      sh.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = sh;
+      ctx.fillRect(dir < 0 ? x - 14 : x, y0, 14, y1 - y0);
+    }
+    for (let d = Math.floor(dLow / 30) * 30; d < dHigh + 30; d += 30) {
+      ctx.fillStyle = wd.curb[Math.round(d / 30) & 1];
+      const ya = this.sy(d + 30);
+      ctx.fillRect(TRACK_L - 8, ya, 8, 30);
+      ctx.fillRect(TRACK_R, ya, 8, 30);
+    }
     ctx.fillStyle = wd.track;
     ctx.fillRect(TRACK_L, y0, TRACK_R - TRACK_L, y1 - y0);
     ctx.fillStyle = 'rgba(0,0,0,0.06)';
     for (let d = Math.floor(dLow / 90) * 90; d < dHigh; d += 90) ctx.fillRect(TRACK_L, this.sy(d + 45), TRACK_R - TRACK_L, 45);
+    // fine grain in the track surface
+    for (let d = Math.floor(dLow / 12) * 12; d < dHigh; d += 12) {
+      const k = Math.round(d / 12);
+      const r1 = Math.abs(Math.sin(k * 3.17) * 9134.77) % 1;
+      ctx.fillStyle = k & 1 ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)';
+      ctx.fillRect(TRACK_L + 8 + r1 * (TRACK_R - TRACK_L - 16), this.sy(d), 2, 2);
+    }
+    // the track edges catch a little shade
+    ctx.fillStyle = 'rgba(0,0,0,0.1)';
+    ctx.fillRect(TRACK_L, y0, 12, y1 - y0);
+    ctx.fillRect(TRACK_R - 12, y0, 12, y1 - y0);
     ctx.fillStyle = wd.line;
     ctx.fillRect(TRACK_L, y0, 4, y1 - y0);
     ctx.fillRect(TRACK_R - 4, y0, 4, y1 - y0);

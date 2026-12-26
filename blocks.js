@@ -438,14 +438,32 @@ export default class BlocksGame {
     bg.addColorStop(1, '#0a0a22');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
+    for (const [gx, gy, gr, rgb] of [[w * 0.15, h * 0.12, w * 0.7, '124,92,255'], [w * 0.9, h * 0.75, w * 0.8, '61,220,196']]) {
+      const gl = ctx.createRadialGradient(gx, gy, 0, gx, gy, gr);
+      gl.addColorStop(0, `rgba(${rgb},0.16)`);
+      gl.addColorStop(1, `rgba(${rgb},0)`);
+      ctx.fillStyle = gl;
+      ctx.fillRect(0, 0, w, h);
+    }
     ctx.translate(ox + this.shake.x, oy + this.shake.y);
     ctx.scale(s, s);
 
-    // board
-    ctx.fillStyle = '#1e1e4a';
+    // board: a raised tray with a lit rim
+    const BS = N * CELL + 16;
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
     ctx.beginPath();
-    roundRectPath(ctx, BX - 8, BY - 8, N * CELL + 16, N * CELL + 16, 16);
+    roundRectPath(ctx, BX - 8, BY - 2, BS, BS, 16);
     ctx.fill();
+    const bp = ctx.createLinearGradient(0, BY - 8, 0, BY - 8 + BS);
+    bp.addColorStop(0, '#2a2a66');
+    bp.addColorStop(1, '#1b1b46');
+    ctx.fillStyle = bp;
+    ctx.beginPath();
+    roundRectPath(ctx, BX - 8, BY - 8, BS, BS, 16);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
     const drag = this.drag;
     const piece = drag ? this.tray[drag.k] : null;
     const snap = drag ? this.snap(drag) : null;
@@ -462,9 +480,14 @@ export default class BlocksGame {
         const y = BY + r * CELL;
         const v = this.grid[r][c];
         if (v < 0) {
-          ctx.fillStyle = '#28285e';
+          // an empty, slightly sunken slot
+          ctx.fillStyle = '#15153a';
           ctx.beginPath();
           roundRectPath(ctx, x + 2, y + 2, CELL - 4, CELL - 4, 7);
+          ctx.fill();
+          ctx.fillStyle = '#23235a';
+          ctx.beginPath();
+          roundRectPath(ctx, x + 2, y + 3.5, CELL - 4, CELL - 5.5, 7);
           ctx.fill();
           continue;
         }
@@ -498,10 +521,16 @@ export default class BlocksGame {
     if (this.combo >= 2 && this.state === 'play') this.tag(W / 2, BY - 26, `Combo ×${this.combo}`, '#0a0a22', '#7cf0ff');
 
     // tray
-    ctx.fillStyle = 'rgba(255,255,255,0.05)';
+    const tg = ctx.createLinearGradient(0, TRAY_Y - 66, 0, TRAY_Y + 66);
+    tg.addColorStop(0, 'rgba(255,255,255,0.08)');
+    tg.addColorStop(1, 'rgba(255,255,255,0.03)');
+    ctx.fillStyle = tg;
     ctx.beginPath();
     roundRectPath(ctx, 10, TRAY_Y - 66, W - 20, 132, 20);
     ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
     const tin = this.trayIn ?? 1;
     this.tray.forEach((p, k) => {
       if (!p || (drag && drag.k === k)) return;
@@ -539,16 +568,24 @@ export default class BlocksGame {
     const x = cx - s / 2;
     const y = cy - s / 2;
     const rad = Math.max(3, s * 0.18);
+    // a darker base peeks out at the bottom, so every block looks raised
+    ctx.fillStyle = base;
+    ctx.beginPath();
+    roundRectPath(ctx, x, y, s, s, rad);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+    ctx.fill();
     const g = ctx.createLinearGradient(0, y, 0, y + s);
     g.addColorStop(0, hi);
     g.addColorStop(0.55, base);
     g.addColorStop(1, base);
     ctx.fillStyle = g;
     ctx.beginPath();
-    roundRectPath(ctx, x, y, s, s, rad);
+    roundRectPath(ctx, x, y, s, s - Math.max(2, s * 0.1), rad);
     ctx.fill();
-    ctx.fillStyle = 'rgba(0,0,0,0.18)';
-    ctx.fillRect(x + rad * 0.6, y + s - s * 0.14, s - rad * 1.2, s * 0.1);
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
     ctx.fillStyle = 'rgba(255,255,255,0.45)';
     ctx.beginPath();
     roundRectPath(ctx, x + s * 0.16, y + s * 0.1, s * 0.4, s * 0.14, s * 0.07);

@@ -314,6 +314,24 @@ export default class EchoGame {
     bg.addColorStop(1, '#090518');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
+    // twinkling stars and a slow dotted orbit around the crystals
+    for (let i = 0; i < 70; i++) {
+      const hx = Math.sin(i * 91.7) * 43758.5453;
+      const hy = Math.sin(i * 47.3 + 7) * 23421.631;
+      const sx = (hx - Math.floor(hx)) * w;
+      const sy = (hy - Math.floor(hy)) * h;
+      const tw = 0.25 + 0.55 * Math.abs(Math.sin(this.t * (0.6 + (i % 5) * 0.2) + i));
+      ctx.fillStyle = `rgba(220,205,255,${tw * 0.7})`;
+      const sz = i % 7 === 0 ? 2 : 1.2;
+      ctx.fillRect(sx, sy, sz, sz);
+    }
+    ctx.fillStyle = 'rgba(196,161,255,0.22)';
+    for (let k = 0; k < 48; k++) {
+      const a = (k / 48) * TAU + this.t * 0.05;
+      ctx.beginPath();
+      ctx.arc(cx + Math.cos(a) * R * 1.42, cy + Math.sin(a) * R * 1.42, 1.6, 0, TAU);
+      ctx.fill();
+    }
 
     ctx.save();
     ctx.translate(this.shake.x, this.shake.y);
@@ -337,11 +355,17 @@ export default class EchoGame {
     ctx.arc(cx, cy, R, 0, TAU);
     ctx.stroke();
 
-    // crystals
+    // crystals, each sitting in a dark socket
     PADS.forEach((pad, i) => {
       const p = this.pos[i];
       const g = this.glow[i];
       const r = padR * (1 + g * 0.08);
+      ctx.fillStyle = 'rgba(5,2,20,0.5)';
+      this.gem(p.x, p.y + padR * 0.06, padR * 1.13, i);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
       if (g > 0) {
         const halo = ctx.createRadialGradient(p.x, p.y, r * 0.6, p.x, p.y, r * 2);
         halo.addColorStop(0, this.alpha(pad.color, 0.55 * g));
@@ -357,6 +381,26 @@ export default class EchoGame {
       ctx.fill();
       ctx.strokeStyle = this.alpha('#ffffff', 0.2 + g * 0.6);
       ctx.lineWidth = 1.5 + g * 1.5;
+      ctx.stroke();
+      // cut facets: an inner hexagon joined to the outer corners
+      const rot = (i / PADS.length) * TAU + Math.PI / 6;
+      ctx.strokeStyle = `rgba(255,255,255,${0.1 + g * 0.3})`;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let k = 0; k < 6; k++) {
+        const a = rot + (k / 6) * TAU;
+        const ix = p.x + Math.cos(a) * r * 0.5;
+        const iy = p.y + Math.sin(a) * r * 0.5;
+        if (k) ctx.lineTo(ix, iy);
+        else ctx.moveTo(ix, iy);
+      }
+      ctx.closePath();
+      for (let k = 0; k < 6; k++) {
+        const a = rot + (k / 6) * TAU;
+        const rr = r * (k % 2 ? 0.94 : 1);
+        ctx.moveTo(p.x + Math.cos(a) * r * 0.5, p.y + Math.sin(a) * r * 0.5);
+        ctx.lineTo(p.x + Math.cos(a) * rr, p.y + Math.sin(a) * rr);
+      }
       ctx.stroke();
       // facet shine
       ctx.fillStyle = `rgba(255,255,255,${0.12 + g * 0.35})`;

@@ -328,6 +328,49 @@ export default class StackGame {
       this.cloud(x, y, (0.7 + hash(n + 3) * 0.6) * s, a);
     }
 
+    // a far-off city and nearer hills, sliding away slower than the tower (parallax)
+    const cam = this.cam * s;
+    const fy = this.groundY + 4 * s + cam * 0.45;
+    if (fy - 120 * s < h) {
+      ctx.fillStyle = rgb(mix(bot, [40, 50, 110], 0.55), 0.55);
+      ctx.beginPath();
+      ctx.moveTo(0, h + 10);
+      let x = -10;
+      for (let n = 0; x < w + 20; n++) {
+        const bw = (18 + hash(n + 40) * 26) * s;
+        const bh = (30 + hash(n + 70) * 80) * s;
+        ctx.lineTo(x, fy - bh);
+        ctx.lineTo(x + bw, fy - bh);
+        x += bw + 2 * s;
+      }
+      ctx.lineTo(w + 20, h + 10);
+      ctx.fill();
+      // a few lit windows in the city, more of them as the sky darkens
+      const lit = clamp(hgt / 900, 0.15, 1);
+      ctx.fillStyle = `rgba(255,236,170,${0.45 * lit})`;
+      x = -10;
+      for (let n = 0; x < w + 20; n++) {
+        const bw = (18 + hash(n + 40) * 26) * s;
+        const bh = (30 + hash(n + 70) * 80) * s;
+        for (let r = 0; r < 6; r++) {
+          if (hash(n * 13 + r) < 0.55) continue;
+          const wy = fy - bh + (8 + r * 12) * s;
+          if (wy > fy - 6 * s) break;
+          ctx.fillRect(x + bw * (0.25 + hash(n + r * 7) * 0.4), wy, 3 * s, 4 * s);
+        }
+        x += bw + 2 * s;
+      }
+    }
+    const hy = this.groundY + 2 * s + cam * 0.7;
+    if (hy - 60 * s < h) {
+      ctx.fillStyle = rgb(mix(bot, [40, 110, 80], 0.6), 0.9);
+      ctx.beginPath();
+      ctx.moveTo(-10, h + 10);
+      for (let x = -10; x <= w + 20; x += 10) ctx.lineTo(x, hy - (22 + Math.sin(x * 0.012 + 1.3) * 16 + Math.sin(x * 0.031) * 7) * s);
+      ctx.lineTo(w + 20, h + 10);
+      ctx.fill();
+    }
+
     ctx.save();
     ctx.translate(ox + this.shake.x, this.shake.y);
 
@@ -343,6 +386,23 @@ export default class StackGame {
       ctx.fill();
       ctx.fillStyle = '#1f4f3b';
       ctx.fillRect(-ox, gy + 10 * s, w, h);
+      // round trees and bushes either side of the foundation
+      for (const [tx, tr, tone] of [[18, 20, 0], [52, 14, 1], [W - 24, 22, 0], [W - 60, 13, 1], [W - 92, 9, 1], [86, 9, 1]]) {
+        const X = tx * s;
+        const base = gy + 2 * s - Math.sin((tx) * 0.03) * 5 * s;
+        if (tr > 15) {
+          ctx.fillStyle = '#5a3b26';
+          ctx.fillRect(X - 2.5 * s, base - tr * 0.9 * s, 5 * s, tr * 0.9 * s);
+        }
+        ctx.fillStyle = tone ? '#2f8a55' : '#267a49';
+        ctx.beginPath();
+        ctx.arc(X, base - (tr > 15 ? tr * 1.5 : tr * 0.7) * s, tr * s, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(200,255,190,0.18)';
+        ctx.beginPath();
+        ctx.arc(X - tr * 0.3 * s, base - (tr > 15 ? tr * 1.85 : tr * 1.0) * s, tr * 0.45 * s, 0, TAU);
+        ctx.fill();
+      }
     }
 
     // tower
@@ -454,7 +514,10 @@ export default class StackGame {
     const Y = this.sy(y + BH);
     const Wd = w * s;
     const Hh = BH * s;
-    ctx.fillStyle = `hsl(${hue},70%,56%)`;
+    const body = ctx.createLinearGradient(X, 0, X + Wd, 0);
+    body.addColorStop(0, `hsl(${hue},72%,60%)`);
+    body.addColorStop(1, `hsl(${hue},66%,48%)`);
+    ctx.fillStyle = body;
     ctx.beginPath();
     roundRectPath(ctx, X, Y, Wd, Hh, 3 * s);
     ctx.fill();
@@ -470,8 +533,15 @@ export default class StackGame {
       const pad = (w - count * 16) / 2;
       for (let j = 0; j < count; j++) {
         const lit = hash(n * 31 + j + Math.floor(x)) > 0.55;
-        ctx.fillStyle = lit ? 'rgba(255,240,190,0.85)' : 'rgba(20,16,50,0.28)';
-        ctx.fillRect((x + pad + j * 16 + 5) * s, Y + 9 * s, 6 * s, 9 * s);
+        const wx = (x + pad + j * 16 + 5) * s;
+        ctx.fillStyle = 'rgba(255,255,255,0.28)';
+        ctx.fillRect(wx - 1.2 * s, Y + 8 * s, 8.4 * s, 11.2 * s);
+        ctx.fillStyle = lit ? 'rgba(255,240,190,0.92)' : 'rgba(20,16,50,0.34)';
+        ctx.fillRect(wx, Y + 9 * s, 6 * s, 9 * s);
+        if (lit) {
+          ctx.fillStyle = 'rgba(255,200,120,0.5)';
+          ctx.fillRect(wx, Y + 14 * s, 6 * s, 4 * s);
+        }
       }
     }
     if (live) {

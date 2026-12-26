@@ -904,8 +904,18 @@ export default class DirtGame {
       g.fill();
     }
 
-    // grass with mowing stripes
+    // rolling hills far behind the fence
     const ext = ox / s + 2;
+    for (const [base, amp, f, ph, col] of [[104, 16, 0.018, 0.5, '#9fd88a'], [116, 12, 0.026, 2.1, '#86c96f']]) {
+      g.fillStyle = col;
+      g.beginPath();
+      g.moveTo(-ext, 132);
+      for (let x = -ext; x <= W + ext; x += 8) g.lineTo(x, base - Math.sin(x * f + ph) * amp - Math.sin(x * f * 2.3) * amp * 0.3);
+      g.lineTo(W + ext, 132);
+      g.fill();
+    }
+
+    // grass with mowing stripes
     const grass = g.createLinearGradient(0, 120, 0, H);
     grass.addColorStop(0, '#6fbf4a');
     grass.addColorStop(1, '#3f8a36');
@@ -913,6 +923,39 @@ export default class DirtGame {
     g.fillRect(-ext, 120, W + ext * 2, H - 120 + oy / s + 2);
     g.fillStyle = 'rgba(255,255,255,0.05)';
     for (let x = -ext; x < W + ext; x += 48) g.fillRect(x, 120, 24, H);
+    // grass tufts and little flowers all over the lawn
+    let seed = 9;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    g.lineCap = 'round';
+    g.lineWidth = 1.4;
+    for (let i = 0; i < 160; i++) {
+      const x = -ext + rnd() * (W + ext * 2);
+      const y = 140 + rnd() * (H - 140);
+      g.strokeStyle = rnd() < 0.5 ? 'rgba(30,90,30,0.3)' : 'rgba(190,240,150,0.3)';
+      g.beginPath();
+      g.moveTo(x, y);
+      g.lineTo(x - 2, y - 5);
+      g.moveTo(x + 2, y);
+      g.lineTo(x + 3, y - 6);
+      g.stroke();
+    }
+    const petals = ['#ffffff', '#ffd166', '#ff9ec4'];
+    for (let i = 0; i < 26; i++) {
+      const x = -ext + rnd() * (W + ext * 2);
+      const y = 145 + rnd() * (H - 150);
+      g.fillStyle = petals[i % petals.length];
+      for (let k = 0; k < 5; k++) {
+        const a = (k * TAU) / 5;
+        g.beginPath();
+        g.arc(x + Math.cos(a) * 2, y + Math.sin(a) * 2, 1.6, 0, TAU);
+        g.fill();
+      }
+      g.fillStyle = '#f2a33a';
+      g.beginPath();
+      g.arc(x, y, 1.1, 0, TAU);
+      g.fill();
+    }
+    g.lineCap = 'butt';
 
     // picket fence
     g.fillStyle = '#f4ead8';

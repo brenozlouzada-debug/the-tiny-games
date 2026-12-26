@@ -2,12 +2,15 @@
 // You run a little fry shop for five days and five nights. Walk out the back door to the massive potato mountain behind
 // the shop and dig potatoes, carry them to the peeler, peel off every spot, fry them, and serve customers at the front
 // window. Coins buy a bucket, a sack and a wheelbarrow, an auto peeler, an auto cooker, a bigger fryer, potato robots
-// and a fries shooter. But at night some customers aren't human: glowing eyes, a third eye, a smile far too wide.
+// and a fries shooter, and a soda fountain, an onion ring fryer and a milkshake mixer put more on the menu: customers
+// then order mixes like fries and a soda. A helper who acts like another player works with you (hire one more). But at
+// night some customers aren't human: glowing eyes, a third eye, a smile far too wide.
 // Look closely at the window and hit the red emergency button on them before they climb in. The power goes out and has
 // to be fixed at the box out back, something eats your potatoes, and something waits in the dark behind the shop.
 // Survive five nights, or find the key hidden in the potato mountain and escape through the basement hatch.
 import { Game, TAU, clamp, lerp, rand, pick, dist, shuffle, roundRectPath, seeded } from './kit.js';
 import { short, Stick, keyVec, slide, shopCard } from './sim.js';
+import { RINGS, SHAKE } from './art-food.js';
 
 const NIGHTS = 5;
 const DAY_LEN = 100;
@@ -30,7 +33,6 @@ const HOPPER = { x: 36, y: 312 };
 const BG = { x: -100, y: -100, w: 560, h: WH + 200 }; // the part of the world painted once into a picture
 const LAMPS = [132, 262];
 const SACKS = { x: 12, y: 382, w: 30, h: 40 };
-const SHELF = { x: 12, y: 214, w: 22, h: 56 };
 const PLANT = { x: 12, y: 476, w: 26, h: 28 };
 const BIN = { x: 322, y: 382, w: 24, h: 24 };
 const CRATES = { x: 226, y: 530, w: 28, h: 22 };
@@ -47,7 +49,6 @@ const SOLIDS = [
   BOARD,
   POWER,
   SACKS,
-  SHELF,
   PLANT,
   BIN,
   CRATES,
@@ -116,6 +117,29 @@ const FRYERS = [
   { name: 'Big fryer', cap: 6, cost: 650 },
 ];
 const ROBOT_COST = [450, 900, 1800];
+// your crew: other players who work the shop with you. One is there from the start; you can hire one more.
+const CREW = [
+  { name: 'SpudQueen', apron: '#a05ad8', hat: 'cap', hatCol: '#ff7ab0', skin: '#e0a878', hair: '#2a1a10' },
+  { name: 'FryGuy_22', apron: '#3a7ae0', hat: 'beanie', hatCol: '#3ac0e8', skin: '#f7d8c0', hair: '#c8a050' },
+];
+const CREW_COST = [0, 600];
+const CHEF = { apron: '#e0403a', hat: 'chef', hatCol: '#f2f4f8', skin: '#f2c9a0', hair: '#6a3a1a' };
+// which jobs matter most: a helper drops a job for a more important one
+const RANK = { power: 0, rat: 1, counter: 2, fryer: 3, station: 3.5, robot: 4, peel: 5, haul: 6, dig: 7, idle: 8 };
+// what's on the menu. Fries are always on it; each machine adds one more thing customers can order.
+const MENU = {
+  fries: { one: 'fries', two: 'fries', icon: '🍟' },
+  soda: { one: 'a soda', two: 'sodas', icon: '🥤' },
+  rings: { one: 'onion rings', two: 'boxes of onion rings', icon: RINGS },
+  shake: { one: 'a milkshake', two: 'milkshakes', icon: SHAKE },
+};
+// the machines: where they stand, what they make, and where you stand to use them. Until you buy one, its spot is empty.
+const STATIONS = {
+  soda: { name: 'Soda fountain', label: 'SODA', cost: 120, batch: 2, time: 2.5, price: 8, burn: false, verb: 'Pour', doing: 'Pouring', box: { x: 12, y: 204, w: 42, h: 62 }, spot: [72, 238] },
+  rings: { name: 'Onion ring fryer', label: 'RINGS', cost: 380, batch: 3, time: 7, price: 18, burn: true, verb: 'Fry', doing: 'Frying', box: { x: 60, y: 448, w: 60, h: 46 }, spot: [142, 470] },
+  shake: { name: 'Milkshake mixer', label: 'SHAKES', cost: 800, batch: 2, time: 5, price: 26, burn: false, verb: 'Blend', doing: 'Blending', box: { x: 304, y: 206, w: 44, h: 56 }, spot: [282, 240] },
+};
+const KINDS = Object.keys(STATIONS);
 const COST = { peeler: 250, cooker: 650, shooter: 1600, ketchup: 350, torch: 200 };
 const SKIN = ['#f2c9a0', '#e0a878', '#c68a5a', '#9a6440', '#6e4428', '#f7d8c0'];
 const HAIR = ['#2a1a10', '#6a3a1a', '#c8a050', '#d86a2a', '#9a9aa0', '#1a1a2a', '#e8e0d0'];
@@ -229,7 +253,10 @@ export default class FryGame extends Game {
     this.served = 0;
     this.caught = 0;
     this.perks = {};
-    this.own = { carry: 0, fryer: 0, peeler: false, cooker: false, robots: 0, shooter: false, ketchup: false, torch: false };
+    this.own = { carry: 0, fryer: 0, peeler: false, cooker: false, robots: 0, shooter: false, ketchup: false, torch: false, soda: false, rings: false, shake: false };
+    this.stock = { soda: 0, rings: 0, shake: 0 };
+    this.st = { soda: { state: 'empty', t: 0, n: 0 }, rings: { state: 'empty', t: 0, n: 0 }, shake: { state: 'empty', t: 0, n: 0 } };
+    this.solids = SOLIDS;
     this.raw = 0;
     this.peeled = 0;
     this.bags = 0;
@@ -266,6 +293,8 @@ export default class FryGame extends Game {
     this.hudT = 0;
     this.car = null;
     this.carT = 6;
+    this.crew = [];
+    this.addHelper();
   }
 
   /* ---------- the HUD and cards ---------- */
@@ -315,6 +344,8 @@ export default class FryGame extends Game {
         '<b>Drag anywhere</b> to walk. Go out the back door and dig potatoes from the <b>potato mountain</b>, then carry them to the <b>peeler</b>.',
         'Peel off every spot, fry them, and serve the cars at the <b>drive-through window</b>. Spend coins at the shop board: an auto peeler, an auto cooker, robots and more.',
         'At night <b>some customers aren’t human</b>. Check every driver at the window and hit the red <b>emergency button</b> on them. Fix the power when it goes out, and don’t stay out back in the dark for long…',
+        'Buy a <b>soda fountain</b>, an <b>onion ring fryer</b> and a <b>milkshake mixer</b> to sell more. Then customers order mixes, like fries and a soda.',
+        'You’re not alone: a <b>helper</b> digs, peels, fries and serves too, and shouts when they spot a not-human. They aren’t always sure, though, so keep an eye on the window.',
       ],
       play: 'Open the shop',
     });
@@ -378,6 +409,28 @@ export default class FryGame extends Game {
 
   price() {
     return 15 * (this.own.ketchup ? 1.5 : 1) * (this.perks.tips ? 1.5 : 1);
+  }
+
+  // what one of something sells for
+  priceOf(k) {
+    return k === 'fries' ? this.price() : STATIONS[k].price * (this.perks.tips ? 1.5 : 1);
+  }
+
+  have(k) {
+    return k === 'fries' ? this.bags : this.stock[k];
+  }
+
+  canFill(c) {
+    return Object.entries(c.want).every(([k, n]) => this.have(k) >= n);
+  }
+
+  // what's still missing for an order, like '🍟2 🥤1'
+  lacking(c) {
+    return Object.entries(c.want).filter(([k, n]) => this.have(k) < n).map(([k, n]) => `${MENU[k].icon}×${n - this.have(k)}`).join('  ');
+  }
+
+  orderIcons(c) {
+    return Object.entries(c.want).map(([k, n]) => `${MENU[k].icon}×${n}`).join('  ');
   }
 
   reach() {
@@ -604,6 +657,7 @@ export default class FryGame extends Game {
     this.updateQueue(dt);
     this.updateKitchen(dt);
     this.updateRobots(dt);
+    this.updateCrew(dt);
     this.updateShadow(dt);
     this.updateMuncher(dt);
     this.updateCar(dt);
@@ -675,7 +729,7 @@ export default class FryGame extends Game {
     const k = Math.pow(0.004, dt);
     p.kx *= k;
     p.ky *= k;
-    slide(p, nx, ny, 11, SOLIDS);
+    slide(p, nx, ny, 11, this.solids);
     this.outOfMountain(p, 11);
     if (v) {
       if (Math.abs(v.x) > 0.25) p.face = v.x > 0 ? 1 : -1;
@@ -747,8 +801,8 @@ export default class FryGame extends Game {
       if (this.shutT > 0) return set('Shutter closed', null, 'rgba(60,60,70,0.9)');
       if (!c || !c.atWin) return set('No car yet', null, 'rgba(60,40,30,0.85)');
       if (!this.power) return set('Power is out!', null, 'rgba(60,40,30,0.85)');
-      if (this.bags < c.order) return set(`Need ${c.order} 🍟 · have ${this.bags}`, null, 'rgba(60,40,30,0.85)');
-      return set(`🍟 Serve ${c.order}`, () => this.serve(), '#3aa860');
+      if (!this.canFill(c)) return set(`Need ${this.lacking(c)}`, null, 'rgba(60,40,30,0.85)');
+      return set(`Serve ${this.orderIcons(c)}`, () => this.serve(), '#3aa860');
     }
     if (dist(p.x, p.y, EMERG.x, EMERG.y + 34) < 30) return set('🚨 Emergency!', () => this.emergency(), '#d82a2a');
     if (dist(p.x, p.y, 100, 330) < 40) {
@@ -763,6 +817,18 @@ export default class FryGame extends Game {
       if (f.state === 'cook') return set(`Frying… ${Math.ceil(this.cookTime() - f.t)}s`, null, 'rgba(60,40,30,0.85)');
       if (this.peeled > 0) return set(`🍟 Fry ${Math.min(this.peeled, this.fryCap())}`, () => this.load(), '#e0603a');
       return set('Peel potatoes first', null, 'rgba(60,40,30,0.85)');
+    }
+    for (const k of KINDS) {
+      const S = STATIONS[k];
+      const s = this.st[k];
+      const ic = MENU[k].icon;
+      if (dist(p.x, p.y, S.spot[0], S.spot[1]) >= 32) continue;
+      if (!this.own[k]) return set(`${ic} Buy at the shop board`, null, 'rgba(60,40,30,0.85)');
+      if (!this.power) return set('No power!', null, 'rgba(60,40,30,0.85)');
+      if (s.state === 'ready') return set(`🧺 Collect ${s.n} ${ic}`, () => this.collectStation(k), '#3aa860');
+      if (s.state === 'burnt') return set('🗑️ Clear burnt', () => this.clearStation(k), '#6a6a74');
+      if (s.state === 'cook') return set(`${S.doing}… ${Math.ceil(S.time - s.t)}s`, null, 'rgba(60,40,30,0.85)');
+      return set(`${ic} ${S.verb} ${S.batch}`, () => this.startStation(k), '#e0603a');
     }
     if (dist(p.x, p.y, 282, 443) < 32) return set('🛒 Shop', () => this.openShop(), '#c8843a');
     if (dist(p.x, p.y, HATCH.x + HATCH.w / 2, HATCH.y + HATCH.h / 2) < 30) {
@@ -782,12 +848,26 @@ export default class FryGame extends Game {
   newCustomer() {
     const night = this.phase === 'night';
     const tell = night && Math.random() < [0.3, 0.35, 0.4, 0.45, 0.5][this.n - 1] ? pick(this.pool()) : null;
-    const order = 1 + Math.floor(Math.random() * (this.n >= 3 ? 4 : 3));
-    const max = 75 * (this.perks.patient ? 1.4 : 1);
-    const w = WORDS[order - 1];
-    const s = order > 1 ? 's' : '';
-    let say = pick([`${w} bag${s} of fries, please!`, `Can I get ${w.toLowerCase()} bag${s}?`, `${w} bag${s} to go!`, `${w} bag${s}, thanks!`]);
-    if (tell === 'backwards') say = [...say].reverse().join('');
+    let fries = 1 + Math.floor(Math.random() * (this.n >= 3 ? 4 : 3));
+    // once you sell more than fries, most customers want some of it too (one or two other things)
+    const extra = {};
+    for (const k of KINDS) {
+      if (!this.own[k] || Object.keys(extra).length >= 2 || Math.random() > 0.55) continue;
+      extra[k] = Math.random() < 0.7 ? 1 : 2;
+    }
+    if (Object.keys(extra).length) fries = Math.random() < 0.2 ? 0 : Math.max(1, fries - 1);
+    const want = fries ? { fries, ...extra } : extra;
+    const max = (75 + 8 * Object.keys(want).length) * (this.perks.patient ? 1.4 : 1);
+    let say;
+    if (Object.keys(want).length === 1 && fries) {
+      const w = WORDS[fries - 1];
+      const s = fries > 1 ? 's' : '';
+      say = pick([`${w} bag${s} of fries, please!`, `Can I get ${w.toLowerCase()} bag${s}?`, `${w} bag${s} to go!`, `${w} bag${s}, thanks!`]);
+    } else {
+      const parts = Object.entries(want).map(([k, n]) => (n === 1 ? MENU[k].one : `${WORDS[n - 1].toLowerCase()} ${MENU[k].two}`));
+      const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0];
+      say = list[0].toUpperCase() + list.slice(1) + pick([', please!', '!', ', thanks!', ' to go!']);
+    }
     return {
       look: {
         skin: pick(SKIN),
@@ -802,7 +882,7 @@ export default class FryGame extends Game {
         iris: pick(IRIS),
         blink: rand(0, 4),
       },
-      order, tell, pat: max, max, say,
+      want, tell, pat: max, max, say,
       car: { col: pick(CAR_COLS), kind: pick(Object.keys(CAR_KINDS)) },
       x: 520, y: LANE, roll: 0, atWin: false, arrived: false, winT: 0,
     };
@@ -852,7 +932,7 @@ export default class FryGame extends Game {
       } else if (c.pat <= 0) {
         this.driveOff(c, 'Too slow!');
         this.sfx.bad();
-      } else if (this.own.shooter && this.phase === 'day' && c.winT > 1.2 && this.bags >= c.order) this.serve(true);
+      } else if (this.own.shooter && this.phase === 'day' && c.winT > 1.2 && this.canFill(c)) this.serve(true);
     }
     for (const l of this.leaving) {
       l.v = Math.min(l.v + 140 * dt, l.run ? 260 : 150);
@@ -878,15 +958,22 @@ export default class FryGame extends Game {
       this.attack(c, 'That was NOT a person. Never serve a not-human!');
       return;
     }
-    if (this.bags < c.order) {
+    if (!this.canFill(c)) {
       this.sfx.nope();
       return;
     }
-    this.bags -= c.order;
+    let total = 0;
+    let count = 0;
+    for (const [k, n] of Object.entries(c.want)) {
+      if (k === 'fries') this.bags -= n;
+      else this.stock[k] -= n;
+      total += n * this.priceOf(k);
+      count += n;
+    }
     const tip = 1 + 0.5 * clamp(c.pat / c.max, 0, 1);
-    this.gain(c.order * this.price() * tip, 180, 82);
+    this.gain(total * tip, 180, 82);
     this.served++;
-    this.sfx.coin(c.order >= 3);
+    this.sfx.coin(count >= 3);
     this.env.haptic('success');
     if (auto) this.fly.push({ x0: WARMER.x + 34, y0: WARMER.y + 10, x1: 180, y1: 100, t: 0 });
     this.driveOff(c, pick(['Thanks!', 'Yum!', 'Smells great!', 'Perfect!']));
@@ -972,6 +1059,64 @@ export default class FryGame extends Game {
       }
     }
     if (f.state === 'empty' && this.own.cooker && on && this.peeled > 0) this.load(true);
+    // the soda fountain, the onion ring fryer and the milkshake mixer
+    for (const k of KINDS) {
+      const S = STATIONS[k];
+      const s = this.st[k];
+      if (!this.own[k]) continue;
+      if (s.state === 'cook' && on) {
+        s.t += dt * (k === 'rings' && this.perks.hot ? 1 / 0.65 : 1);
+        if (s.t < S.time) continue;
+        s.t = 0;
+        if (S.burn) {
+          s.state = 'ready';
+          if (this.inside()) this.sfx.trophy();
+        } else {
+          this.stock[k] = Math.min(20, this.stock[k] + s.n);
+          if (this.inside()) {
+            this.float(S.spot[0], S.box.y - 12, `+${s.n} ${MENU[k].icon}`, '#ffe070', 13);
+            this.sfx.scoop();
+          }
+          s.state = 'empty';
+          s.n = 0;
+        }
+      } else if (s.state === 'ready') {
+        s.t += dt;
+        if (s.t >= 10) {
+          s.state = 'burnt';
+          this.sfx.bad();
+          this.env.toast('The onion rings burnt! Collect them sooner.');
+        }
+      }
+    }
+  }
+
+  startStation(k) {
+    const s = this.st[k];
+    if (!this.own[k] || s.state !== 'empty' || !this.power) return;
+    s.state = 'cook';
+    s.t = 0;
+    s.n = STATIONS[k].batch;
+    if (this.inside()) this.sfx.sand();
+  }
+
+  collectStation(k) {
+    const s = this.st[k];
+    if (s.state !== 'ready') return;
+    this.stock[k] = Math.min(20, this.stock[k] + s.n);
+    this.float(STATIONS[k].spot[0], STATIONS[k].box.y - 12, `+${s.n} ${MENU[k].icon}`, '#ffe070', 13);
+    this.sfx.scoop();
+    s.state = 'empty';
+    s.n = 0;
+    s.t = 0;
+  }
+
+  clearStation(k) {
+    const s = this.st[k];
+    s.state = 'empty';
+    s.n = 0;
+    s.t = 0;
+    this.sfx.squish();
   }
 
   load(auto = false) {
@@ -1065,7 +1210,7 @@ export default class FryGame extends Game {
     pe.last = q;
     if (pe.spots.every((s) => s.gone)) {
       pe.done = 0.45;
-      this.raw--;
+      this.raw = Math.max(0, this.raw - 1);
       this.peeled++;
       this.sfx.good(2);
       this.env.haptic('light');
@@ -1147,12 +1292,8 @@ export default class FryGame extends Game {
       w.sel = -1;
       this.sfx.link(w.conn.filter((c) => c >= 0).length);
       if (w.conn.every((c) => c >= 0)) {
-        this.power = true;
-        this.wires = null;
-        this.sfx.powerup();
+        this.powerOn();
         this.env.haptic('success');
-        this.float(POWER.x + 13, POWER.y - 10, 'Power on!', '#9af0b0', 15);
-        this.burstAt(POWER.x + 13, POWER.y + 10, { count: 20, colors: ['#ffe070', '#ffffff'], speed: 160, life: 0.6, size: 3 });
       }
     } else {
       w.sel = -1;
@@ -1160,6 +1301,14 @@ export default class FryGame extends Game {
       this.shake.add(3);
       this.env.haptic('error');
     }
+  }
+
+  powerOn() {
+    this.power = true;
+    this.wires = null;
+    this.sfx.powerup();
+    this.float(POWER.x + 13, POWER.y - 10, 'Power on!', '#9af0b0', 15);
+    this.burstAt(POWER.x + 13, POWER.y + 10, { count: 20, colors: ['#ffe070', '#ffffff'], speed: 160, life: 0.6, size: 3 });
   }
 
   /* ---------- night trouble ---------- */
@@ -1299,6 +1448,306 @@ export default class FryGame extends Game {
     }
   }
 
+  /* ---------- your crew ---------- */
+
+  addHelper() {
+    const i = this.crew.length;
+    const look = CREW[i];
+    this.crew.push({ i, name: look.name, look, x: 140 + i * 26, y: 290 + (i % 2) * 24, face: i % 2 ? -1 : 1, bob: rand(0, TAU), moving: false, carry: 0, stun: 0, job: null, goal: null, path: [], think: rand(0, 1), say: null, digT: 0, digAnim: 0, stuckT: 0 });
+  }
+
+  chat(h, txt, t = 2.2) {
+    h.say = { txt, t };
+  }
+
+  // the job this helper should be doing right now (jobs one person can do are left to whoever has them)
+  pickJob(h, fresh) {
+    const kind = (o) => o.job && (o.job.next ? o.job.next.kind : o.job.kind);
+    const free = (k) => !this.crew.some((o) => o !== h && kind(o) === k);
+    if (fresh && h.carry > 0) return { kind: 'haul' };
+    if (!this.power && free('power')) return { kind: 'power' };
+    if (this.muncher && free('rat')) return { kind: 'rat' };
+    const c = this.queue[0];
+    if (c && !this.atCounter() && free('counter') && (this.phase === 'night' || this.canFill(c))) return { kind: 'counter' };
+    const f = this.fry;
+    if (!this.own.cooker && this.power && free('fryer') && (f.state === 'ready' || f.state === 'burnt' || (f.state === 'empty' && this.peeled > 0))) return { kind: 'fryer' };
+    for (const k of KINDS) {
+      if (!this.own[k] || !this.power || this.crew.some((o) => o !== h && o.job && (o.job.next || o.job).kind === 'station' && (o.job.next || o.job).id === k)) continue;
+      const s = this.st[k];
+      const need = this.queue.reduce((a, q) => a + (q.want[k] || 0), 0);
+      if (s.state === 'ready' || s.state === 'burnt' || (s.state === 'empty' && this.stock[k] < Math.max(2, need))) return { kind: 'station', id: k };
+    }
+    const r = this.robots.find((o) => o.stuck && !this.crew.some((c) => c !== h && c.job && c.job.robot === o));
+    if (r) return { kind: 'robot', robot: r };
+    if (!this.own.peeler && !this.peel && this.raw > 0 && free('peel')) return { kind: 'peel' };
+    const stock = this.raw + this.peeled + this.p.carry + this.crew.reduce((a, o) => a + o.carry, 0);
+    if (stock < 14 + this.crew.length * 4) return { kind: 'dig' };
+    return { kind: 'idle' };
+  }
+
+  setJob(h, job) {
+    if (h.carry > 0 && job.kind !== 'haul' && job.kind !== 'power' && job.kind !== 'robot') job = { kind: 'haul', next: job };
+    h.job = { ...job, age: 0, t: 0 };
+    h.goal = null;
+    h.path = [];
+  }
+
+  endJob(h) {
+    h.job = null;
+    h.goal = null;
+    h.path = [];
+  }
+
+  // inside and out back are joined by the back door
+  route(x0, y0, x1, y1) {
+    const inA = y0 < BACK + 7;
+    const inB = y1 < BACK + 7;
+    if (inA === inB) return [[x1, y1]];
+    return inA ? [[180, 478], [180, 540], [x1, y1]] : [[180, 540], [180, 478], [x1, y1]];
+  }
+
+  // head for a spot; true once they're standing on it
+  goTo(h, x, y, near = 16) {
+    const g = h.goal;
+    if (!g || g[0] !== x || g[1] !== y) {
+      h.goal = [x, y];
+      h.path = this.route(h.x, h.y, x, y);
+    }
+    return !h.path.length && dist(h.x, h.y, x, y) < near;
+  }
+
+  updateCrew(dt) {
+    for (const h of this.crew) {
+      if (h.say) {
+        h.say.t -= dt;
+        if (h.say.t <= 0) h.say = null;
+      }
+      h.digAnim = Math.max(0, h.digAnim - dt);
+      h.think -= dt;
+      if (!h.job) {
+        this.setJob(h, this.pickJob(h, true));
+        h.think = 1;
+      } else if (h.think <= 0) {
+        h.think = 1;
+        // drop what they're doing for something more important
+        const want = this.pickJob(h, false);
+        const cur = h.job.next ? h.job.next.kind : h.job.kind;
+        if (RANK[want.kind] < RANK[cur] && (RANK[want.kind] <= RANK.robot || cur === 'idle')) this.setJob(h, want);
+      }
+      h.job.age += dt;
+      if (h.job.age > 40 && h.job.kind !== 'counter' && h.job.kind !== 'peel') this.endJob(h);
+      else {
+        this.walkCrew(h, dt);
+        if (h.job) this.work(h, dt);
+      }
+    }
+    // people don't stand inside each other
+    const all = [...this.crew, this.p];
+    for (const a of this.crew) {
+      for (const b of all) {
+        if (a === b) continue;
+        const d = dist(a.x, a.y, b.x, b.y);
+        if (d < 18 && d > 0.01) {
+          const k = (18 - d) * Math.min(1, dt * 6);
+          slide(a, a.x + ((a.x - b.x) / d) * k, a.y + ((a.y - b.y) / d) * k, 10, this.solids);
+        }
+      }
+    }
+  }
+
+  walkCrew(h, dt) {
+    h.moving = false;
+    if (!h.path.length) return;
+    const [tx, ty] = h.path[0];
+    const d = dist(h.x, h.y, tx, ty);
+    if (d < 4) {
+      h.path.shift();
+      return;
+    }
+    const spd = 132 * (this.perks.legs ? 1.2 : 1) * Math.max(0.75, 1 - h.carry * 0.012);
+    const s = Math.min(d, spd * dt);
+    const ox = h.x;
+    const oy = h.y;
+    slide(h, clamp(h.x + ((tx - h.x) / d) * s, 14, 346), clamp(h.y + ((ty - h.y) / d) * s, 196, WH - 16), 10, this.solids);
+    this.outOfMountain(h, 10);
+    h.moving = true;
+    if (Math.abs(tx - h.x) > 2) h.face = tx > h.x ? 1 : -1;
+    h.bob += dt * (6 + spd / 28);
+    // something in the way: step around it
+    if (dist(ox, oy, h.x, h.y) < s * 0.3) {
+      h.stuckT += dt;
+      if (h.stuckT > 0.5) {
+        h.stuckT = 0;
+        h.path.unshift([clamp(h.x + rand(-44, 44), 20, 340), h.y + rand(-44, 44)]);
+      }
+    } else h.stuckT = 0;
+  }
+
+  work(h, dt) {
+    const j = h.job;
+    const near = Math.abs(h.y - this.p.y) < 320;
+    if (j.kind === 'counter') {
+      if (this.atCounter()) return this.endJob(h); // you're serving, so they go and do something else
+      if (!this.goTo(h, 180, 212)) return;
+      const c = this.queue[0];
+      const day = this.phase === 'day';
+      if (!c || (day && !this.canFill(c))) {
+        j.t += dt;
+        if (j.t > (c ? 1 : 4)) this.endJob(h);
+        return;
+      }
+      j.t = 0;
+      if (!c.atWin || this.shutT > 0 || !this.power) return;
+      if (day && c.call === 'unsure') c.call = 'serve'; // (the strange ones are gone by morning)
+      if (!c.call) {
+        // look the driver over first (longer at night)
+        c.seen = (c.seen || 0) + dt;
+        const need = this.phase === 'night' ? (c.seenNeed ??= rand(2.2, 3.6)) : 0.8;
+        if (c.seen < need) return;
+        // (the later the night, the harder the not-humans are to spot, so the crew needs you more)
+        const doubt = [0.15, 0.25, 0.35, 0.45, 0.55][this.n - 1];
+        if (this.phase === 'night') c.call = c.tell ? (Math.random() < doubt ? 'unsure' : 'stop') : Math.random() < 0.9 ? 'serve' : 'unsure';
+        else c.call = 'serve';
+        if (c.call === 'unsure') this.chat(h, pick(['Hmm… not sure about this one 🤔', 'Something’s off? You check! 🤔', 'Is that… a person? 🤔']), 4.5);
+      }
+      if (c.call === 'stop') {
+        this.chat(h, pick(['🚨 NOT HUMAN! Shutter!', '🚨 Nope! That’s not a person!', '🚨 Look at it! STOP!']), 2.6);
+        this.emergency();
+      } else if (c.call === 'serve') {
+        if (this.canFill(c)) {
+          this.serve(true);
+          if (Math.random() < 0.45) this.chat(h, pick(['Order up! 🍟', 'Here you go!', 'Enjoy!', 'Fries for you!']), 1.6);
+        } else if (!c.asked) {
+          c.asked = true;
+          this.chat(h, `We still need ${this.lacking(c)}!`, 2.8);
+        }
+      }
+      return;
+    }
+    if (j.kind === 'fryer') {
+      const f = this.fry;
+      if (!this.power || this.own.cooker) return this.endJob(h);
+      if (!this.goTo(h, 254, 330)) return;
+      j.t += dt;
+      if (j.t < 0.5) return;
+      if (f.state === 'ready') {
+        this.collect();
+        this.chat(h, 'Fries up! 🍟', 1.4);
+      } else if (f.state === 'burnt') {
+        this.clearFryer();
+        this.chat(h, 'Oops, burnt… cleaned it!', 1.8);
+      } else if (f.state === 'empty' && this.peeled > 0) this.load();
+      this.endJob(h);
+      return;
+    }
+    if (j.kind === 'station') {
+      const k = j.id;
+      const s = this.st[k];
+      if (!this.power || !this.own[k]) return this.endJob(h);
+      if (!this.goTo(h, STATIONS[k].spot[0], STATIONS[k].spot[1])) return;
+      j.t += dt;
+      if (j.t < 0.5) return;
+      if (s.state === 'ready') {
+        this.collectStation(k);
+        this.chat(h, `Rings up! ${MENU[k].icon}`, 1.4);
+      } else if (s.state === 'burnt') {
+        this.clearStation(k);
+        this.chat(h, 'Burnt rings… cleaned up!', 1.8);
+      } else if (s.state === 'empty') this.startStation(k);
+      this.endJob(h);
+      return;
+    }
+    if (j.kind === 'peel') {
+      if (this.own.peeler || this.peel || this.raw <= 0) return this.endJob(h);
+      if (!this.goTo(h, 104, 330)) return;
+      j.t += dt;
+      if (j.t >= 2.4) {
+        j.t = 0;
+        this.raw--;
+        this.peeled++;
+        if (near) this.sfx.scribble();
+        this.float(PEELER.x + 51, PEELER.y + 44, '+1 peeled', '#ffe070', 11);
+      }
+      return;
+    }
+    if (j.kind === 'dig') {
+      if (!j.spot) {
+        const x = rand(60, 300);
+        j.spot = [x, this.mtnEdgeY(x) - 16];
+      }
+      if (!this.goTo(h, j.spot[0], j.spot[1], 24)) return;
+      h.digT += dt;
+      if (h.digT < 0.75) return;
+      h.digT = 0;
+      h.digAnim = 0.3;
+      this.burstAt(h.x, h.y + 16, { count: 4, colors: ['#b8864a', '#7a5a34', '#d8a868'], speed: 80, life: 0.35, size: 3 });
+      if (Math.random() < (this.perks.gold ? 0.12 : 0.04)) {
+        this.gain(25, h.x, h.y - 44);
+        if (near) this.sfx.rare(1);
+        this.chat(h, '✨ Golden potato!', 1.8);
+        return;
+      }
+      h.carry++;
+      if (near) this.sfx.dig(this.digs);
+      this.fly.push({ x0: h.x + h.face * 22, y0: h.y + 14, x1: h.x, y1: h.y - 50 - Math.min(h.carry, 8) * 3.5, t: 0, spud: true });
+      if (h.carry >= this.cap()) this.setJob(h, { kind: 'haul' });
+      return;
+    }
+    if (j.kind === 'haul') {
+      if (!h.carry) return this.endJob(h);
+      if (!this.goTo(h, 106, 334, 20)) return;
+      this.raw += h.carry;
+      this.float(HOPPER.x + 10, HOPPER.y - 24, `+${h.carry} 🥔`, '#ffe8b0', 13);
+      if (near) this.sfx.plop(2);
+      h.carry = 0;
+      if (j.next) this.setJob(h, j.next);
+      else this.endJob(h);
+      return;
+    }
+    if (j.kind === 'power') {
+      if (this.power) return this.endJob(h);
+      if (!this.goTo(h, POWER.x + 13, POWER.y + 48)) return;
+      if (!j.said) {
+        j.said = true;
+        this.chat(h, 'I’ve got the power box! ⚡', 2.4);
+      }
+      j.t += dt;
+      if (j.t >= 6) {
+        this.powerOn();
+        this.chat(h, 'Power’s back on! 💡', 2);
+        this.endJob(h);
+      }
+      return;
+    }
+    if (j.kind === 'rat') {
+      const m = this.muncher;
+      if (!m) return this.endJob(h);
+      if (!this.goTo(h, m.x + 28, m.y, 20)) return;
+      this.shoo();
+      this.chat(h, 'Shoo! Get out! 🐀', 1.8);
+      this.endJob(h);
+      return;
+    }
+    if (j.kind === 'robot') {
+      const r = j.robot;
+      if (!r || !r.stuck) return this.endJob(h);
+      this.goTo(h, r.x - 24, r.y);
+      if (dist(h.x, h.y, r.x, r.y) > 40) return;
+      j.t += dt;
+      if (j.t >= 2) {
+        this.fixRobot(r);
+        this.chat(h, 'Robot fixed! 🔧', 1.6);
+        this.endJob(h);
+      }
+      return;
+    }
+    // nothing to do: hang about the kitchen for a moment
+    if (!j.spot) j.spot = [110 + h.i * 44, 262 + (h.i % 2) * 34];
+    this.goTo(h, j.spot[0], j.spot[1]);
+    j.t += dt;
+    if (j.t > 2) this.endJob(h);
+  }
+
   fixRobot(r) {
     r.stuck = false;
     this.sfx.powerup();
@@ -1346,12 +1795,21 @@ export default class FryGame extends Game {
     const robot = u.robots < ROBOT_COST.length
       ? { id: 'robot', icon: '🤖', name: `Potato robot #${u.robots + 1}`, desc: 'Digs potatoes and fills your hopper', price: ROBOT_COST[u.robots], can: c >= ROBOT_COST[u.robots] }
       : { id: 'robot', icon: '🤖', name: 'Potato robots (3)', desc: 'A full crew', status: 'max' };
+    const nh = this.crew.length;
+    const crew = nh < CREW.length
+      ? { id: 'crew', icon: '🧑‍🍳', name: `Hire ${CREW[nh].name}`, desc: 'Another player joins your crew', price: CREW_COST[nh], can: c >= CREW_COST[nh] }
+      : { id: 'crew', icon: '🧑‍🍳', name: `Full crew (${CREW.length})`, desc: 'Everyone’s here', status: 'max' };
+    const extra = KINDS.filter((k) => u[k]).map((k) => ` · ${MENU[k].icon} ${this.stock[k]}`).join('');
     shopCard(this, {
-      kicker: `🪙 ${short(c)}  ·  🥔 ${this.raw} raw · ${this.peeled} peeled · 🍟 ${this.bags}`,
+      kicker: `🪙 ${short(c)}  ·  🥔 ${this.raw} raw · ${this.peeled} peeled · 🍟 ${this.bags}${extra}`,
       title: 'Shop board',
       text: 'Time stops while you shop.',
       sections: [
         { title: 'Carrying', items: [carry] },
+        {
+          title: 'More to sell',
+          items: KINDS.map((k) => one(k, MENU[k].icon, STATIONS[k].name, `Sell ${k === 'rings' ? 'onion rings' : MENU[k].two} for 🪙${STATIONS[k].price} each`, u[k], STATIONS[k].cost)),
+        },
         {
           title: 'Machines',
           items: [
@@ -1361,7 +1819,7 @@ export default class FryGame extends Game {
             one('shooter', '🎯', 'Fries shooter', 'Serves daytime customers by itself', u.shooter, COST.shooter),
           ],
         },
-        { title: 'Helpers', items: [robot] },
+        { title: 'Helpers', items: [crew, robot] },
         {
           title: 'Extras',
           items: [
@@ -1392,10 +1850,29 @@ export default class FryGame extends Game {
       if (pay(CARRY[u.carry + 1].cost)) u.carry++;
     } else if (id === 'fryer' && u.fryer < FRYERS.length - 1) {
       if (pay(FRYERS[u.fryer + 1].cost)) u.fryer++;
+    } else if (id === 'crew' && this.crew.length < CREW.length) {
+      if (pay(CREW_COST[this.crew.length])) {
+        this.addHelper();
+        const h = this.crew[this.crew.length - 1];
+        h.x = 180;
+        h.y = 300;
+        this.chat(h, 'Hi everyone! 👋', 2.5);
+      }
     } else if (id === 'robot' && u.robots < ROBOT_COST.length) {
       if (pay(ROBOT_COST[u.robots])) {
         u.robots++;
         this.addRobot();
+      }
+    } else if (STATIONS[id] && !u[id]) {
+      if (pay(STATIONS[id].cost)) {
+        u[id] = true;
+        this.solids = SOLIDS.concat(KINDS.filter((k) => u[k]).map((k) => STATIONS[k].box));
+        // nobody gets stuck inside the new machine
+        const B = STATIONS[id].box;
+        for (const o of [this.p, ...this.crew]) {
+          if (o.x > B.x - 10 && o.x < B.x + B.w + 10 && o.y > B.y - 10 && o.y < B.y + B.h + 10) [o.x, o.y] = STATIONS[id].spot;
+        }
+        this.env.toast(`${MENU[id].icon} The ${STATIONS[id].name.toLowerCase()} is in! Customers will start ordering ${id === 'rings' ? 'onion rings' : MENU[id].two}.`);
       }
     } else if (COST[id] !== undefined && !u[id]) {
       if (pay(COST[id])) u[id] = true;
@@ -1425,12 +1902,18 @@ export default class FryGame extends Game {
     if (bot > BACK) this.drawLot(ctx);
     for (const r of this.robots) if (r.y > top - 30 && r.y < bot + 30) this.drawRobot(ctx, r);
     if (this.muncher) this.drawRat(ctx, this.muncher);
-    this.drawChef(ctx);
+    // you and your crew, the ones further back first
+    const people = [this.p, ...this.crew].filter((o) => o.y > top - 60 && o.y < bot + 80).sort((a, b) => a.y - b.y);
+    for (const o of people) {
+      if (o === this.p) this.drawChef(ctx);
+      else this.drawPerson(ctx, o, o.look, o.job && o.job.kind === 'dig' && !o.path.length ? o.digAnim : null);
+    }
     this.drawSky(ctx, top, bot);
     if (night && bot > LOT) this.drawDark(ctx, LOT, BG.y + BG.h, 0.88);
     if (!this.power && top < BACK + 14) this.drawDark(ctx, FRONT, BACK + 14, 0.92);
     if (night) this.drawLights(ctx, top, bot);
     if (top < FRONT + 40) this.drawOrders(ctx);
+    this.drawCrewTags(ctx, top, bot);
     if (this.shadow) this.drawShadow(ctx, this.shadow);
     for (const f of this.fly) {
       const x = f.x0 + (f.x1 - f.x0) * f.t;
@@ -1853,10 +2336,6 @@ export default class FryGame extends Game {
       spud(c, sx - 3, sy - 10, 5, 3.6, 0.3);
       spud(c, sx + 3, sy - 11, 4.5, 3.4, -0.4);
     }
-    const SH = SHELF;
-    shadow(SH.x, SH.y, SH.w, SH.h);
-    this.panel(SH.x, SH.y, SH.w, SH.h, 3, '#9a6a3a', '#6a4422');
-    for (let i = 0; i < 4; i++) carton(c, SH.x + 11, SH.y + 11 + i * 13, 0.85);
     const PL = PLANT;
     this.circle(PL.x + 15, PL.y + 18, 12, 'rgba(50,30,15,0.2)');
     this.circle(PL.x + 13, PL.y + 14, 11, '#c86a3a', '#8a4422', 2);
@@ -2060,7 +2539,9 @@ export default class FryGame extends Game {
     this.panel(294, -10, 62, 40, 5, '#8a5a2a', '#5a3a1a');
     this.panel(297, -7, 56, 34, 3, '#24302a');
     this.text('MENU', 325, 1, { size: 9, color: '#ffd27a' });
-    this.text(`🍟 🪙${Math.round(this.price())}`, 325, 16, { size: 9.5, color: '#f0f0e0' });
+    const menu = ['fries', ...KINDS.filter((k) => this.own[k])];
+    const k = menu[Math.floor(this.t / 2.5) % menu.length];
+    this.text(`${MENU[k].icon} 🪙${Math.round(this.priceOf(k))}`, 325, 16, { size: 9.5, color: '#f0f0e0' });
   }
 
   // a car seen from the side. face -1 drives to the left. roll turns the wheels; shadowy draws a driver's outline.
@@ -2228,30 +2709,34 @@ export default class FryGame extends Game {
     if (!c || !c.atWin || this.shutT > 0) return;
     const by = 12 - (c.tell === 'neck' ? 25 : 0);
     const msg = c.say;
-    const bw = Math.min(296, Math.max(130, msg.length * 6.8 + 28));
+    const mix = Object.keys(c.want).length > 1 || !c.want.fries;
+    const bw = Math.min(310, Math.max(130, msg.length * 6.8 + 28));
+    const bh = mix ? 52 : 36;
+    const fs = clamp((12 * (bw - 22)) / (msg.length * 6.8), 8.5, 12);
     ctx.fillStyle = 'rgba(0,0,0,0.25)';
     ctx.beginPath();
-    roundRectPath(ctx, 180 - bw / 2 + 2, by + 3, bw, 36, 13);
+    roundRectPath(ctx, 180 - bw / 2 + 2, by + 3, bw, bh, 13);
     ctx.fill();
-    this.panel(180 - bw / 2, by, bw, 36, 13, '#ffffff');
+    this.panel(180 - bw / 2, by, bw, bh, 13, '#ffffff');
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
-    ctx.moveTo(172, by + 35);
-    ctx.lineTo(180, by + 45);
-    ctx.lineTo(188, by + 35);
+    ctx.moveTo(172, by + bh - 1);
+    ctx.lineTo(180, by + bh + 9);
+    ctx.lineTo(188, by + bh - 1);
     ctx.fill();
     if (c.tell === 'backwards') {
       ctx.save();
       ctx.translate(180 + (Math.random() < 0.05 ? rand(-2, 2) : 0), by + 13);
       ctx.scale(-1, 1);
-      this.text([...msg].reverse().join(''), 0, 0, { size: 12, color: '#1a1020' });
+      this.text([...msg].reverse().join(''), 0, 0, { size: fs, color: '#1a1020' });
       ctx.restore();
-    } else this.text(msg, 180, by + 13, { size: 12, color: '#1a1020' });
+    } else this.text(msg, 180, by + 13, { size: fs, color: '#1a1020' });
+    if (mix) this.text(this.orderIcons(c), 180, by + 30, { size: 12, color: '#6a4a3a' });
     // how patient they are
     const k = clamp(c.pat / c.max, 0, 1);
     const bx = 180 - bw / 2 + 16;
-    this.panel(bx, by + 25, bw - 32, 5, 2.5, 'rgba(0,0,0,0.12)');
-    this.panel(bx, by + 25, (bw - 32) * k, 5, 2.5, k > 0.5 ? '#4ac86a' : k > 0.25 ? '#f0b020' : '#ff5a4a');
+    this.panel(bx, by + bh - 11, bw - 32, 5, 2.5, 'rgba(0,0,0,0.12)');
+    this.panel(bx, by + bh - 11, (bw - 32) * k, 5, 2.5, k > 0.5 ? '#4ac86a' : k > 0.25 ? '#f0b020' : '#ff5a4a');
   }
 
   badge(x, y, txt) {
@@ -2374,12 +2859,133 @@ export default class FryGame extends Game {
     const H = HATCH;
     this.text(this.hasKey ? '🗝️' : '🔒', H.x + H.w / 2, H.y + H.h / 2, { size: 13 });
     if (this.hasKey) this.circle(H.x + H.w / 2, H.y + H.h / 2, 26 + Math.sin(this.t * 4) * 3, null, 'rgba(255,216,74,0.7)', 2);
+    this.drawStations(ctx);
     // the shutter
     if (this.shutT > 0) {
       ctx.fillStyle = '#8a8f9a';
       ctx.fillRect(138, FRONT - 1, 84, 16);
       ctx.fillStyle = 'rgba(0,0,0,0.25)';
       for (let x = 142; x < 220; x += 8) ctx.fillRect(x, FRONT, 2, 14);
+    }
+  }
+
+  // the soda fountain, the onion ring fryer and the milkshake mixer (or the empty spot waiting for each)
+  drawStations(ctx) {
+    const on = this.power;
+    const steel = (x, y, w, h, r = 6) => {
+      ctx.fillStyle = 'rgba(50,30,15,0.2)';
+      ctx.beginPath();
+      roundRectPath(ctx, x + 3, y + 4, w, h, r);
+      ctx.fill();
+      const g = ctx.createLinearGradient(x, y, x, y + h);
+      g.addColorStop(0, '#d6dbe3');
+      g.addColorStop(1, '#8e95a2');
+      this.panel(x, y, w, h, r, g, '#6a707c');
+      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      ctx.fillRect(x + r, y + 1.5, w - r * 2, 1.5);
+    };
+    const bar = (B, y, k, col) => {
+      this.panel(B.x + 5, B.y + y, B.w - 10, 6, 3, 'rgba(0,0,0,0.45)');
+      this.panel(B.x + 6, B.y + y + 1, (B.w - 12) * clamp(k, 0, 1), 4, 2, col);
+    };
+    for (const k of KINDS) {
+      const S = STATIONS[k];
+      const B = S.box;
+      const s = this.st[k];
+      const lab = { size: 8, color: 'rgba(90,50,30,0.6)' };
+      if (!this.own[k]) {
+        // an empty spot on the floor, marked out for the machine
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = 'rgba(120,90,60,0.45)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        roundRectPath(ctx, B.x + 2, B.y + 2, B.w - 4, B.h - 4, 6);
+        ctx.stroke();
+        ctx.restore();
+        this.text(MENU[k].icon, B.x + B.w / 2, B.y + B.h / 2 - 7, { size: 15, alpha: 0.35 });
+        this.text(`🪙${S.cost}`, B.x + B.w / 2, B.y + B.h / 2 + 11, { size: 8, color: 'rgba(90,50,30,0.55)' });
+        continue;
+      }
+      const cook = s.state === 'cook';
+      const k01 = s.t / S.time;
+      if (k === 'soda') {
+        steel(B.x, B.y, B.w, B.h, 6);
+        // the fountain's face: three flavours, each with its own nozzle
+        this.panel(B.x + 5, B.y + 5, B.w - 10, 20, 3, '#2a2a34');
+        ['#e8302a', '#f0a020', '#3ab84a'].forEach((col, i) => {
+          const nx = B.x + 11 + i * 10;
+          this.panel(nx - 4, B.y + 8, 8, 9, 2, col);
+          ctx.fillStyle = '#5a5f6a';
+          ctx.fillRect(nx - 1.5, B.y + 25, 3, 5);
+        });
+        // the drip tray and a cup under the middle nozzle
+        this.panel(B.x + 4, B.y + 42, B.w - 8, 5, 2, '#5a5f6a');
+        const cx = B.x + 21;
+        if (cook) {
+          ctx.fillStyle = on ? 'rgba(120,40,20,0.85)' : 'rgba(80,40,20,0.5)';
+          ctx.fillRect(cx - 1, B.y + 30, 2, 6);
+          this.text('🥤', cx, B.y + 37, { size: 13 });
+          bar(B, 50, k01, '#5ac8ff');
+        }
+        this.text('SODA', B.x + B.w / 2, B.y - 7, lab);
+      } else if (k === 'rings') {
+        steel(B.x, B.y, B.w, B.h, 6);
+        const og = ctx.createLinearGradient(0, B.y + 6, 0, B.y + 32);
+        if (s.state === 'burnt') {
+          og.addColorStop(0, '#4a3a22');
+          og.addColorStop(1, '#2a1a10');
+        } else {
+          og.addColorStop(0, on ? '#ffd060' : '#8a7038');
+          og.addColorStop(1, on ? '#d88a20' : '#5a4a2a');
+        }
+        this.panel(B.x + 7, B.y + 6, B.w - 14, 26, 4, og);
+        if (cook && on) {
+          for (let i = 0; i < 5; i++) {
+            const ph = (this.t * 1.9 + i * 0.41) % 1;
+            this.circle(B.x + 13 + ((i * 9) % 34), B.y + 29 - ph * 20, 1.2 + ph * 1.8, `rgba(255,255,230,${0.75 * (1 - ph)})`);
+          }
+        }
+        if (s.state !== 'empty') {
+          const col = s.state === 'burnt' ? '#2a1a10' : s.state === 'ready' ? '#d8902a' : '#f0d898';
+          for (let i = 0; i < s.n; i++) {
+            ctx.strokeStyle = col;
+            ctx.lineWidth = 3.2;
+            ctx.beginPath();
+            ctx.ellipse(B.x + 19 + i * 11, B.y + 19 + (i % 2) * 3, 5.5, 4.2, 0, 0, TAU);
+            ctx.stroke();
+          }
+        }
+        if (cook) bar(B, 36, k01, '#ffb84a');
+        else if (s.state === 'ready') {
+          bar(B, 36, 1 - s.t / 10, s.t > 6 ? '#ff5a4a' : '#7ae08a');
+          this.text('READY!', B.x + B.w / 2, B.y - 8, { size: 10, color: '#2a9a50', alpha: 0.6 + Math.sin(this.t * 8) * 0.4 });
+        } else if (s.state === 'burnt') {
+          for (let i = 0; i < 3; i++) {
+            const ph = (this.t * 0.8 + i / 3) % 1;
+            this.circle(B.x + 30 + Math.sin(ph * 6 + i) * 7, B.y + 8 - ph * 34, 5 + ph * 7, `rgba(70,70,70,${0.5 * (1 - ph)})`);
+          }
+        }
+        if (s.state !== 'ready') this.text('RINGS', B.x + B.w / 2, B.y - 7, lab);
+      } else {
+        steel(B.x, B.y, B.w, B.h, 6);
+        // the mixer: a spindle coming down into a tall steel cup that shakes while it blends
+        this.panel(B.x + 6, B.y + 4, B.w - 12, 10, 3, '#4a5060');
+        ctx.fillStyle = '#9aa0ac';
+        ctx.fillRect(B.x + B.w / 2 - 1.5, B.y + 14, 3, 10);
+        const jig = cook && on ? Math.sin(this.t * 60) * 1.2 : 0;
+        const cg = ctx.createLinearGradient(B.x + 12, 0, B.x + B.w - 12, 0);
+        cg.addColorStop(0, '#eef1f5');
+        cg.addColorStop(0.5, '#b8bec8');
+        cg.addColorStop(1, '#8e95a2');
+        if (cook) this.panel(B.x + 12 + jig, B.y + 19, B.w - 24, 17, 4, cg, '#6a707c');
+        this.panel(B.x + 6, B.y + 36, B.w - 12, 5, 2, '#5a5f6a');
+        this.circle(B.x + 10, B.y + 9, 2.2, cook && on ? '#7af0a0' : '#2a3a2e');
+        if (cook) bar(B, 42, k01, '#ff9ac0');
+        this.text('SHAKES', B.x + B.w / 2, B.y - 7, lab);
+      }
+      // how many are made and waiting to be served
+      if (this.stock[k]) this.badge(B.x + B.w / 2, B.y + B.h, `${MENU[k].icon}${this.stock[k]}`);
     }
   }
 
@@ -2406,11 +3012,17 @@ export default class FryGame extends Game {
 
   drawChef(ctx) {
     const p = this.p;
+    this.drawPerson(ctx, p, CHEF, this.nearMountain() || this.digAnim > 0 ? this.digAnim : null);
+    if (this.hasKey) this.text('🗝️', p.x - 17, p.y - 34, { size: 12 });
+  }
+
+  // a person in a white jacket and an apron. shovel is how far through a dig they are (null: no shovel).
+  drawPerson(ctx, p, L, shovel = null) {
     const hop = p.moving ? Math.abs(Math.sin(p.bob)) * 3 : 0;
     const sw = p.moving ? Math.sin(p.bob) : 0;
     const x = p.x;
     const y = p.y - hop;
-    const skin = '#f2c9a0';
+    const skin = L.skin;
     ctx.fillStyle = 'rgba(0,0,0,0.25)';
     ctx.beginPath();
     ctx.ellipse(p.x, p.y + 12, 12, 5, 0, 0, TAU);
@@ -2433,7 +3045,7 @@ export default class FryGame extends Game {
       ctx.ellipse(x + sx * 4.5, y + 10 - Math.max(0, -lift), 4.2, 2.6, 0, 0, TAU);
       ctx.fill();
     }
-    // the white jacket and red apron
+    // the white jacket and the apron
     const jg = ctx.createLinearGradient(x - 12, 0, x + 12, 0);
     jg.addColorStop(0, '#ffffff');
     jg.addColorStop(1, '#cfd4dc');
@@ -2441,14 +3053,14 @@ export default class FryGame extends Game {
     ctx.beginPath();
     roundRectPath(ctx, x - 11.5, y - 25, 23, 25, 9);
     ctx.fill();
-    ctx.fillStyle = '#e0403a';
+    ctx.fillStyle = L.apron;
     ctx.beginPath();
     roundRectPath(ctx, x - 8, y - 14, 16, 15, 4);
     ctx.fill();
     ctx.fillStyle = 'rgba(0,0,0,0.15)';
     ctx.fillRect(x - 4, y - 8, 8, 5);
     for (const sx of [-3, 3]) for (const yy of [-21, -17]) this.circle(x + sx, y + yy, 1, '#9aa0ac');
-    ctx.fillStyle = '#e0403a';
+    ctx.fillStyle = L.apron;
     ctx.beginPath();
     ctx.moveTo(x - 6, y - 25);
     ctx.lineTo(x, y - 20);
@@ -2470,10 +3082,10 @@ export default class FryGame extends Game {
     ctx.lineCap = 'butt';
     // the head
     const hg = ctx.createRadialGradient(x - 3, y - 33, 1, x, y - 30, 10);
-    hg.addColorStop(0, '#fcdcb8');
-    hg.addColorStop(1, '#e0b088');
+    hg.addColorStop(0, shade(skin, 0.12));
+    hg.addColorStop(1, shade(skin, -0.14));
     this.circle(x, y - 30, 9, hg);
-    ctx.fillStyle = '#6a3a1a';
+    ctx.fillStyle = L.hair;
     ctx.beginPath();
     ctx.arc(x, y - 31, 9.2, Math.PI * 0.95, Math.PI * 1.25);
     ctx.lineTo(x - 7, y - 33);
@@ -2493,18 +3105,38 @@ export default class FryGame extends Game {
     ctx.beginPath();
     ctx.arc(x + lk, y - 27.5, 2.2, 0.3, Math.PI - 0.3);
     ctx.stroke();
-    // the chef's hat
-    this.panel(x - 8.5, y - 42, 17, 6, 2, '#f2f4f8', '#d0d4dc');
-    for (const [hx, hy, hr] of [[-5.5, -45, 5.5], [5.5, -45, 5.5], [0, -48, 6.8]]) {
-      const tg = ctx.createRadialGradient(x + hx - 2, y + hy - 2, 1, x + hx, y + hy, hr);
-      tg.addColorStop(0, '#ffffff');
-      tg.addColorStop(1, '#dde1e8');
-      this.circle(x + hx, y + hy, hr, tg);
+    // the hat
+    if (L.hat === 'chef') {
+      this.panel(x - 8.5, y - 42, 17, 6, 2, '#f2f4f8', '#d0d4dc');
+      for (const [hx, hy, hr] of [[-5.5, -45, 5.5], [5.5, -45, 5.5], [0, -48, 6.8]]) {
+        const tg = ctx.createRadialGradient(x + hx - 2, y + hy - 2, 1, x + hx, y + hy, hr);
+        tg.addColorStop(0, '#ffffff');
+        tg.addColorStop(1, '#dde1e8');
+        this.circle(x + hx, y + hy, hr, tg);
+      }
+    } else if (L.hat === 'cap') {
+      ctx.fillStyle = L.hatCol;
+      ctx.beginPath();
+      ctx.arc(x, y - 33, 9.6, Math.PI, 0);
+      ctx.fill();
+      ctx.fillStyle = shade(L.hatCol, -0.2);
+      ctx.beginPath();
+      roundRectPath(ctx, x + (p.face > 0 ? -2 : -14), y - 35, 16, 4, 2);
+      ctx.fill();
+      this.circle(x, y - 42.5, 1.6, shade(L.hatCol, -0.25));
+    } else if (L.hat === 'beanie') {
+      ctx.fillStyle = L.hatCol;
+      ctx.beginPath();
+      ctx.arc(x, y - 32, 9.8, Math.PI, 0);
+      ctx.fill();
+      ctx.fillStyle = shade(L.hatCol, -0.18);
+      ctx.fillRect(x - 9.8, y - 34, 19.6, 3.5);
+      this.circle(x, y - 43, 3.2, '#ffffff');
     }
     ctx.restore();
-    // a shovel at the mountain, swinging when you dig
-    if (this.nearMountain() || this.digAnim > 0) {
-      const sw2 = this.digAnim > 0 ? Math.sin((this.digAnim / 0.3) * Math.PI) : 0;
+    // a shovel at the mountain, swinging when they dig
+    if (shovel !== null) {
+      const sw2 = shovel > 0 ? Math.sin((shovel / 0.3) * Math.PI) : 0;
       const ang = p.face * (0.5 + sw2 * 0.9);
       const hx = x + p.face * 12;
       const hy = y - 14;
@@ -2522,11 +3154,40 @@ export default class FryGame extends Game {
       this.panel(-5, -2, 10, 12, 3, '#b0b8c4', '#6a707c');
       ctx.restore();
     }
-    // what you're carrying
+    // what they're carrying
     const n = p.carry;
     for (let i = 0; i < Math.min(n, 8); i++) spud(ctx, x + (i % 2 ? 5 : -5), y - 60 - Math.floor(i / 2) * 7, 7, 5, i * 0.7);
     if (n > 8) this.text(`×${n}`, x + 17, y - 72, { size: 11, color: '#ffe8b0', stroke: 'rgba(0,0,0,0.5)', lw: 3 });
-    if (this.hasKey) this.text('🗝️', x - 17, y - 34, { size: 12 });
+  }
+
+  // name tags and chat over your crew, like other players (on top of the dark, so you can always find them)
+  drawCrewTags(ctx, top, bot) {
+    for (const h of this.crew) {
+      if (h.y < top - 40 || h.y > bot + 90) continue;
+      const ty = h.y - (h.carry ? 74 + Math.floor((Math.min(h.carry, 8) - 1) / 2) * 7 : 63);
+      this.text('', 0, 0, { size: 9.5 });
+      const w = ctx.measureText(h.name).width + 20;
+      const tx = clamp(h.x, w / 2 + 2, 358 - w / 2);
+      this.panel(tx - w / 2, ty - 8, w, 15, 7.5, 'rgba(20,14,24,0.6)');
+      this.circle(tx - w / 2 + 7, ty - 0.5, 3, h.look.apron);
+      this.text(h.name, tx + 4, ty, { size: 9.5, color: '#ffffff' });
+      if (h.say) {
+        const a = Math.min(1, h.say.t * 3);
+        this.text('', 0, 0, { size: 10 });
+        const bw = ctx.measureText(h.say.txt).width + 18;
+        const bx = clamp(h.x - bw / 2, 4, 356 - bw);
+        ctx.globalAlpha = a;
+        this.panel(bx, ty - 32, bw, 20, 9, '#ffffff');
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(h.x - 5, ty - 13);
+        ctx.lineTo(h.x, ty - 8);
+        ctx.lineTo(h.x + 5, ty - 13);
+        ctx.fill();
+        this.text(h.say.txt, bx + bw / 2, ty - 22, { size: 10, color: '#1a1020' });
+        ctx.globalAlpha = 1;
+      }
+    }
   }
 
   drawRobot(ctx, r) {
@@ -2669,7 +3330,9 @@ export default class FryGame extends Game {
     const atCounter = this.atCounter();
     // things you need to know about when they're off screen
     const chips = [];
-    if (c && c.atWin && this.shutT <= 0 && !atCounter && this.camY > 60) chips.push({ txt: '🚗 A car is at the window ⬆', col: this.phase === 'night' ? 'rgba(160,30,30,0.85)' : 'rgba(30,20,10,0.75)' });
+    const unsure = c && c.atWin && this.shutT <= 0 && !atCounter && c.call === 'unsure' && this.crew.find((h) => h.job && h.job.kind === 'counter');
+    if (unsure) chips.push({ txt: `🤔 ${unsure.name} isn’t sure about a driver ⬆`, col: 'rgba(160,30,30,0.85)' });
+    else if (c && c.atWin && this.shutT <= 0 && !atCounter && this.camY > 60) chips.push({ txt: '🚗 A car is at the window ⬆', col: this.phase === 'night' ? 'rgba(160,30,30,0.85)' : 'rgba(30,20,10,0.75)' });
     if (!this.power) chips.push({ txt: '⚡ Power out! Fix the box out back ⬇', col: 'rgba(160,110,10,0.9)' });
     if (this.muncher && Math.abs(this.muncher.y - p.y) > 300) chips.push({ txt: '🐀 Something’s eating your potatoes!', col: 'rgba(160,30,30,0.85)' });
     // (stacked up from just above the big button, so they never cover the counter or the window)
@@ -3092,7 +3755,7 @@ export default class FryGame extends Game {
     }
     for (const ex of [-15, 15]) {
       if (dark) {
-        // in the dark only eyes catch the light
+        // in the dark only a not-human's eyes catch the light (people's don't)
         if (blink) continue;
         ctx.save();
         if (tell === 'noeyes' || tell === 'redeyes') {
@@ -3103,7 +3766,7 @@ export default class FryGame extends Game {
           if (tell === 'noeyes') almond(ctx, ex, eyeY, 9, 6);
           else ctx.arc(ex, eyeY + ly, 4 * pulse + 1, 0, TAU);
           ctx.fill();
-        } else this.circle(ex + lx, eyeY + ly, 1.8, 'rgba(255,255,255,0.75)');
+        }
         ctx.restore();
         continue;
       }
@@ -3119,17 +3782,17 @@ export default class FryGame extends Game {
       if (late > 0) {
         ctx.fillStyle = `rgba(50,15,45,${0.4 * late})`;
         ctx.beginPath();
-        ctx.ellipse(ex, eyeY + 7, 10, 4.5, 0, 0, TAU);
+        ctx.ellipse(ex, eyeY + 9, 9, 4, 0, 0, TAU);
         ctx.fill();
       }
       ctx.save();
       ctx.beginPath();
-      almond(ctx, ex, eyeY, 9.5, 6.8);
-      ctx.fillStyle = tell === 'noeyes' ? '#ffffff' : '#fbf8f0';
+      ctx.ellipse(ex, eyeY, 7.6, 8.4, 0, 0, TAU);
+      ctx.fillStyle = '#ffffff';
       ctx.fill();
       ctx.clip();
-      const ix = ex + lx;
-      const iy = eyeY + ly;
+      const ix = ex + lx * 0.8;
+      const iy = eyeY + ly + 0.8;
       if (k) {
         // the jump scare: black eyes with a pinprick of light
         ctx.fillStyle = '#060004';
@@ -3147,29 +3810,27 @@ export default class FryGame extends Game {
       } else {
         const red = tell === 'redeyes';
         if (red) {
-          const rg = ctx.createRadialGradient(ix, iy, 0.5, ix, iy, 5.4);
+          const rg = ctx.createRadialGradient(ix, iy, 0.5, ix, iy, 6);
           rg.addColorStop(0, '#fff0c0');
           rg.addColorStop(0.35, '#ff3a20');
           rg.addColorStop(1, '#8a0000');
-          this.circle(ix, iy, 5.2, rg);
+          this.circle(ix, iy, 5.8, rg);
           ctx.fillStyle = '#120000';
           ctx.beginPath();
-          ctx.ellipse(ix, iy, 1.1, 4.3, 0, 0, TAU);
+          ctx.ellipse(ix, iy, 1.2, 4.6, 0, 0, TAU);
           ctx.fill();
         } else {
-          this.circle(ix, iy, 4.9, L.iris, 'rgba(0,0,0,0.35)', 1);
-          this.circle(ix, iy, impatient ? 2.4 : 2.2 - late * 1.1, '#120c08');
+          this.circle(ix, iy, 5.6, L.iris);
+          this.circle(ix, iy, impatient ? 3.3 : 3 - late * 1.6, '#120c08');
         }
-        this.circle(ix + 1.7, iy - 1.8, 1.3, 'rgba(255,255,255,0.9)');
+        this.circle(ix + 2, iy - 2.3, 1.9, 'rgba(255,255,255,0.95)');
+        this.circle(ix - 1.9, iy + 2, 0.9, 'rgba(255,255,255,0.7)');
       }
-      ctx.fillStyle = 'rgba(80,40,30,0.16)';
-      ctx.fillRect(ex - 10, eyeY - 7, 20, 2.6);
       ctx.restore();
-      ctx.strokeStyle = shade(L.skin, -0.5);
-      ctx.lineWidth = 1.7;
+      ctx.strokeStyle = shade(L.skin, -0.55);
+      ctx.lineWidth = 1.8;
       ctx.beginPath();
-      ctx.moveTo(ex - 9.5, eyeY);
-      ctx.quadraticCurveTo(ex, eyeY - 13.6, ex + 9.5, eyeY);
+      ctx.ellipse(ex, eyeY, 7.6, 8.4, 0, Math.PI * 1.08, Math.PI * 1.92);
       ctx.stroke();
       if (tell === 'redeyes' || tell === 'noeyes') {
         // the glow spills onto the cheeks
@@ -3211,16 +3872,13 @@ export default class FryGame extends Game {
       ctx.lineTo(3, eyeY - 1);
       ctx.stroke();
     }
-    // nose
-    ctx.strokeStyle = shade(L.skin, -0.32);
-    ctx.lineWidth = 2.2;
+    // a little button nose
     ctx.lineCap = 'round';
+    ctx.fillStyle = shade(L.skin, -0.16);
     ctx.beginPath();
-    ctx.moveTo(-1, 3);
-    ctx.quadraticCurveTo(-6, 12, -2, 14);
-    ctx.quadraticCurveTo(2, 15.5, 5, 13);
-    ctx.stroke();
-    this.circle(1.5, 9, 2.2, 'rgba(255,255,255,0.16)');
+    ctx.ellipse(0, 10, 4.4, 3.2, 0, 0, TAU);
+    ctx.fill();
+    this.circle(-1.4, 9, 1.3, 'rgba(255,255,255,0.3)');
     // mouth
     if (k) {
       // the jaw drops open
@@ -3266,12 +3924,38 @@ export default class FryGame extends Game {
       ctx.moveTo(-9, 25);
       ctx.quadraticCurveTo(0, 18, 9, 25);
       ctx.stroke();
+    } else if ((ph * 7) % 1 < 0.6 && late < 0.2) {
+      // a big open smile
+      const lips = () => {
+        ctx.beginPath();
+        ctx.moveTo(-14, 17);
+        ctx.quadraticCurveTo(0, 19.5, 14, 17);
+        ctx.quadraticCurveTo(11, 29, 0, 29);
+        ctx.quadraticCurveTo(-11, 29, -14, 17);
+        ctx.closePath();
+      };
+      lips();
+      ctx.fillStyle = '#8a2a3a';
+      ctx.fill();
+      ctx.save();
+      ctx.clip();
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(-15, 15, 30, 6);
+      ctx.beginPath();
+      ctx.ellipse(0, 30, 7.5, 4.5, 0, 0, TAU);
+      ctx.fillStyle = '#ff8a9a';
+      ctx.fill();
+      ctx.restore();
+      lips();
+      ctx.strokeStyle = '#6a1a2a';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
     } else {
       ctx.strokeStyle = '#a8484e';
       ctx.lineWidth = 3.2;
       ctx.beginPath();
-      ctx.moveTo(-10, 19);
-      ctx.quadraticCurveTo(0, 27, 10, 19);
+      ctx.moveTo(-11, 18);
+      ctx.quadraticCurveTo(0, 28, 11, 18);
       ctx.stroke();
       if (late > 0.2) {
         // a not-human's mouth starts to hang open
@@ -3415,11 +4099,6 @@ export default class FryGame extends Game {
       ctx.beginPath();
       roundRectPath(ctx, fx - 2.2, len - 4.5, 4.4, 4, 2);
       ctx.fill();
-      ctx.strokeStyle = 'rgba(80,30,20,0.3)';
-      ctx.beginPath();
-      ctx.moveTo(fx - 2, len * 0.45);
-      ctx.lineTo(fx + 2, len * 0.45);
-      ctx.stroke();
       ctx.strokeStyle = edge;
     }
     const side = c.look.side > 0 ? -1 : 1;

@@ -13,6 +13,10 @@ const RX = W - WALL - PR;
 const GEM_PTS = 10;
 const speedAt = (y) => 230 + 200 * (1 - Math.exp(-y / 7000));
 const fmt = (n) => Number(n).toLocaleString('en-US');
+const hash = (n) => {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+};
 
 // circle vs axis-aligned box (y up)
 const hitBox = (cx, cy, r, x0, x1, y0, y1) => {
@@ -344,6 +348,36 @@ export default class HopGame {
     const top = p.y + this.py0 / s + 40;   // world y at screen top
     const bot = p.y - (h - this.py0) / s - 40;
 
+    // depth: a soft glow down the middle, two pipes far behind, and drifting dust
+    const mid = ctx.createRadialGradient(W * s / 2, h * 0.45, 10, W * s / 2, h * 0.45, h * 0.7);
+    mid.addColorStop(0, 'rgba(120,230,200,0.12)');
+    mid.addColorStop(1, 'rgba(120,230,200,0)');
+    ctx.fillStyle = mid;
+    ctx.fillRect(-ox, 0, w, h);
+    const pipeScroll = p.y * 0.3;
+    for (const [px, pr] of [[W * 0.3, 7], [W * 0.7, 10]]) {
+      const pg = ctx.createLinearGradient((px - pr) * s, 0, (px + pr) * s, 0);
+      pg.addColorStop(0, 'rgba(255,255,255,0.02)');
+      pg.addColorStop(0.35, 'rgba(255,255,255,0.08)');
+      pg.addColorStop(1, 'rgba(0,0,0,0.08)');
+      ctx.fillStyle = pg;
+      ctx.fillRect((px - pr) * s, 0, pr * 2 * s, h);
+      ctx.fillStyle = 'rgba(255,255,255,0.07)';
+      const gap = 130;
+      for (let j = Math.floor((pipeScroll - 100) / gap) * gap; j < pipeScroll + h / s + 100; j += gap) {
+        const y = this.py0 - (j - pipeScroll) * s;
+        ctx.fillRect((px - pr - 2) * s, y, (pr + 2) * 2 * s, 5 * s);
+      }
+    }
+    const dustScroll = p.y * 0.6;
+    ctx.fillStyle = 'rgba(200,255,230,0.25)';
+    for (let i = 0; i < 26; i++) {
+      const dx = WALL + hash(i) * (W - 2 * WALL);
+      const span = h / s + 80;
+      const dy = (((hash(i + 50) * span - dustScroll + Math.sin(this.t * 0.7 + i) * 6) % span) + span) % span;
+      ctx.fillRect(dx * s + Math.sin(this.t * 0.5 + i * 3) * 4 * s, h + 40 - dy * s, 1.6 * s, 1.6 * s);
+    }
+
     // far-off beams (parallax)
     ctx.strokeStyle = 'rgba(181,242,61,0.06)';
     ctx.lineWidth = 6 * s;
@@ -397,8 +431,42 @@ export default class HopGame {
           ctx.fillRect(bx * s, y - rowH * s, 1.5, rowH * s);
         }
       }
+      // some bricks a little lighter or darker, for texture
+      for (let rw = startRow; rw * rowH < top; rw++) {
+        const y = Y(rw * rowH);
+        const off = (rw & 1) * 14;
+        for (let k = 0; k < 4; k++) {
+          const v = hash(rw * 7 + k * 3 + side * 101);
+          if (v > 0.35 && v < 0.75) continue;
+          const bx = side ? W - WALL + off + k * 28 : WALL - 28 - off - k * 28;
+          ctx.fillStyle = v < 0.35 ? 'rgba(0,0,0,0.14)' : 'rgba(255,255,255,0.05)';
+          ctx.fillRect(bx * s + 1.5, y - rowH * s + 1.5, 26.5 * s, rowH * s - 1.5);
+        }
+      }
+      // shade where the shaft meets the wall
+      const edge = side ? W - WALL : WALL;
+      const sh = ctx.createLinearGradient(edge * s, 0, (side ? edge - 22 : edge + 22) * s, 0);
+      sh.addColorStop(0, 'rgba(0,0,0,0.3)');
+      sh.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = sh;
+      ctx.fillRect(side ? (edge - 22) * s : edge * s, 0, 22 * s, h);
       ctx.fillStyle = 'rgba(181,242,61,0.35)';
       ctx.fillRect((side ? W - WALL : WALL - 2) * s, 0, 2 * s, h);
+      // moss tufts on the wall edge
+      for (let rw = Math.floor(bot / 54); rw * 54 < top; rw++) {
+        if (hash(rw * 3 + side * 17) < 0.6) continue;
+        const y = Y(rw * 54 + 20);
+        const ex = (side ? W - WALL : WALL) * s;
+        const dir = side ? -1 : 1;
+        ctx.fillStyle = '#2f5a3a';
+        ctx.beginPath();
+        ctx.ellipse(ex - dir * 1.5 * s, y, 3.5 * s, 8 * s, 0, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = '#467a48';
+        ctx.beginPath();
+        ctx.ellipse(ex - dir * 1 * s, y - 2.5 * s, 2 * s, 4.5 * s, 0, 0, TAU);
+        ctx.fill();
+      }
     }
 
     // spikes

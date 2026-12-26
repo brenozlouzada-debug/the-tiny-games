@@ -843,6 +843,23 @@ export default class ShotGame {
     bg.addColorStop(1, '#120a24');
     g.fillStyle = bg;
     g.fillRect(0, 0, W, H);
+    // a big-top tent behind the course: soft stripes, a spotlight and a string of bulbs along the top
+    for (let x = 0, k = 0; x < W; x += 30, k++) {
+      if (k % 2) continue;
+      g.fillStyle = 'rgba(255,120,170,0.05)';
+      g.beginPath();
+      g.moveTo(W / 2 + (x - W / 2) * 0.25, -10);
+      g.lineTo(x, H);
+      g.lineTo(x + 30, H);
+      g.lineTo(W / 2 + (x + 30 - W / 2) * 0.25, -10);
+      g.closePath();
+      g.fill();
+    }
+    const spot = g.createRadialGradient(W / 2, -40, 10, W / 2, H * 0.4, H * 0.75);
+    spot.addColorStop(0, 'rgba(255,220,240,0.18)');
+    spot.addColorStop(1, 'rgba(255,220,240,0)');
+    g.fillStyle = spot;
+    g.fillRect(0, 0, W, H);
     g.fillStyle = 'rgba(255,200,230,0.07)';
     for (let y = 12; y < H; y += 24) {
       for (let x = 12; x < W; x += 24) {
@@ -850,6 +867,30 @@ export default class ShotGame {
         g.arc(x, y, 1.1, 0, TAU);
         g.fill();
       }
+    }
+    const bulbs = ['#ffd166', '#ff7ab6', '#7ad7ff', '#9cf0a8'];
+    g.strokeStyle = 'rgba(255,255,255,0.25)';
+    g.lineWidth = 1;
+    g.beginPath();
+    for (let x = 0; x <= W; x += 4) {
+      const y = 14 + Math.abs(Math.sin((x / W) * Math.PI * 3)) * 12;
+      if (x === 0) g.moveTo(x, y);
+      else g.lineTo(x, y);
+    }
+    g.stroke();
+    for (let i = 0; i < 18; i++) {
+      const x = 10 + i * ((W - 20) / 17);
+      const y = 14 + Math.abs(Math.sin((x / W) * Math.PI * 3)) * 12 + 4;
+      const c = bulbs[i % bulbs.length];
+      const halo = g.createRadialGradient(x, y, 0, x, y, 11);
+      halo.addColorStop(0, c + '66');
+      halo.addColorStop(1, c + '00');
+      g.fillStyle = halo;
+      g.fillRect(x - 11, y - 11, 22, 22);
+      g.fillStyle = c;
+      g.beginPath();
+      g.arc(x, y, 2.8, 0, TAU);
+      g.fill();
     }
     const fade = g.createLinearGradient(0, H - 70, 0, H);
     fade.addColorStop(0, 'rgba(11,6,22,0)');
@@ -919,6 +960,30 @@ export default class ShotGame {
       g.beginPath();
       roundRectPath(g, r.x, r.y, r.w, r.h, 5);
       g.fill();
+      // panel seams, a lit top edge and a shaded bottom edge
+      g.save();
+      g.beginPath();
+      roundRectPath(g, r.x, r.y, r.w, r.h, 5);
+      g.clip();
+      g.strokeStyle = 'rgba(80,60,150,0.22)';
+      g.lineWidth = 1;
+      for (let yy = r.y + 16; yy < r.y + r.h - 4; yy += 16) {
+        g.beginPath();
+        g.moveTo(r.x, yy);
+        g.lineTo(r.x + r.w, yy);
+        g.stroke();
+      }
+      for (let xx = r.x + 24; xx < r.x + r.w - 4; xx += 24) {
+        g.beginPath();
+        g.moveTo(xx, r.y);
+        g.lineTo(xx, r.y + r.h);
+        g.stroke();
+      }
+      g.fillStyle = 'rgba(60,40,130,0.25)';
+      g.fillRect(r.x, r.y + r.h - 3, r.w, 3);
+      g.restore();
+      g.fillStyle = 'rgba(255,255,255,0.75)';
+      g.fillRect(r.x + 3, r.y + 1.5, r.w - 6, 1.6);
     }
     g.lineCap = 'round';
     for (const [x1, y1, x2, y2] of LEVELS[this.idx].walls || []) {

@@ -462,18 +462,43 @@ export default class MineGame {
     const { w, h, dpr } = this.view;
     const ts = this.ts;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // a meadow at dusk: grassy turf to dig into, dark soil underneath
     const bg = ctx.createLinearGradient(0, 0, 0, h);
-    bg.addColorStop(0, '#171d31');
-    bg.addColorStop(1, '#0b0f1c');
+    bg.addColorStop(0, '#1b3328');
+    bg.addColorStop(1, '#0b1712');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
     if (!this.cells) return;
+    ctx.fillStyle = 'rgba(160,230,150,0.07)';
+    for (let i = 0; i < 90; i++) {
+      const hx = Math.sin(i * 12.9898) * 43758.5453;
+      const hy = Math.sin(i * 78.233) * 12345.678;
+      const x = (hx - Math.floor(hx)) * w;
+      const y = (hy - Math.floor(hy)) * h;
+      ctx.fillRect(x, y, 1.5, 4);
+      ctx.fillRect(x + 2.5, y + 1, 1.5, 3);
+    }
 
     ctx.save();
     ctx.translate(this.shake.x, this.shake.y);
-    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    const BW = ts * this.cols;
+    const BH = ts * this.rows;
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
     ctx.beginPath();
-    roundRectPath(ctx, this.bx - 6, this.by - 6, ts * this.cols + 12, ts * this.rows + 12, 14);
+    roundRectPath(ctx, this.bx - 8, this.by - 4, BW + 16, BH + 16, 16);
+    ctx.fill();
+    const frame = ctx.createLinearGradient(0, this.by - 8, 0, this.by + BH + 8);
+    frame.addColorStop(0, '#6b4a30');
+    frame.addColorStop(1, '#4a3120');
+    ctx.fillStyle = frame;
+    ctx.beginPath();
+    roundRectPath(ctx, this.bx - 8, this.by - 8, BW + 16, BH + 16, 16);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,220,180,0.18)';
+    ctx.fillRect(this.bx + 6, this.by - 6.5, BW - 12, 1.5);
+    ctx.fillStyle = '#2a1e16';
+    ctx.beginPath();
+    roundRectPath(ctx, this.bx - 2, this.by - 2, BW + 4, BH + 4, 11);
     ctx.fill();
 
     const p = this.press;
@@ -490,15 +515,29 @@ export default class MineGame {
       const shown = c.open && this.t >= c.at;
       if (!shown) {
         const pressed = p && p.i === i && !p.fired;
+        const col = i % this.cols;
+        const row = (i / this.cols) | 0;
+        const alt = (col + row) % 2 === 1;
+        ctx.fillStyle = '#2c5a2a';
+        ctx.beginPath();
+        roundRectPath(ctx, x + pad, y + pad + Math.max(1.5, ts * 0.06), ts - pad * 2, ts - pad * 2, rad);
+        ctx.fill();
         const tg = ctx.createLinearGradient(0, y, 0, y + ts);
-        tg.addColorStop(0, pressed ? '#4a5678' : '#61719a');
-        tg.addColorStop(1, pressed ? '#323b58' : '#3e4a6c');
+        tg.addColorStop(0, pressed ? '#4f9a46' : alt ? '#7fd06a' : '#8edb74');
+        tg.addColorStop(1, pressed ? '#3a7a36' : alt ? '#5aae4c' : '#66ba55');
         ctx.fillStyle = tg;
         ctx.beginPath();
-        roundRectPath(ctx, x + pad, y + pad, ts - pad * 2, ts - pad * 2, rad);
+        roundRectPath(ctx, x + pad, y + pad, ts - pad * 2, ts - pad * 2 - Math.max(1.5, ts * 0.06), rad);
         ctx.fill();
-        ctx.fillStyle = 'rgba(255,255,255,0.18)';
+        ctx.fillStyle = 'rgba(255,255,255,0.28)';
         ctx.fillRect(x + pad + rad * 0.6, y + pad + 1.5, ts - pad * 2 - rad * 1.2, Math.max(1.5, ts * 0.05));
+        // a couple of grass blades on each tile
+        if (ts >= 22) {
+          ctx.fillStyle = 'rgba(30,90,30,0.35)';
+          const sd = (i * 37) % 11;
+          ctx.fillRect(x + ts * (0.22 + sd * 0.04), y + ts * 0.58, Math.max(1, ts * 0.05), ts * 0.14);
+          ctx.fillRect(x + ts * (0.3 + sd * 0.04), y + ts * 0.62, Math.max(1, ts * 0.05), ts * 0.1);
+        }
         if (c.flag) this.flag(x, y, ts, c.wrong, clamp((this.t - c.at) / 0.18, 0, 1));
         if (pressed && p.t > 0.08) {
           const k = clamp((p.t - 0.08) / (HOLD - 0.08), 0, 1);
@@ -514,10 +553,16 @@ export default class MineGame {
       const k = clamp((this.t - c.at) / 0.16, 0, 1);
       const sc = 0.7 + 0.3 * k;
       const inset = pad + ((ts - pad * 2) * (1 - sc)) / 2;
-      ctx.fillStyle = c.boom ? '#b8323f' : c.mine ? '#3a2430' : '#1f2539';
+      const alt2 = ((i % this.cols) + ((i / this.cols) | 0)) % 2 === 1;
+      ctx.fillStyle = c.boom ? '#b8323f' : c.mine ? '#3a2430' : alt2 ? '#3b2c22' : '#423126';
       ctx.beginPath();
       roundRectPath(ctx, x + inset, y + inset, ts - inset * 2, ts - inset * 2, rad);
       ctx.fill();
+      if (!c.boom && !c.mine) {
+        // the dug hole is shaded at the top edge
+        ctx.fillStyle = 'rgba(0,0,0,0.25)';
+        ctx.fillRect(x + inset + rad * 0.5, y + inset, ts - inset * 2 - rad, Math.max(1.5, ts * 0.07));
+      }
       if (c.mine) this.mineIcon(x + ts / 2, y + ts / 2, ts * 0.27 * sc);
       else if (c.n) {
         ctx.globalAlpha = k;
