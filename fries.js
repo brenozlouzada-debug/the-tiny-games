@@ -63,23 +63,23 @@ const CAR_COLS = ['#e0403a', '#4a8aff', '#ffd84a', '#e8e8f0', '#4ad08a', '#9a6af
 const CAR_KINDS = {
   sedan: {
     len: 86, head: -16, mirror: -46, wheels: [-54, 54], doors: [-44, 6, 54], handles: [-8, 40],
-    cab: [[-52, -46], [-30, -78], [40, -78], [64, -46]],
-    wins: [[[-45, -48], [-27, -73], [3, -73], [3, -48]], [[9, -48], [9, -73], [37, -73], [55, -48]]],
+    cab: [[-52, -46], [-32, -92], [40, -92], [64, -46]],
+    wins: [[[-46, -48], [-29, -87], [3, -87], [3, -48]], [[9, -48], [9, -87], [37, -87], [56, -48]]],
   },
   hatch: {
     len: 78, head: -14, mirror: -44, wheels: [-50, 50], doors: [-42, 8], handles: [-6],
-    cab: [[-48, -46], [-28, -80], [58, -80], [72, -52], [72, -46]],
-    wins: [[[-42, -48], [-25, -75], [5, -75], [5, -48]], [[11, -48], [11, -75], [55, -75], [65, -52], [65, -48]]],
+    cab: [[-48, -46], [-30, -94], [58, -94], [72, -56], [72, -46]],
+    wins: [[[-43, -48], [-27, -89], [5, -89], [5, -48]], [[11, -48], [11, -89], [55, -89], [65, -56], [65, -48]]],
   },
   van: {
     len: 90, head: -28, mirror: -58, wheels: [-58, 60], doors: [-60, -2, 44], handles: [-16, 30],
-    cab: [[-66, -46], [-52, -96], [90, -96], [90, -46]],
-    wins: [[[-59, -50], [-47, -89], [-7, -89], [-7, -50]], [[1, -58], [1, -89], [40, -89], [40, -58]], [[48, -58], [48, -89], [83, -89], [83, -58]]],
+    cab: [[-66, -46], [-54, -100], [90, -100], [90, -46]],
+    wins: [[[-60, -50], [-49, -93], [-7, -93], [-7, -50]], [[1, -58], [1, -93], [40, -93], [40, -58]], [[48, -58], [48, -93], [83, -93], [83, -58]]],
   },
   pickup: {
     len: 90, head: -20, mirror: -52, wheels: [-58, 58], doors: [-50, 8], handles: [-14], bed: true,
-    cab: [[-56, -46], [-36, -78], [6, -78], [12, -46]],
-    wins: [[[-50, -48], [-33, -73], [2, -73], [2, -48]]],
+    cab: [[-56, -46], [-38, -92], [6, -92], [12, -46]],
+    wins: [[[-50, -48], [-35, -87], [2, -87], [2, -48]]],
   },
 };
 const NEW_SIGNS = [['redeyes', 'eyes3'], ['backwards', 'smile'], ['upside', 'fingers'], ['noeyes', 'neck'], []];
@@ -2091,7 +2091,7 @@ export default class FryGame extends Game {
       poly(w);
       ctx.fill();
     }
-    if (shadowy) this.circle(K.head, -60, 9, '#0e0e14');
+    if (shadowy) this.circle(K.head, -68, 10, '#0e0e14');
     ctx.save();
     for (const w of K.wins) {
       poly(w);
@@ -2184,14 +2184,24 @@ export default class FryGame extends Game {
 
   // the door hides everything below the window, so they look like they're sitting in the car
   drawDriver(ctx, c, dark) {
-    const hx = c.x + CAR_KINDS[c.car.kind].head;
+    const K = CAR_KINDS[c.car.kind];
+    const hx = c.x + K.head;
+    const win = K.wins[0];
     ctx.save();
+    // they sit inside the car, seen through the driver's window
     ctx.beginPath();
-    ctx.rect(hx - 100, LANE - 400, 200, 354);
+    win.forEach(([px, py], i) => (i ? ctx.lineTo(c.x + px, LANE + py) : ctx.moveTo(c.x + px, LANE + py)));
+    ctx.closePath();
+    if (c.tell === 'neck') {
+      // ...except a head on a neck that long, which pokes right out of the car
+      const xs = win.map(([px]) => c.x + px);
+      const topY = LANE + Math.min(...win.map(([, py]) => py));
+      ctx.rect(Math.min(...xs), topY - 300, Math.max(...xs) - Math.min(...xs), 302);
+    }
     ctx.clip();
-    this.drawCustomer(ctx, c, hx, LANE - 64, 0.5, { dark });
+    this.drawCustomer(ctx, c, hx, LANE - 67, 0.34, { dark });
     ctx.restore();
-    if (!dark && c.atWin) this.drawHand(ctx, c, hx + c.look.side * 34, LANE - 45, 0.66);
+    if (!dark && c.atWin) this.drawHand(ctx, c, hx + c.look.side * 22, LANE - 47, 0.5);
   }
 
   // the order over the car at the window (and what drivers say as they leave), on top of the night

@@ -7,6 +7,8 @@ import { Game, TAU, clamp, rand, seeded, fmt } from './kit.js';
 const MAPS = 10;
 const SPEED = 42;
 const CAP = 99;
+const BOOST_AT = 30; // tap one of your hills once it has this many ants...
+const BOOST_TO = 1000; // ...and it instantly has this many
 const COLORS = { 0: '#ff9a3a', 1: '#a070ff', [-1]: '#9a9a8a' };
 const DARK = { 0: '#a85a10', 1: '#5a30b0', [-1]: '#5a5a4a' };
 
@@ -118,6 +120,7 @@ export default class AntsGame extends Game {
       return;
     }
     if (h && h.owner === 0) {
+      if (h.ants >= BOOST_AT && h.ants < BOOST_TO) this.boost(h);
       this.sel = h;
       this.aim = { x: p.x, y: p.y };
     } else this.sel = null;
@@ -125,6 +128,14 @@ export default class AntsGame extends Game {
 
   move(p) {
     if (this.sel) this.aim = { x: p.x, y: p.y };
+  }
+
+  boost(h) {
+    h.ants = BOOST_TO;
+    h.pulse = 1;
+    this.fx.burst(h.x, h.y, { count: 40, colors: ['#ffd84a', COLORS[0], '#ffffff'], speed: 220, life: 0.8, size: 3.5 });
+    this.sfx.powerup();
+    this.env.haptic('success');
   }
 
   up(p, d) {
