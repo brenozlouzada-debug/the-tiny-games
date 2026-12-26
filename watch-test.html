@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="disabled-adaptations" content="watch">
+<title>Tiny Games watch test</title>
+<!-- A plain page for finding out what an Apple Watch can run. No game code loads until "Test the game files" is tapped. -->
+<style>
+  html, body { background: #1b4fd6; }
+  body { margin: 0; padding: 10px 8px 28px; color: #fff; font: 15px/1.3 -apple-system, system-ui, sans-serif; }
+  h1 { margin: 0 0 4px; font-size: 19px; color: #ffe066; }
+  #sum { margin: 0 0 8px; font-size: 13px; font-weight: 700; }
+  ul { list-style: none; margin: 8px 0; padding: 0; }
+  li { display: flex; justify-content: space-between; align-items: center; padding: 5px 7px; margin-bottom: 4px; border-radius: 9px; background: rgba(0, 0, 0, 0.25); font-size: 13px; }
+  li b { flex: none; margin-left: 6px; padding: 1px 6px; border-radius: 6px; background: #c8c8c8; color: #000; font-size: 12px; }
+  li b.ok { background: #6ef08c; }
+  li b.no { background: #ff8a8a; }
+  li b.wait { background: #ffe066; }
+  .btn { display: block; box-sizing: border-box; width: 100%; margin-top: 8px; padding: 9px 6px; border: 0; border-radius: 12px; background: #ffe066; color: #1a1236; font: 700 14px/1.2 -apple-system, system-ui, sans-serif; text-align: center; text-decoration: none; }
+  .btn.alt { background: #fff; }
+  #pic { display: block; margin: 6px auto 0; }
+  #err, #ua { margin: 8px 0 0; font-size: 11px; opacity: 0.85; word-wrap: break-word; }
+  #err { color: #ffd0d0; }
+</style>
+</head>
+<body>
+<h1>Watch test</h1>
+<p id="sum">If you can read this, your watch can open this site.</p>
+<ul>
+  <li><span>Page</span><b class="ok">OK</b></li>
+  <li><span>Code</span><b id="t-js" class="no">No</b></li>
+  <li><span>Modules</span><b id="t-mod" class="no">No</b></li>
+  <li><span>Screen</span><b id="t-size">?</b></li>
+  <li><span>Drawing</span><b id="t-draw">?</b></li>
+  <li><span>Saving</span><b id="t-save">?</b></li>
+  <li><span>Sound</span><b id="t-sound">?</b></li>
+  <li><span>Touch</span><b id="t-touch">?</b></li>
+  <li><span>Layout</span><b id="t-layout">?</b></li>
+  <li><span>Game files</span><b id="t-files">Not yet</b></li>
+</ul>
+<canvas id="pic" width="40" height="40"></canvas>
+<button class="btn" id="go" type="button">Test the game files</button>
+<a class="btn alt" href="./">Open the games</a>
+<p id="err"></p>
+<p id="ua"></p>
+
+<script>
+  // Old-style code on purpose, so it runs on any watch.
+  var errs = [];
+  function el(id) { return document.getElementById(id); }
+  function mark(id, ok, text) {
+    var b = el(id);
+    b.className = ok === true ? 'ok' : ok === false ? 'no' : 'wait';
+    b.textContent = text || (ok ? 'OK' : 'No');
+  }
+  function showErr(msg) {
+    errs.push(msg);
+    el('err').textContent = 'Errors: ' + errs.slice(-4).join(' | ');
+  }
+  window.onerror = function (msg, src, line) {
+    showErr(String(msg) + (src ? ' (' + String(src).split('/').pop() + ':' + line + ')' : ''));
+  };
+  window.addEventListener('unhandledrejection', function (e) { showErr(String(e.reason)); });
+
+  mark('t-js', true);
+  try { mark('t-size', true, innerWidth + ' x ' + innerHeight + ' @' + (window.devicePixelRatio || 1) + 'x'); } catch (e) { mark('t-size', false); }
+
+  try {
+    var cv = el('pic');
+    var cx = cv.getContext('2d');
+    cx.fillStyle = '#ffe066';
+    cx.beginPath();
+    cx.arc(20, 20, 16, 0, Math.PI * 2);
+    cx.fill();
+    cx.fillStyle = '#1a1236';
+    cx.fillRect(13, 14, 4, 6);
+    cx.fillRect(23, 14, 4, 6);
+    var px = cx.getImageData(20, 30, 1, 1).data;
+    mark('t-draw', px[0] > 200 && px[1] > 180);
+  } catch (e) { mark('t-draw', false); showErr('Drawing: ' + e.message); }
+
+  try {
+    localStorage.setItem('tinygames.watchtest', '1');
+    var back = localStorage.getItem('tinygames.watchtest');
+    localStorage.removeItem('tinygames.watchtest');
+    mark('t-save', back === '1');
+  } catch (e) { mark('t-save', false); }
+
+  mark('t-sound', !!(window.AudioContext || window.webkitAudioContext), (window.AudioContext || window.webkitAudioContext) ? 'Yes' : 'No');
+  mark('t-touch', ('ontouchstart' in window) || !!window.PointerEvent, ('ontouchstart' in window) ? 'Touch' : window.PointerEvent ? 'Pointer' : 'No');
+
+  // the games' page is built from boxes pinned to the screen's edges
+  try {
+    var box = document.createElement('div');
+    box.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;inset:0;visibility:hidden;pointer-events:none;';
+    document.body.appendChild(box);
+    var r = box.getBoundingClientRect();
+    var insetOk = !!(window.CSS && CSS.supports && CSS.supports('inset', '0'));
+    mark('t-layout', r.width > 0 && r.height > 0 && insetOk, (r.width > 0 && r.height > 0 ? 'OK' : 'No') + (insetOk ? '' : ' (old)'));
+    document.body.removeChild(box);
+  } catch (e) { mark('t-layout', false); }
+
+  el('ua').textContent = navigator.userAgent;
+  el('sum').textContent = 'Basic test done. Now tap "Test the game files".';
+  el('go').onclick = function () {
+    if (el('t-mod').className !== 'ok') { el('sum').textContent = 'This watch cannot run the code the games are written in.'; }
+  };
+</script>
+
+<script type="module">
+  const $ = (id) => document.getElementById(id);
+  const mark = (id, ok, text) => {
+    const b = $(id);
+    b.className = ok === true ? 'ok' : ok === false ? 'no' : 'wait';
+    b.textContent = text || (ok ? 'OK' : 'No');
+  };
+  mark('t-mod', true);
+
+  let busy = false;
+  $('go').onclick = async () => {
+    if (busy) return;
+    busy = true;
+    $('go').textContent = 'Testing...';
+    $('sum').textContent = 'Loading the game files one by one. This can take a minute.';
+    const t0 = performance.now();
+    let names = [];
+    try {
+      const html = await (await fetch('./index.html', { cache: 'no-store' })).text();
+      const map = /<script type="importmap">([\s\S]*?)<\/script>/.exec(html);
+      names = Object.keys(JSON.parse(map[1]).imports).map((k) => k.replace('./', ''));
+    } catch (e) {
+      mark('t-files', false, 'No list');
+      $('sum').textContent = 'Could not read the list of game files: ' + e.message;
+      $('go').textContent = 'Test the game files';
+      busy = false;
+      return;
+    }
+    let done = 0;
+    for (const n of names) {
+      mark('t-files', null, done + '/' + names.length);
+      try {
+        await import('./' + n);
+        done++;
+      } catch (e) {
+        mark('t-files', false, done + '/' + names.length);
+        $('sum').textContent = 'Stopped at ' + n + ': ' + (e && e.message ? e.message : e);
+        $('go').textContent = 'Test the game files';
+        busy = false;
+        return;
+      }
+    }
+    const secs = ((performance.now() - t0) / 1000).toFixed(1);
+    mark('t-files', true, 'OK ' + secs + 's');
+    $('sum').textContent = 'Everything works! All ' + names.length + ' game files loaded in ' + secs + ' seconds.';
+    $('go').textContent = 'Done';
+  };
+</script>
+</body>
+</html>

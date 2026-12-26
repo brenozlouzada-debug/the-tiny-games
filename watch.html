@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<!-- Apple Watch: use the watch's real screen width -->
+<meta name="disabled-adaptations" content="watch">
+<title>The Tiny Games for Apple Watch</title>
+<meta name="theme-color" content="#1a1236">
+<link rel="icon" type="image/png" sizes="32x32" href="tiny-games-favicon-32.png?v=20261228">
+<!--
+  The watch edition: six of the arcade's tap games, made for a watch screen. Everything is in this one file and kept
+  simple on purpose (an ordinary scrolling page, one plain script, no add-ons), because the watch's web viewer is
+  small and picky. index.html sends screens narrower than 260px here.
+-->
+<style>
+  html, body { margin: 0; padding: 0; background: #1a1236; color: #f7f4ff; font: 14px/1.25 -apple-system, system-ui, "Helvetica Neue", Arial, sans-serif; -webkit-text-size-adjust: 100%; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+  #menu { padding: 8px 6px 18px; }
+  .top { display: flex; align-items: center; margin: 2px 2px 8px; }
+  .top img { flex: none; width: 34px; height: 34px; margin-right: 7px; }
+  .top h1 { margin: 0; font-size: 16px; font-weight: 800; line-height: 1.1; }
+  .top small { display: block; font-size: 10px; font-weight: 700; color: #a99fd2; }
+  .g { display: flex; align-items: center; width: 100%; margin: 0 0 6px; padding: 7px 8px; border: 0; border-radius: 14px; color: #fff; font: inherit; text-align: left; -webkit-appearance: none; appearance: none; touch-action: manipulation; cursor: pointer; }
+  .g svg { flex: none; width: 30px; height: 30px; margin-right: 8px; }
+  .g .t { display: block; min-width: 0; }
+  .g b { display: block; font-size: 14px; font-weight: 800; line-height: 1.15; }
+  .g .t span { display: block; margin-top: 1px; font-size: 10px; font-weight: 700; opacity: 0.88; }
+  .note { display: none; margin: 0 0 8px; padding: 7px 8px; border-radius: 10px; background: #5a2030; font-size: 11px; }
+  .links { margin-top: 10px; text-align: center; font-size: 11px; color: #a99fd2; }
+  .links a { display: block; padding: 5px 4px; color: #c9bfff; }
+  #game { display: none; position: relative; overflow: hidden; }
+  body.playing #menu { display: none; }
+  body.playing #game { display: block; }
+  #cv { display: block; width: 100%; height: 100%; touch-action: none; }
+  #back { position: absolute; left: 4px; top: 4px; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 10px; background: rgba(0, 0, 0, 0.35); -webkit-appearance: none; appearance: none; cursor: pointer; }
+  #back svg { display: block; margin: auto; }
+</style>
+</head>
+<body>
+<div id="menu">
+  <div class="top">
+    <img src="logo.svg?v=20261228" alt="" width="34" height="34">
+    <div><h1>Tiny Games</h1><small>Watch edition</small></div>
+  </div>
+  <p class="note" id="note"></p>
+  <noscript><p class="note" style="display:block">The games need JavaScript, which is turned off here.</p></noscript>
+
+  <button class="g" type="button" data-g="stack" style="background: linear-gradient(135deg, #f5a524, #e0457b)">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="22" width="22" height="6" rx="1.5" fill="#fff"/><rect x="7" y="15" width="18" height="6" rx="1.5" fill="#ffe08a"/><rect x="10" y="8" width="15" height="6" rx="1.5" fill="#fff"/></svg>
+    <span class="t"><b>Sky Stack</b><span data-best="stack" data-hint="Tap to drop">Tap to drop</span></span>
+  </button>
+  <button class="g" type="button" data-g="hop" style="background: linear-gradient(135deg, #5cb82e, #0f7f74)">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="5" height="28" rx="2" fill="#0b4d47"/><rect x="25" y="2" width="5" height="28" rx="2" fill="#0b4d47"/><path d="M25 5l-7 4.5 7 4.5z" fill="#ff5a6e"/><circle cx="13" cy="21" r="5.5" fill="#ffd23f"/><circle cx="12" cy="20" r="1.1" fill="#1a1236"/><circle cx="15.5" cy="20" r="1.1" fill="#1a1236"/></svg>
+    <span class="t"><b>Wall Hop</b><span data-best="hop" data-hint="Tap to leap">Tap to leap</span></span>
+  </button>
+  <button class="g" type="button" data-g="lock" style="background: linear-gradient(135deg, #f2901d, #b8361b)">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#3a1d0c"/><circle cx="16" cy="16" r="10.5" fill="none" stroke="#ffd6a0" stroke-width="1.5" opacity="0.5"/><path d="M16 7.5a8.5 8.5 0 0 1 7 3.7" fill="none" stroke="#4ff0c8" stroke-width="3.5"/><path d="M16 16L22.5 9.5" stroke="#ffd166" stroke-width="2.5" stroke-linecap="round"/><circle cx="16" cy="16" r="3.5" fill="#ff9f43"/></svg>
+    <span class="t"><b>Rhythm Lockpicker</b><span data-best="lock" data-hint="Tap on the pin">Tap on the pin</span></span>
+  </button>
+  <button class="g" type="button" data-g="echo" style="background: linear-gradient(135deg, #b388ff, #4a1fb8)">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="3" width="12" height="12" rx="3" fill="#ff7088"/><rect x="17" y="3" width="12" height="12" rx="3" fill="#7ab0ff"/><rect x="3" y="17" width="12" height="12" rx="3" fill="#66f0a8"/><rect x="17" y="17" width="12" height="12" rx="3" fill="#ffe066"/></svg>
+    <span class="t"><b>Echo</b><span data-best="echo" data-hint="Watch, then repeat">Watch, then repeat</span></span>
+  </button>
+  <button class="g" type="button" data-g="math" style="background: linear-gradient(135deg, #ffcf3a, #c46a10)">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="4" width="26" height="13" rx="4" fill="#fff"/><path d="M8 10.5h6M11 7.5v6" stroke="#1a1236" stroke-width="2.2" stroke-linecap="round"/><path d="M18 9h6M18 12h6" stroke="#1a1236" stroke-width="2" stroke-linecap="round"/><rect x="3" y="20" width="12" height="9" rx="3" fill="#ff7a86"/><rect x="17" y="20" width="12" height="9" rx="3" fill="#62e3a4"/><path d="M7 22.5l4 4M11 22.5l-4 4" stroke="#3a0d14" stroke-width="1.8" stroke-linecap="round"/><path d="M20.5 24.5l2 2 3.5-4" fill="none" stroke="#06301c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span class="t"><b>Math Dash</b><span data-best="math" data-hint="Right or wrong?">Right or wrong?</span></span>
+  </button>
+  <button class="g" type="button" data-g="snap" style="background: linear-gradient(135deg, #ff4a8a, #2a1a5a)">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="10" cy="10" r="6.5" fill="#ff4d5e"/><circle cx="22" cy="10" r="6.5" fill="#3d8bff"/><circle cx="10" cy="22" r="6.5" fill="#2fd07a"/><circle cx="22" cy="22" r="6.5" fill="#ffd23f"/></svg>
+    <span class="t"><b>Color Snap</b><span data-best="snap" data-hint="Tap the word's color">Tap the word's color</span></span>
+  </button>
+
+  <div class="links"><a href="./?full">Phone version</a><a href="watch-test.html">Watch test</a></div>
+</div>
+
+<div id="game">
+  <canvas id="cv"></canvas>
+  <button id="back" type="button" aria-label="Back to the games"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M9 2L4 7l5 5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- little helpers ---------- */
+
+  var TAU = Math.PI * 2;
+  var FONT = '-apple-system, system-ui, "Helvetica Neue", Arial, sans-serif';
+  function rand(a, b) { return a + Math.random() * (b - a); }
+  function ri(a, b) { return Math.floor(a + Math.random() * (b - a + 1)); }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function now() { return Date.now(); }
+  function $(id) { return document.getElementById(id); }
+  function shuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  // the difference between two angles, from -half a turn to +half a turn
+  function angDiff(a, b) {
+    var d = (a - b) % TAU;
+    if (d > Math.PI) d -= TAU;
+    if (d < -Math.PI) d += TAU;
+    return d;
+  }
+
+  function say(msg) {
+    var n = $('note');
+    n.textContent = msg;
+    n.style.display = 'block';
+  }
+  window.onerror = function (msg, src, line) {
+    say('Something went wrong: ' + msg + (line ? ' (line ' + line + ')' : ''));
+  };
+
+  var store = {
+    get: function (k) {
+      try { return parseInt(localStorage.getItem('tinygames.watch.best.' + k), 10) || 0; } catch (e) { return 0; }
+    },
+    set: function (k, v) {
+      try { localStorage.setItem('tinygames.watch.best.' + k, String(v)); } catch (e) { /* not saved, no harm */ }
+    }
+  };
+
+  var cv = $('cv');
+  var ctx = null;
+  try { ctx = cv.getContext('2d'); } catch (e) { ctx = null; }
+
+  var W = 184, H = 224, dpr = 1;
+  var game = null, state = 'menu', score = 0, best = 0, newBest = false;
+  var overAt = 0, raf = 0, last = 0, flash = 0, menuY = 0;
+
+  /* ---------- drawing helpers ---------- */
+
+  function text(s, x, y, size, color, align, weight) {
+    ctx.font = (weight || 800) + ' ' + size + 'px ' + FONT;
+    ctx.fillStyle = color || '#fff';
+    ctx.textAlign = align || 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(s, x, y);
+  }
+  // one line, shrunk to fit
+  function fitText(s, x, y, size, maxW, color, weight) {
+    ctx.font = (weight || 800) + ' ' + size + 'px ' + FONT;
+    var w = ctx.measureText(s).width;
+    if (w > maxW) size = Math.max(8, Math.floor(size * maxW / w));
+    text(s, x, y, size, color, 'center', weight);
+  }
+  // split into lines that fit
+  function wrap(s, size, maxW, weight) {
+    ctx.font = (weight || 700) + ' ' + size + 'px ' + FONT;
+    var words = String(s).split(' '), out = [], cur = '';
+    for (var i = 0; i < words.length; i++) {
+      var t = cur ? cur + ' ' + words[i] : words[i];
+      if (cur && ctx.measureText(t).width > maxW) { out.push(cur); cur = words[i]; } else cur = t;
+    }
+    if (cur) out.push(cur);
+    return out;
+  }
+  function rr(x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+  function inside(x, y, r) { return x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3]; }
+
+  // the card over a game before it starts and after it ends
+  function card(title, body, action) {
+    ctx.fillStyle = 'rgba(10, 6, 30, 0.62)';
+    ctx.fillRect(0, 0, W, H);
+    var x = 8, w = W - 16;
+    var ls = wrap(body, 11, w - 18, 700);
+    var h = 44 + ls.length * 14 + 14;
+    var y = Math.round((H - h) / 2) + 6;
+    rr(x, y, w, h, 14);
+    ctx.fillStyle = '#2a1f5c';
+    ctx.fill();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+    ctx.stroke();
+    fitText(title, W / 2, y + 17, 17, w - 14, '#fff', 800);
+    for (var i = 0; i < ls.length; i++) text(ls[i], W / 2, y + 36 + i * 14, 11, '#d6ceff', 'center', 700);
+    ctx.globalAlpha = 0.65 + 0.35 * Math.sin(now() / 220);
+    fitText(action, W / 2, y + h - 13, 12, w - 14, '#ffd166', 800);
+    ctx.globalAlpha = 1;
+  }
+  function hud() {
+    var s = String(score);
+    ctx.font = '800 14px ' + FONT;
+    var w = Math.max(30, ctx.measureText(s).width + 16);
+    rr(W / 2 - w / 2, 5, w, 21, 10.5);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+    ctx.fill();
+    text(s, W / 2, 16, 14, '#fff', 'center', 800);
+  }
+  // a time-left bar
+  function timeBar(y, f) {
+    rr(10, y, W - 20, 7, 3.5);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
+    ctx.fill();
+    if (f > 0) {
+      rr(10, y, Math.max(7, (W - 20) * f), 7, 3.5);
+      ctx.fillStyle = f > 0.35 ? '#ffd23f' : '#ff6b6b';
+      ctx.fill();
+    }
+  }
+
+  /* ---------- Sky Stack ---------- */
+
+  var stack = {
+    id: 'stack', name: 'Sky Stack', hint: 'Tap to drop the sliding block. Whatever hangs over the edge falls off.',
+    reset: function () {
+      this.bh = Math.max(12, Math.round(H * 0.085));
+      this.full = W * 0.62;
+      this.blocks = [{ x: (W - this.full) / 2, w: this.full }];
+      this.chips = [];
+      this.cam = 0;
+      this.streak = 0;
+      this.perfect = 0;
+      this.stars = [];
+      for (var i = 0; i < 26; i++) this.stars.push({ x: Math.random() * W, y: Math.random() * H, r: Math.random() < 0.3 ? 1.4 : 0.8 });
+      this.spawn();
+    },
+    spawn: function () {
+      var top = this.blocks[this.blocks.length - 1];
+      var fromLeft = this.blocks.length % 2 === 1;
+      this.cur = { x: fromLeft ? -top.w * 0.25 : W - top.w * 0.75, w: top.w, dir: fromLeft ? 1 : -1 };
+      this.speed = W * Math.min(1.25, 0.5 + (this.blocks.length - 1) * 0.035);
+    },
+    color: function (i) { return 'hsl(' + ((28 + i * 13) % 360) + ', 80%, 62%)'; },
+    settle: function (dt) {
+      for (var i = this.chips.length - 1; i >= 0; i--) {
+        var c = this.chips[i];
+        c.vy += 900 * dt;
+        c.dy += c.vy * dt;
+        if (c.dy > H * 2) this.chips.splice(i, 1);
+      }
+      var want = Math.max(0, this.blocks.length * this.bh - H * 0.44);
+      this.cam += (want - this.cam) * Math.min(1, dt * 5);
+      if (this.perfect > 0) this.perfect -= dt;
+    },
+    update: function (dt) {
+      var c = this.cur;
+      if (c) {
+        c.x += c.dir * this.speed * dt;
+        var lo = -c.w * 0.25, hi = W - c.w * 0.75;
+        if (c.x < lo) { c.x = lo; c.dir = 1; }
+        if (c.x > hi) { c.x = hi; c.dir = -1; }
+      }
+      this.settle(dt);
+    },
+    idle: function (dt) { this.settle(dt); },
+    tap: function () {
+      var c = this.cur;
+      if (!c) return;
+      var top = this.blocks[this.blocks.length - 1];
+      var n = this.blocks.length;
+      var l = Math.max(c.x, top.x), r = Math.min(c.x + c.w, top.x + top.w);
+      if (r - l < 2) {
+        this.chips.push({ x: c.x, w: c.w, f: n, dy: 0, vy: 0 });
+        this.cur = null;
+        this.why = 'The block missed the tower.';
+        end();
+        return;
+      }
+      if (Math.abs(c.x - top.x) <= Math.max(2, W * 0.018)) {
+        // dead on: snaps into place, and three in a row grows the block back
+        this.streak++;
+        var w = top.w;
+        if (this.streak >= 3) w = Math.min(this.full, w + W * 0.05);
+        this.blocks.push({ x: top.x - (w - top.w) / 2, w: w });
+        this.perfect = 0.6;
+      } else {
+        this.streak = 0;
+        if (c.x < l) this.chips.push({ x: c.x, w: l - c.x, f: n, dy: 0, vy: 0 });
+        if (c.x + c.w > r) this.chips.push({ x: r, w: c.x + c.w - r, f: n, dy: 0, vy: 0 });
+        this.blocks.push({ x: l, w: r - l });
+      }
+      score = this.blocks.length - 1;
+      this.spawn();
+    },
+    block: function (x, y, w, h, i) {
+      ctx.fillStyle = this.color(i);
+      ctx.fillRect(x, y, w, h - 1);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+      ctx.fillRect(x, y, w, 3);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.16)';
+      ctx.fillRect(x, y + h - 4, w, 3);
+    },
+    draw: function () {
+      var g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, '#120c38');
+      g.addColorStop(1, '#4b2f8c');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+      for (var i = 0; i < this.stars.length; i++) {
+        var s = this.stars[i];
+        ctx.fillRect(s.x, (s.y + this.cam * 0.25) % H, s.r, s.r);
+      }
+      var bh = this.bh, gy = H * 0.86 + this.cam;
+      if (gy < H) {
+        ctx.fillStyle = '#23194d';
+        ctx.fillRect(0, gy, W, H - gy);
+      }
+      for (var k = 0; k < this.blocks.length; k++) {
+        var b = this.blocks[k], y0 = gy - (k + 1) * bh;
+        if (y0 > H || y0 + bh < 0) continue;
+        this.block(b.x, y0, b.w, bh, k);
+      }
+      if (this.cur) this.block(this.cur.x, gy - (this.blocks.length + 1) * bh, this.cur.w, bh, this.blocks.length);
+      for (var j = 0; j < this.chips.length; j++) {
+        var c = this.chips[j];
+        this.block(c.x, gy - (c.f + 1) * bh + c.dy, c.w, bh, c.f);
+      }
+      if (this.perfect > 0) {
+        ctx.globalAlpha = Math.min(1, this.perfect * 2);
+        text(this.streak >= 3 ? 'Perfect! Growing' : 'Perfect!', W / 2, gy - (this.blocks.length + 2.4) * bh, 13, '#ffe066', 'center', 800);
+        ctx.globalAlpha = 1;
+      }
+    }
+  };
+
+  /* ---------- Wall Hop ---------- */
+
+  var hop = {
+    id: 'hop', name: 'Wall Hop', hint: 'Tap to leap to the other wall. Dodge the spikes.',
+    reset: function () {
+      this.m = Math.round(W * 0.06);
+      this.r = Math.max(8, Math.round(W * 0.06));
+      this.d = W * 0.16;
+      this.side = 0;
+      this.from = 0;
+      this.t = 1;
+      this.py = H * 0.7;
+      this.spikes = [{ side: 1, y: H * 0.12, len: H * 0.12, passed: false }];
+      this.gap = 0.9;
+      this.scroll = 0;
+    },
+    // where the hopper is across the screen (it moves in a straight line, so a tap in mid-air just turns it back)
+    px: function () {
+      var a = this.m + this.r, b = W - this.m - this.r;
+      var from = this.from === 0 ? a : b, to = this.side === 0 ? a : b;
+      return from + (to - from) * clamp(this.t, 0, 1);
+    },
+    update: function (dt) {
+      var v = H * (0.34 + Math.min(0.55, score * 0.014));
+      if (this.t < 1) this.t = Math.min(1, this.t + dt / 0.2);
+      this.scroll += v * dt;
+      this.gap -= dt;
+      if (this.gap <= 0) {
+        var prev = this.spikes[this.spikes.length - 1];
+        var side = prev && Math.random() < 0.6 ? 1 - prev.side : ri(0, 1);
+        this.spikes.push({ side: side, y: -H * 0.2, len: rand(H * 0.09, H * 0.17), passed: false });
+        this.gap = Math.max(0.42, 0.95 - score * 0.012) * rand(0.85, 1.25);
+      }
+      var px = this.px(), py = this.py, r = this.r;
+      for (var i = this.spikes.length - 1; i >= 0; i--) {
+        var s = this.spikes[i];
+        s.y += v * dt;
+        if (!s.passed && s.y > py + r) { s.passed = true; score++; }
+        if (s.y > H + 10) { this.spikes.splice(i, 1); continue; }
+        if (py + r * 0.7 < s.y || py - r * 0.7 > s.y + s.len) continue;
+        var yy = clamp(py, s.y, s.y + s.len);
+        var depth = this.d * (1 - Math.abs(yy - (s.y + s.len / 2)) / (s.len / 2));
+        var room = s.side === 0 ? (px - r) - this.m : (W - this.m) - (px + r);
+        if (room < depth - 2) {
+          this.why = 'Ouch, a spike!';
+          end();
+          return;
+        }
+      }
+    },
+    tap: function () {
+      this.from = this.side;
+      this.side = 1 - this.side;
+      this.t = this.t < 1 ? 1 - this.t : 0;
+    },
+    draw: function () {
+      var g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, '#0b2a2c');
+      g.addColorStop(1, '#14452f');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+      var m = this.m;
+      ctx.fillStyle = '#1d6b4f';
+      ctx.fillRect(0, 0, m, H);
+      ctx.fillRect(W - m, 0, m, H);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+      var step = 22, off = this.scroll % step;
+      for (var y = -step + off; y < H; y += step) {
+        ctx.fillRect(0, y, m, 8);
+        ctx.fillRect(W - m, y, m, 8);
+      }
+      for (var i = 0; i < this.spikes.length; i++) {
+        var s = this.spikes[i], x0 = s.side === 0 ? m : W - m, dir = s.side === 0 ? 1 : -1;
+        ctx.beginPath();
+        ctx.moveTo(x0, s.y);
+        ctx.lineTo(x0 + dir * this.d, s.y + s.len / 2);
+        ctx.lineTo(x0, s.y + s.len);
+        ctx.closePath();
+        ctx.fillStyle = '#ff5a6e';
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = '#ffd0d6';
+        ctx.stroke();
+      }
+      var t = clamp(this.t, 0, 1);
+      var px = this.px(), py = this.py - Math.sin(t * Math.PI) * 6, r = this.r;
+      var look = t < 1 ? (this.side === 1 ? 1 : -1) : (this.side === 0 ? 1 : -1);
+      // the hopper: an orange critter with two little ears and big eyes that look where it is going
+      ctx.fillStyle = '#ff9a3d';
+      ctx.beginPath();
+      ctx.moveTo(px - r * 0.75, py - r * 0.55);
+      ctx.lineTo(px - r * 0.5, py - r * 1.25);
+      ctx.lineTo(px - r * 0.1, py - r * 0.8);
+      ctx.moveTo(px + r * 0.75, py - r * 0.55);
+      ctx.lineTo(px + r * 0.5, py - r * 1.25);
+      ctx.lineTo(px + r * 0.1, py - r * 0.8);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(px, py, r, 0, TAU);
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = '#7a3210';
+      ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.arc(px - r * 0.36, py - r * 0.15, r * 0.34, 0, TAU);
+      ctx.arc(px + r * 0.36, py - r * 0.15, r * 0.34, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = '#1a1236';
+      ctx.beginPath();
+      ctx.arc(px - r * 0.36 + look * r * 0.14, py - r * 0.12, r * 0.17, 0, TAU);
+      ctx.arc(px + r * 0.36 + look * r * 0.14, py - r * 0.12, r * 0.17, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = '#ffd6b0';
+      ctx.beginPath();
+      ctx.ellipse(px, py + r * 0.5, r * 0.36, r * 0.22, 0, 0, TAU);
+      ctx.fill();
+    }
+  };
+
+  /* ---------- Rhythm Lockpicker ---------- */
+
+  var lock = {
+    id: 'lock', name: 'Rhythm Lockpicker', hint: 'Tap when the needle is on the green pin. Miss three and the alarm goes off.',
+    reset: function () {
+      this.a = -Math.PI / 2;
+      this.dir = 1;
+      this.spd = 2.1;
+      this.hw = 0.32;
+      this.lives = 3;
+      this.hit = 0;
+      this.miss = 0;
+      this.target();
+    },
+    target: function () {
+      this.t = this.a + this.dir * rand(score === 0 ? 2.4 : 1.3, 4.4);   // the first pin gives you time to get ready
+      this.inZone = false;
+    },
+    tick: function (dt) {
+      if (this.hit > 0) this.hit -= dt;
+      if (this.miss > 0) this.miss -= dt;
+    },
+    update: function (dt) {
+      this.tick(dt);
+      this.a += this.dir * this.spd * dt;
+      var on = Math.abs(angDiff(this.a, this.t)) <= this.hw;
+      if (on) this.inZone = true;
+      else if (this.inZone) this.fail();   // the needle went past the pin
+    },
+    idle: function (dt) { this.tick(dt); },
+    tap: function () {
+      if (Math.abs(angDiff(this.a, this.t)) <= this.hw) {
+        score++;
+        this.hit = 0.3;
+        this.spd = Math.min(5, this.spd + 0.12);
+        this.hw = Math.max(0.15, this.hw - 0.007);
+        this.dir = -this.dir;
+        this.target();
+      } else this.fail();
+    },
+    fail: function () {
+      this.lives--;
+      this.miss = 0.4;
+      flash = Math.max(flash, 0.25);
+      if (this.lives <= 0) {
+        this.why = 'The alarm went off!';
+        end();
+        return;
+      }
+      this.target();
+    },
+    draw: function () {
+      ctx.fillStyle = '#1e1238';
+      ctx.fillRect(0, 0, W, H);
+      var cx = W / 2, cy = H * 0.53, R = Math.min(W * 0.38, H * 0.33);
+      rr(cx - R - 10, cy - R - 10, 2 * R + 20, 2 * R + 20, 18);
+      ctx.fillStyle = this.miss > 0 ? '#5a2030' : '#3a2a6a';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, TAU);
+      ctx.fillStyle = '#251848';
+      ctx.fill();
+      ctx.lineWidth = this.hit > 0 ? 4 : 2;
+      ctx.strokeStyle = this.hit > 0 ? '#4ff0c8' : '#7a66d8';
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+      ctx.lineWidth = 1.5;
+      for (var i = 0; i < 12; i++) {
+        var k = i / 12 * TAU;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(k) * R * 0.86, cy + Math.sin(k) * R * 0.86);
+        ctx.lineTo(cx + Math.cos(k) * R * 0.95, cy + Math.sin(k) * R * 0.95);
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.arc(cx, cy, R * 0.72, this.t - this.hw, this.t + this.hw);
+      ctx.lineWidth = R * 0.2;
+      ctx.strokeStyle = '#4ff0c8';
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + Math.cos(this.a) * R * 0.92, cy + Math.sin(this.a) * R * 0.92);
+      ctx.lineWidth = 3.5;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#ffd166';
+      ctx.stroke();
+      ctx.lineCap = 'butt';
+      ctx.beginPath();
+      ctx.arc(cx, cy, R * 0.22, 0, TAU);
+      ctx.fillStyle = '#ff9f43';
+      ctx.fill();
+      for (var j = 0; j < 3; j++) {
+        ctx.beginPath();
+        ctx.arc(cx + (j - 1) * 13, H - 11, 4.5, 0, TAU);
+        ctx.fillStyle = j < this.lives ? '#ff6b81' : 'rgba(255, 255, 255, 0.18)';
+        ctx.fill();
+      }
+    }
+  };
+
+  /* ---------- Echo ---------- */
+
+  var PADS = [['#b8304a', '#ff7088'], ['#2852b8', '#7ab0ff'], ['#1e8a52', '#66f0a8'], ['#b08410', '#ffe066']];
+  var echo = {
+    id: 'echo', name: 'Echo', hint: 'Watch the pads light up, then tap them in the same order.',
+    reset: function () {
+      this.seq = [ri(0, 3)];
+      this.i = 0;
+      this.phase = 'wait';
+      this.timer = 0.6;
+      this.lit = -1;
+      this.litT = 0;
+    },
+    rects: function () {
+      var top = 30, g = 6, w = (W - 12 - g) / 2, h = (H - top - 6 - g) / 2;
+      return [[6, top, w, h], [6 + w + g, top, w, h], [6, top + h + g, w, h], [6 + w + g, top + h + g, w, h]];
+    },
+    fade: function (dt) {
+      if (this.litT > 0) {
+        this.litT -= dt;
+        if (this.litT <= 0) this.lit = -1;
+      }
+    },
+    update: function (dt) {
+      this.fade(dt);
+      if (this.phase === 'wait') {
+        this.timer -= dt;
+        if (this.timer <= 0) { this.phase = 'show'; this.i = 0; this.timer = 0; }
+      } else if (this.phase === 'show') {
+        this.timer -= dt;
+        if (this.timer <= 0) {
+          if (this.i >= this.seq.length) {
+            this.phase = 'input';
+            this.i = 0;
+          } else {
+            var on = Math.max(0.22, 0.48 - this.seq.length * 0.02);
+            this.lit = this.seq[this.i++];
+            this.litT = on;
+            this.timer = on + 0.16;
+          }
+        }
+      }
+    },
+    idle: function (dt) { this.fade(dt); },
+    tap: function (x, y) {
+      if (this.phase !== 'input') return;
+      var rs = this.rects();
+      for (var k = 0; k < 4; k++) {
+        if (!inside(x, y, rs[k])) continue;
+        this.lit = k;
+        this.litT = 0.18;
+        if (k !== this.seq[this.i]) {
+          this.why = 'Wrong pad!';
+          end();
+          return;
+        }
+        this.i++;
+        if (this.i >= this.seq.length) {
+          score = this.seq.length;
+          this.seq.push(ri(0, 3));
+          this.phase = 'wait';
+          this.timer = 0.75;
+        }
+        return;
+      }
+    },
+    draw: function () {
+      ctx.fillStyle = '#160f34';
+      ctx.fillRect(0, 0, W, H);
+      var rs = this.rects();
+      for (var k = 0; k < 4; k++) {
+        var r = rs[k], on = this.lit === k;
+        rr(r[0], r[1], r[2], r[3], 12);
+        ctx.fillStyle = PADS[k][on ? 1 : 0];
+        ctx.fill();
+        if (on) {
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = '#fff';
+          ctx.stroke();
+        }
+      }
+      var go = this.phase === 'input';
+      var cx = W / 2, cy = rs[2][1] - 3;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 18, 0, TAU);
+      ctx.fillStyle = '#160f34';
+      ctx.fill();
+      text(go ? 'Go!' : 'Watch', cx, cy, go ? 12 : 9, go ? '#66f0a8' : '#cfc6ff', 'center', 800);
+    }
+  };
+
+  /* ---------- Math Dash ---------- */
+
+  var math = {
+    id: 'math', name: 'Math Dash', hint: 'Is the sum right? Tap the check if it is, or the X if it is not.',
+    reset: function () {
+      this.q = null;
+      this.time = 1;
+      this.max = 1;
+      this.ok = 0;
+    },
+    start: function () { this.next(); },
+    next: function () {
+      var lv = score, r = Math.random(), a, b, op, c;
+      if (lv < 6 || r < 0.45) { a = ri(1, 9 + lv); b = ri(1, 9 + lv); op = '+'; c = a + b; }
+      else if (lv < 14 || r < 0.75) { a = ri(5, 12 + lv); b = ri(1, a); op = '-'; c = a - b; }
+      else { a = ri(2, 9); b = ri(2, 9); op = '×'; c = a * b; }
+      var right = Math.random() < 0.5, shown = c;
+      if (!right) {
+        var d = ri(1, 3) * (Math.random() < 0.5 ? -1 : 1);
+        shown = c + d < 0 ? c - d : c + d;
+      }
+      this.q = { s: a + ' ' + op + ' ' + b + ' = ' + shown, ok: right };
+      this.max = Math.max(1.6, 4 - lv * 0.08);
+      this.time = this.max;
+    },
+    btns: function () {
+      var y = Math.round(H * 0.6), h = H - y - 8, w = (W - 18) / 2;
+      return [[6, y, w, h], [12 + w, y, w, h]];
+    },
+    update: function (dt) {
+      if (this.ok > 0) this.ok -= dt;
+      this.time -= dt;
+      if (this.time <= 0) {
+        this.time = 0;
+        this.why = 'Too slow!';
+        end();
+      }
+    },
+    tap: function (x, y) {
+      if (!this.q) return;
+      var b = this.btns();
+      if (y < b[0][1] - 8) return;
+      var saysRight = x >= W / 2;
+      if (saysRight === this.q.ok) {
+        score++;
+        this.ok = 0.25;
+        this.next();
+      } else {
+        this.why = this.q.ok ? 'That one was right.' : 'That one was wrong.';
+        end();
+      }
+    },
+    draw: function () {
+      ctx.fillStyle = '#1c1440';
+      ctx.fillRect(0, 0, W, H);
+      if (this.ok > 0) {
+        ctx.fillStyle = 'rgba(94, 224, 160, ' + (this.ok * 0.8) + ')';
+        ctx.fillRect(0, 0, W, H);
+      }
+      rr(8, H * 0.17, W - 16, H * 0.27, 14);
+      ctx.fillStyle = '#fffaf0';
+      ctx.fill();
+      fitText(this.q ? this.q.s : '2 + 3 = 5', W / 2, H * 0.305, 26, W - 30, '#1a1236', 900);
+      timeBar(H * 0.49, this.q ? clamp(this.time / this.max, 0, 1) : 1);
+      var b = this.btns();
+      rr(b[0][0], b[0][1], b[0][2], b[0][3], 14);
+      ctx.fillStyle = '#ff7a86';
+      ctx.fill();
+      rr(b[1][0], b[1][1], b[1][2], b[1][3], 14);
+      ctx.fillStyle = '#62e3a4';
+      ctx.fill();
+      var cx = b[0][0] + b[0][2] / 2, cy = b[0][1] + b[0][3] / 2, k = Math.min(b[0][2], b[0][3]) * 0.2;
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#3a0d14';
+      ctx.beginPath();
+      ctx.moveTo(cx - k, cy - k); ctx.lineTo(cx + k, cy + k);
+      ctx.moveTo(cx + k, cy - k); ctx.lineTo(cx - k, cy + k);
+      ctx.stroke();
+      cx = b[1][0] + b[1][2] / 2;
+      ctx.strokeStyle = '#06301c';
+      ctx.beginPath();
+      ctx.moveTo(cx - k * 1.1, cy);
+      ctx.lineTo(cx - k * 0.3, cy + k * 0.85);
+      ctx.lineTo(cx + k * 1.2, cy - k * 0.9);
+      ctx.stroke();
+      ctx.lineCap = 'butt';
+      ctx.lineJoin = 'miter';
+    }
+  };
+
+  /* ---------- Color Snap ---------- */
+
+  var COLS = [['RED', '#ff4d5e'], ['BLUE', '#3d8bff'], ['GREEN', '#2fd07a'], ['YELLOW', '#ffd23f'], ['PURPLE', '#a970ff'], ['ORANGE', '#ff9a3d']];
+  var snap = {
+    id: 'snap', name: 'Color Snap', hint: 'Tap the color the word says, not the color it is painted in.',
+    reset: function () {
+      this.word = -1;
+      this.ink = -1;
+      this.tiles = [0, 1, 2, 3];
+      this.time = 1;
+      this.max = 1;
+      this.ok = 0;
+    },
+    start: function () { this.next(); },
+    next: function () {
+      var pool = shuffle([0, 1, 2, 3, 4, 5]);
+      var word = pool[ri(0, 3)];
+      this.tiles = pool.slice(0, 4);
+      this.word = word;
+      if (score < 2) this.ink = -1;
+      else {
+        var others = pool.filter(function (c) { return c !== word; });
+        this.ink = others[ri(0, others.length - 1)];
+      }
+      this.max = Math.max(1.3, 3.2 - score * 0.07);
+      this.time = this.max;
+    },
+    rects: function () {
+      var y0 = Math.round(H * 0.45), g = 6, w = (W - 12 - g) / 2, h = (H - y0 - 6 - g) / 2;
+      return [[6, y0, w, h], [6 + w + g, y0, w, h], [6, y0 + h + g, w, h], [6 + w + g, y0 + h + g, w, h]];
+    },
+    update: function (dt) {
+      if (this.ok > 0) this.ok -= dt;
+      this.time -= dt;
+      if (this.time <= 0) {
+        this.time = 0;
+        this.why = 'Too slow!';
+        end();
+      }
+    },
+    tap: function (x, y) {
+      if (this.word < 0) return;
+      var rs = this.rects();
+      for (var k = 0; k < 4; k++) {
+        if (!inside(x, y, rs[k])) continue;
+        if (this.tiles[k] === this.word) {
+          score++;
+          this.ok = 0.2;
+          this.next();
+        } else {
+          this.why = 'That was ' + COLS[this.tiles[k]][0].toLowerCase() + '.';
+          end();
+        }
+        return;
+      }
+    },
+    draw: function () {
+      ctx.fillStyle = '#17112e';
+      ctx.fillRect(0, 0, W, H);
+      if (this.ok > 0) {
+        ctx.fillStyle = 'rgba(255, 255, 255, ' + (this.ok * 0.5) + ')';
+        ctx.fillRect(0, 0, W, H);
+      }
+      var word = this.word < 0 ? 'READY' : COLS[this.word][0];
+      var ink = this.word < 0 || this.ink < 0 ? '#ffffff' : COLS[this.ink][1];
+      fitText(word, W / 2, H * 0.25, 28, W - 24, ink, 900);
+      timeBar(H * 0.37, this.word < 0 ? 1 : clamp(this.time / this.max, 0, 1));
+      var rs = this.rects();
+      for (var k = 0; k < 4; k++) {
+        var r = rs[k];
+        rr(r[0], r[1], r[2], r[3], 12);
+        ctx.fillStyle = COLS[this.tiles[k]][1];
+        ctx.fill();
+      }
+    }
+  };
+
+  var GAMES = { stack: stack, hop: hop, lock: lock, echo: echo, math: math, snap: snap };
+
+  /* ---------- running a game ---------- */
+
+  function size() {
+    W = Math.max(120, window.innerWidth || document.documentElement.clientWidth || 184);
+    H = Math.max(120, window.innerHeight || document.documentElement.clientHeight || 224);
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    $('game').style.height = H + 'px';
+    cv.width = Math.round(W * dpr);
+    cv.height = Math.round(H * dpr);
+  }
+
+  function open(id) {
+    if (!ctx) {
+      say('This watch cannot draw the games, sorry.');
+      return;
+    }
+    game = GAMES[id];
+    if (!game) return;
+    menuY = window.pageYOffset || 0;
+    document.body.className = 'playing';
+    window.scrollTo(0, 0);
+    size();
+    best = store.get(id);
+    score = 0;
+    flash = 0;
+    game.why = '';
+    game.reset();
+    state = 'ready';
+    last = 0;
+    if (!raf) raf = requestAnimationFrame(frame);
+  }
+
+  function close() {
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0;
+    game = null;
+    state = 'menu';
+    document.body.className = '';
+    showBests();
+    window.scrollTo(0, menuY);
+  }
+
+  function end() {
+    if (state !== 'play') return;
+    state = 'over';
+    overAt = now();
+    flash = Math.max(flash, 0.3);
+    newBest = score > best;
+    if (newBest) {
+      best = score;
+      store.set(game.id, best);
+    }
+  }
+
+  function tap(x, y) {
+    if (!game) return;
+    if (state === 'ready') {
+      state = 'play';
+      if (game.start) game.start();
+      return;
+    }
+    if (state === 'over') {
+      if (now() - overAt < 600) return;   // so a late tap doesn't skip the score
+      score = 0;
+      game.why = '';
+      game.reset();
+      state = 'play';
+      if (game.start) game.start();
+      return;
+    }
+    game.tap(x, y);
+  }
+
+  function frame(t) {
+    raf = requestAnimationFrame(frame);
+    if (!game) return;
+    var dt = last ? Math.min(0.05, Math.max(0, (t - last) / 1000)) : 1 / 60;
+    last = t;
+    if (state === 'play') game.update(dt);
+    else if (game.idle) game.idle(dt);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    game.draw();
+    if (flash > 0) {
+      flash -= dt;
+      ctx.fillStyle = 'rgba(255, 70, 90, ' + Math.max(0, flash) + ')';
+      ctx.fillRect(0, 0, W, H);
+    }
+    hud();
+    if (state === 'ready') {
+      card(game.name, game.hint + (best ? ' Best: ' + best + '.' : ''), 'Tap to start');
+    } else if (state === 'over') {
+      card('Game over', (game.why ? game.why + ' ' : '') + 'Score ' + score + '. ' + (newBest ? 'New best!' : 'Best ' + best + '.'), 'Tap to play again');
+    }
+  }
+
+  /* ---------- the menu and taps ---------- */
+
+  function showBests() {
+    var spans = document.querySelectorAll('[data-best]');
+    for (var i = 0; i < spans.length; i++) {
+      var b = store.get(spans[i].getAttribute('data-best'));
+      spans[i].textContent = b ? 'Best ' + b : spans[i].getAttribute('data-hint');
+    }
+  }
+
+  var buttons = document.querySelectorAll('.g');
+  for (var i = 0; i < buttons.length; i++) {
+    buttons[i].addEventListener('click', function () { open(this.getAttribute('data-g')); });
+  }
+  $('back').addEventListener('click', close);
+
+  var pressed = false;   // once a touch or pointer press is seen, plain clicks are ignored
+  function where(e) {
+    var r = cv.getBoundingClientRect();
+    var p = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]) || e;
+    return { x: p.clientX - r.left, y: p.clientY - r.top };
+  }
+  function press(e) {
+    if (e.cancelable) e.preventDefault();
+    pressed = true;
+    var p = where(e);
+    tap(p.x, p.y);
+  }
+  if (window.PointerEvent) {
+    cv.addEventListener('pointerdown', press);
+  } else {
+    cv.addEventListener('touchstart', press, { passive: false });
+    cv.addEventListener('mousedown', press);
+  }
+  cv.addEventListener('click', function (e) {
+    if (pressed) return;
+    var p = where(e);
+    tap(p.x, p.y);
+  });
+
+  window.addEventListener('resize', function () {
+    if (!game) return;
+    size();
+    if (state !== 'play') {
+      game.why = '';
+      game.reset();
+    }
+  });
+
+  if (!ctx) say('This watch cannot draw the games, sorry.');
+  showBests();
+})();
+</script>
+</body>
+</html>

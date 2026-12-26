@@ -194,7 +194,7 @@ Upload a changed file with the **same name** (it replaces the old one) and commi
 - **Tilt:** iOS asks for motion permission when you tap **Play with tilt** or the **Tilt** button (this needs HTTPS, which GitHub Pages provides). If you denied it, close the app fully and try again. The curve bar always works as a fallback.
 - **Pictures:** every picture in the games is drawn in code by the art-*.js files, so nothing depends on the phone's emoji, and the games look the same on every device.
 - **Scores:** a Home Screen app keeps its own storage, separate from Safari, so scores don't carry over between the two.
-- **Apple Watch:** the watch has no Safari, so send yourself the site's link in Messages and tap it on the watch. The page then switches to a watch layout: a compact game list, a thin top bar and smaller cards. The games are made for a tall phone screen, so on the watch they show smaller; tap and drag games play best. Turn the Digital Crown to scroll lists and cards.
+- **Apple Watch:** the watch has no Safari. Open the site in a watch browser app such as Wafari, or send yourself the link in Messages and tap it on the watch. Watch-sized screens go straight to **watch.html**, the watch edition. It has six tap games made for the small screen: Sky Stack, Wall Hop, Rhythm Lockpicker, Echo, Math Dash and Color Snap. It's a single light file, because the watch can't handle the full arcade's page. Its **Phone version** link opens the full arcade anyway (the address ends in `?full`). If the watch shows a black screen, open **watch-test.html**; it checks one at a time what the watch can run.
 
 ## Run it locally (optional, on a computer)
 ES modules need a web server, not `file://`:

@@ -5,6 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <!-- Apple Watch: use the watch's real screen width instead of shrinking the phone page (see style.css) -->
   <meta name="disabled-adaptations" content="watch">
+  <!-- Apple Watch and other tiny screens open the watch edition (watch.html) instead, before anything heavy loads.
+       Add ?full to the address to open this page anyway. -->
+  <script>
+    (function () {
+      try {
+        var w = Math.min(window.innerWidth || 9999, (window.screen && screen.width) || 9999);
+        if (w < 260 && !/[?&]full\b/.test(location.search)) location.replace('watch.html');
+      } catch (e) { /* stay here */ }
+    })();
+  </script>
   <title>The Tiny Games</title>
   <meta name="description" content="Fifty-four pocket-sized games: Marble Golf, Rhythm Lockpicker, Color-Chain Pop, Ink Path, Trick Shot, Sky Stack, Wall Hop, Echo, Brick Bounce, Mine Field, Dirt Rich, Candy Works, Speed Rush, Block Fit, Reel In, Buzzer Beater, Strike Lane, Math Dash, Hidden Words, Pair Up, Note Rain, Bottle Band, Melody Mender, Groove Copy, Chime Drop, Pitch Climb, Fast Paws, Toast Pop, Laser Dodge, Juggle Jam, Traffic Cop, Sort Rush, Robo Route, Rope Duel, Snowball Fort, Ant Hills, Lane Clash, Garden Guard, Music Box, Spin Art, Kaleido, Sand Box, Sky Show, Domino Run, Orbit Hop, Spot Kick, Bullseye, Color Snap, Koi Pond, Bubble Wrap, Chess, Egg Heist, Boo Street and Fry Night.">
   <meta name="theme-color" content="#110c24">
