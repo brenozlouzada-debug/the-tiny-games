@@ -3,6 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <!-- Apple Watch: use the watch's real screen width instead of shrinking the phone page (see style.css) -->
+  <meta name="disabled-adaptations" content="watch">
   <title>The Tiny Games</title>
   <meta name="description" content="Fifty-four pocket-sized games: Marble Golf, Rhythm Lockpicker, Color-Chain Pop, Ink Path, Trick Shot, Sky Stack, Wall Hop, Echo, Brick Bounce, Mine Field, Dirt Rich, Candy Works, Speed Rush, Block Fit, Reel In, Buzzer Beater, Strike Lane, Math Dash, Hidden Words, Pair Up, Note Rain, Bottle Band, Melody Mender, Groove Copy, Chime Drop, Pitch Climb, Fast Paws, Toast Pop, Laser Dodge, Juggle Jam, Traffic Cop, Sort Rush, Robo Route, Rope Duel, Snowball Fort, Ant Hills, Lane Clash, Garden Guard, Music Box, Spin Art, Kaleido, Sand Box, Sky Show, Domino Run, Orbit Hop, Spot Kick, Bullseye, Color Snap, Koi Pond, Bubble Wrap, Chess, Egg Heist, Boo Street and Fry Night.">
   <meta name="theme-color" content="#110c24">
@@ -24,72 +26,83 @@
 
   <!-- Every file is loaded with ?v= so a phone never mixes old and new files after an update.
        When any file changes, replace this number everywhere below with a new one. -->
-  <link rel="stylesheet" href="style.css?v=20270103">
+  <link rel="stylesheet" href="style.css?v=20270131">
   <script type="importmap">
   {
     "imports": {
-      "./core.js": "./core.js?v=20270103",
-      "./golf.js": "./golf.js?v=20270103",
-      "./lock.js": "./lock.js?v=20270103",
-      "./pop.js": "./pop.js?v=20270103",
-      "./ink.js": "./ink.js?v=20270103",
-      "./shot.js": "./shot.js?v=20270103",
-      "./stack.js": "./stack.js?v=20270103",
-      "./hop.js": "./hop.js?v=20270103",
-      "./echo.js": "./echo.js?v=20270103",
-      "./brick.js": "./brick.js?v=20270103",
-      "./mine.js": "./mine.js?v=20270103",
-      "./dirt.js": "./dirt.js?v=20270103",
-      "./candy.js": "./candy.js?v=20270103",
-      "./speed.js": "./speed.js?v=20270103",
-      "./blocks.js": "./blocks.js?v=20270103",
-      "./fish.js": "./fish.js?v=20270103",
-      "./hoop.js": "./hoop.js?v=20270103",
-      "./bowl.js": "./bowl.js?v=20270103",
-      "./math.js": "./math.js?v=20270103",
-      "./words.js": "./words.js?v=20270103",
-      "./pairs.js": "./pairs.js?v=20270103",
-      "./kit.js": "./kit.js?v=20270103",
-      "./chesseng.js": "./chesseng.js?v=20270103",
-      "./sim.js": "./sim.js?v=20270103",
-      "./rain.js": "./rain.js?v=20270103",
-      "./bottle.js": "./bottle.js?v=20270103",
-      "./mend.js": "./mend.js?v=20270103",
-      "./groove.js": "./groove.js?v=20270103",
-      "./chime.js": "./chime.js?v=20270103",
-      "./pitch.js": "./pitch.js?v=20270103",
-      "./paws.js": "./paws.js?v=20270103",
-      "./toast.js": "./toast.js?v=20270103",
-      "./dodge.js": "./dodge.js?v=20270103",
-      "./juggle.js": "./juggle.js?v=20270103",
-      "./traffic.js": "./traffic.js?v=20270103",
-      "./sort.js": "./sort.js?v=20270103",
-      "./robo.js": "./robo.js?v=20270103",
-      "./duel.js": "./duel.js?v=20270103",
-      "./snow.js": "./snow.js?v=20270103",
-      "./ants.js": "./ants.js?v=20270103",
-      "./lanes.js": "./lanes.js?v=20270103",
-      "./guard.js": "./guard.js?v=20270103",
-      "./musicbox.js": "./musicbox.js?v=20270103",
-      "./spin.js": "./spin.js?v=20270103",
-      "./kaleido.js": "./kaleido.js?v=20270103",
-      "./sand.js": "./sand.js?v=20270103",
-      "./fireworks.js": "./fireworks.js?v=20270103",
-      "./domino.js": "./domino.js?v=20270103",
-      "./orbit.js": "./orbit.js?v=20270103",
-      "./kick.js": "./kick.js?v=20270103",
-      "./arrow.js": "./arrow.js?v=20270103",
-      "./colorsnap.js": "./colorsnap.js?v=20270103",
-      "./koi.js": "./koi.js?v=20270103",
-      "./wrap.js": "./wrap.js?v=20270103",
-      "./chess.js": "./chess.js?v=20270103",
-      "./egg.js": "./egg.js?v=20270103",
-      "./boo.js": "./boo.js?v=20270103",
-      "./fries.js": "./fries.js?v=20270103"
+      "./core.js": "./core.js?v=20270131",
+      "./artcore.js": "./artcore.js?v=20270131",
+      "./art.js": "./art.js?v=20270131",
+      "./art-ui.js": "./art-ui.js?v=20270131",
+      "./art-animals.js": "./art-animals.js?v=20270131",
+      "./art-bodies.js": "./art-bodies.js?v=20270131",
+      "./art-critters.js": "./art-critters.js?v=20270131",
+      "./art-food.js": "./art-food.js?v=20270131",
+      "./art-things.js": "./art-things.js?v=20270131",
+      "./art-rides.js": "./art-rides.js?v=20270131",
+      "./art-nature.js": "./art-nature.js?v=20270131",
+      "./art-people.js": "./art-people.js?v=20270131",
+      "./golf.js": "./golf.js?v=20270131",
+      "./lock.js": "./lock.js?v=20270131",
+      "./pop.js": "./pop.js?v=20270131",
+      "./ink.js": "./ink.js?v=20270131",
+      "./shot.js": "./shot.js?v=20270131",
+      "./stack.js": "./stack.js?v=20270131",
+      "./hop.js": "./hop.js?v=20270131",
+      "./echo.js": "./echo.js?v=20270131",
+      "./brick.js": "./brick.js?v=20270131",
+      "./mine.js": "./mine.js?v=20270131",
+      "./dirt.js": "./dirt.js?v=20270131",
+      "./candy.js": "./candy.js?v=20270131",
+      "./speed.js": "./speed.js?v=20270131",
+      "./blocks.js": "./blocks.js?v=20270131",
+      "./fish.js": "./fish.js?v=20270131",
+      "./hoop.js": "./hoop.js?v=20270131",
+      "./bowl.js": "./bowl.js?v=20270131",
+      "./math.js": "./math.js?v=20270131",
+      "./words.js": "./words.js?v=20270131",
+      "./pairs.js": "./pairs.js?v=20270131",
+      "./kit.js": "./kit.js?v=20270131",
+      "./chesseng.js": "./chesseng.js?v=20270131",
+      "./sim.js": "./sim.js?v=20270131",
+      "./rain.js": "./rain.js?v=20270131",
+      "./bottle.js": "./bottle.js?v=20270131",
+      "./mend.js": "./mend.js?v=20270131",
+      "./groove.js": "./groove.js?v=20270131",
+      "./chime.js": "./chime.js?v=20270131",
+      "./pitch.js": "./pitch.js?v=20270131",
+      "./paws.js": "./paws.js?v=20270131",
+      "./toast.js": "./toast.js?v=20270131",
+      "./dodge.js": "./dodge.js?v=20270131",
+      "./juggle.js": "./juggle.js?v=20270131",
+      "./traffic.js": "./traffic.js?v=20270131",
+      "./sort.js": "./sort.js?v=20270131",
+      "./robo.js": "./robo.js?v=20270131",
+      "./duel.js": "./duel.js?v=20270131",
+      "./snow.js": "./snow.js?v=20270131",
+      "./ants.js": "./ants.js?v=20270131",
+      "./lanes.js": "./lanes.js?v=20270131",
+      "./guard.js": "./guard.js?v=20270131",
+      "./musicbox.js": "./musicbox.js?v=20270131",
+      "./spin.js": "./spin.js?v=20270131",
+      "./kaleido.js": "./kaleido.js?v=20270131",
+      "./sand.js": "./sand.js?v=20270131",
+      "./fireworks.js": "./fireworks.js?v=20270131",
+      "./domino.js": "./domino.js?v=20270131",
+      "./orbit.js": "./orbit.js?v=20270131",
+      "./kick.js": "./kick.js?v=20270131",
+      "./arrow.js": "./arrow.js?v=20270131",
+      "./colorsnap.js": "./colorsnap.js?v=20270131",
+      "./koi.js": "./koi.js?v=20270131",
+      "./wrap.js": "./wrap.js?v=20270131",
+      "./chess.js": "./chess.js?v=20270131",
+      "./egg.js": "./egg.js?v=20270131",
+      "./boo.js": "./boo.js?v=20270131",
+      "./fries.js": "./fries.js?v=20270131"
     }
   }
   </script>
-  <script type="module" src="app.js?v=20270103"></script>
+  <script type="module" src="app.js?v=20270131"></script>
 </head>
 <body>
 <div id="app">
@@ -1002,10 +1015,12 @@
         <button class="game-card" data-game="egg" style="--c1:#ffb84a;--c2:#2e5a2a;--i:51">
           <span class="card-art" aria-hidden="true">
             <svg viewBox="0 0 64 64" width="58" height="58">
-              <circle cx="15" cy="20" r="9" fill="#f08a3a"/>
-              <path d="M9 14 L7 6 L14 11 Z M21 14 L23 6 L16 11 Z" fill="#c4621e"/>
-              <rect x="8" y="16" width="14" height="5" rx="2.5" fill="#2a2230"/>
-              <circle cx="12" cy="18.5" r="1.4" fill="#fff"/><circle cx="18" cy="18.5" r="1.4" fill="#fff"/>
+              <circle cx="15" cy="21" r="9" fill="#f2c094" stroke="#2a1d1a" stroke-width="1.4"/>
+              <path d="M5.5 19.5 A9.5 9.5 0 0 1 24.5 19.5 Z" fill="#ff7a3a" stroke="#2a1d1a" stroke-width="1.4"/>
+              <ellipse cx="26" cy="19" rx="6" ry="2.2" fill="#c8501e" stroke="#2a1d1a" stroke-width="1.2"/>
+              <rect x="6.5" y="20.5" width="17" height="5" rx="2.5" fill="#2a2230"/>
+              <circle cx="12" cy="23" r="1.6" fill="#fff"/><circle cx="18.5" cy="23" r="1.6" fill="#fff"/>
+              <path d="M13 27.2 Q15.5 29 18 27.2" stroke="#8a3a2a" stroke-width="1.2" fill="none" stroke-linecap="round"/>
               <ellipse cx="36" cy="48" rx="22" ry="10" fill="#8a6a3a"/>
               <ellipse cx="36" cy="46" rx="16" ry="6" fill="#5e4426"/>
               <path d="M16 46 L26 52 M22 43 L31 53 M46 43 L39 53 M54 46 L45 52" stroke="#a8844a" stroke-width="2" stroke-linecap="round"/>

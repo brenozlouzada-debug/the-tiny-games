@@ -975,3 +975,145 @@ svg { display: block; }
 .egg-cells.five { grid-template-columns: repeat(5, 1fr); gap: 4px; }
 .egg-cells.five .egg-cell { font-size: 21px; padding: 7px 2px 6px; border-radius: 10px; }
 .egg-cells.five .egg-cell small { font-size: 9px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- Apple Watch (and any screen under 260px wide) ----------
+   Open the site on the watch from a link in Messages or Mail. index.html's disabled-adaptations tag makes the
+   watch use its real width (about 162px on 40mm, 184px on 44mm) instead of shrinking the phone page. */
+@media (max-width: 260px) {
+  /* the menu: a compact list */
+  .hub-scroll { padding: 8px 6px 16px; }
+  .brand { margin-bottom: 8px; }
+  .logo { width: 42px; height: 42px; filter: drop-shadow(0 6px 12px rgba(130, 80, 255, 0.5)); }
+  .brand h1 { margin: 4px 0 0; font-size: 17px; }
+  .tagline { display: none; }
+  .hub-tabs {
+    flex: none; display: flex; gap: 3px; margin: 0 0 8px; padding: 3px; border-radius: 12px;
+    overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none;
+  }
+  .hub-tabs::-webkit-scrollbar { display: none; }
+  .hub-tab { flex: none; height: 26px; padding: 0 9px; border-radius: 9px; font-size: 12px; }
+  .hub-tab span { display: none; }
+  .cards { gap: 6px; }
+  .game-card {
+    grid-template-columns: 34px 1fr; gap: 8px; min-height: 0; padding: 7px 8px; border-radius: 14px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -2px 0 rgba(0, 0, 0, 0.18);
+    animation: none;
+  }
+  .card-art { width: 34px; height: 34px; border-radius: 9px; }
+  .card-art svg { width: 30px; height: 30px; }
+  .card-title { font-size: 13px; line-height: 1.15; }
+  .card-desc, .card-go { display: none; }
+  .card-best { margin-top: 2px; padding: 1px 6px; font-size: 9px; }
+  .card-best:empty { display: none; }
+  .settings { flex-direction: column; gap: 5px; margin-top: 10px; }
+  .toggle { gap: 6px; padding: 6px 8px; border-radius: 11px; font-size: 12px; }
+  .toggle svg { width: 15px; height: 15px; }
+  .switch { width: 30px; height: 18px; }
+  .switch::after { top: 2px; left: 2px; width: 14px; height: 14px; }
+  .toggle[aria-pressed="true"] .switch::after { transform: translateX(12px); }
+  .install-hint, .install-hint:not([hidden]) { display: none; }
+  .text-btn { margin-top: 8px; padding: 4px 6px; font-size: 10px; }
+
+  /* the game screen: a thin bar on top so the game gets as much of the screen as it can */
+  .topbar { gap: 4px; padding: 3px 4px; }
+  .icon-btn { width: 26px; height: 26px; border-radius: 8px; }
+  .icon-btn svg { width: 14px; height: 14px; }
+  .hud { gap: 3px; }
+  .chip { flex: 1 1 auto; max-width: none; padding: 1px 2px 2px; border-radius: 7px; }
+  .chip-label { font-size: 6.5px; letter-spacing: 0.02em; white-space: nowrap; overflow: hidden; }
+  .chip-value { font-size: 10px; letter-spacing: -0.02em; text-overflow: clip; }
+  .controls { padding: 4px 5px 5px; }
+  .toasts { top: 4px; gap: 3px; }
+  .toast { max-width: 94%; padding: 3px 8px; font-size: 10px; white-space: normal; text-align: center; border-radius: 10px; }
+
+  /* cards that pop up over a game: intro, pause, game over, shops */
+  .overlay { padding: 4px; }
+  .ov-card { padding: 10px 8px; border-radius: 14px; }
+  .ov-badge { margin-bottom: 4px; padding: 2px 7px; font-size: 8px; }
+  .ov-kicker { font-size: 8.5px; letter-spacing: 0.08em; }
+  .ov-title { margin: 2px 0 4px; font-size: 18px; }
+  .ov-text { font-size: 11px; line-height: 1.35; }
+  .ov-steps { gap: 6px; margin: 8px 0 2px; }
+  .ov-steps li { grid-template-columns: 16px 1fr; gap: 6px; font-size: 11px; line-height: 1.3; }
+  .ov-steps li::before { width: 16px; height: 16px; font-size: 9px; }
+  .ov-stats { gap: 4px; margin: 8px 0 2px; }
+  .ov-stat { padding: 5px 7px; border-radius: 9px; font-size: 11px; }
+  .ov-stat b { font-size: 12px; }
+  .ov-actions { gap: 6px; margin-top: 10px; }
+  .btn { height: 34px; border-radius: 11px; font-size: 13px; }
+  .shop-list { gap: 5px; margin-top: 8px; }
+  .shop-row, .shelf-row { grid-template-columns: 24px 1fr auto; gap: 5px; padding: 4px 5px; border-radius: 10px; }
+  .shop-ico { width: 24px; height: 24px; border-radius: 7px; font-size: 14px; }
+  .shop-name { font-size: 11px; }
+  .shop-name small { font-size: 9px; }
+  .shop-eff { font-size: 9.5px; }
+  .shop-buy { min-width: 44px; height: 26px; padding: 0 5px; border-radius: 8px; font-size: 10px; }
+  .shelf-ball { width: 20px; height: 20px; margin: 0 2px; }
+  .sim-shop { gap: 4px; margin: 6px 0 2px; }
+  .sim-sec { margin: 5px 1px 0; font-size: 8.5px; }
+  .sim-sec small { font-size: 8.5px; }
+  .sim-row { gap: 5px; padding: 4px 5px; border-radius: 9px; }
+  .sim-ico { width: 18px; font-size: 14px; }
+  .sim-txt { font-size: 11px; }
+  .sim-txt small { font-size: 9px; }
+  .sim-btn { min-width: 44px; padding: 4px 5px; border-radius: 8px; font-size: 10px; }
+  .sim-tag { padding: 3px 5px; font-size: 9px; }
+  .sim-empty { padding: 4px 5px; font-size: 10px; }
+  .lvl-grid { gap: 4px; margin: 8px 0 2px; }
+  .lvl { border-radius: 9px; gap: 1px; }
+  .lvl b { font-size: 12px; }
+  .lvl span { font-size: 7px; }
+  .lvl-btn { height: 30px; border-radius: 9px; font-size: 12px; }
+  .lvl-btn small { font-size: 7px; }
+  .theme-grid { gap: 4px; margin: 8px 0 2px; }
+  .theme-btn { column-gap: 5px; padding: 5px 6px; border-radius: 9px; }
+  .theme-btn i { font-size: 15px; }
+  .theme-btn b { font-size: 10.5px; }
+  .theme-btn span { font-size: 8.5px; }
+  .chess-side { gap: 4px; margin-top: 8px; }
+  .chess-side button { height: 26px; border-radius: 8px; font-size: 10.5px; }
+  .chess-modes { gap: 4px; margin-top: 6px; }
+  .chess-modes button { min-height: 38px; padding: 4px 6px; border-radius: 9px; }
+  .chess-modes b { font-size: 11px; }
+  .chess-modes small { font-size: 8.5px; }
+  .duel-ladder { gap: 4px; margin-top: 8px; font-size: 15px; }
+  .duel-ladder span { width: 26px; height: 26px; border-radius: 8px; }
+  .gal { gap: 5px; margin-top: 8px; }
+  .fry-signs { gap: 4px; margin: 8px 0 2px; }
+  .fry-signs li { gap: 6px; padding: 4px 6px; border-radius: 8px; font-size: 10.5px; }
+  .fry-signs li > span:first-child { width: 16px; font-size: 13px; }
+  .egg-index { gap: 5px; margin: 6px 0 2px; }
+  .egg-zone-h { font-size: 10.5px; }
+  .egg-cells { gap: 3px; }
+  .egg-cell { padding: 4px 2px; border-radius: 8px; font-size: 17px; }
+  .egg-cell small { font-size: 8px; }
+  .egg-cells.five .egg-cell { font-size: 14px; padding: 4px 1px; }
+  .egg-cells.five .egg-cell small { font-size: 7px; }
+  .scorecard { gap: 2px; margin: 8px 0 2px; padding: 3px; border-radius: 10px; }
+  .sc-col { gap: 2px; padding: 3px 1px; border-radius: 7px; font-size: 9px; }
+  .sc-col b { font-size: 11px; }
+  .sc-col.sc-head { padding-left: 3px; padding-right: 3px; }
+  .sc-col.sc-head b { font-size: 9px; }
+  .bowl-card { margin: 8px 0 2px; gap: 1px; }
+  .bowl-f { grid-template-rows: 12px 15px; border-radius: 5px; }
+  .bowl-f i { font-size: 7px; }
+  .bowl-f b { font-size: 8.5px; }
+
+  /* buttons some games put under the stage */
+  .math-btn { height: 40px; border-radius: 12px; }
+  .math-btn svg { width: 22px; height: 22px; }
+  .curve-bar, .ink-bar { gap: 5px; }
+  .curve-track { height: 34px; border-radius: 11px; }
+  .curve-track::before { top: 6px; bottom: 6px; }
+  .curve-label { padding: 0 6px; font-size: 7.5px; }
+  .curve-thumb { top: 4px; width: 38px; height: 24px; margin-left: -19px; border-radius: 8px; }
+  .curve-thumb::before, .curve-thumb::after { top: 7px; bottom: 7px; width: 2px; }
+  .curve-thumb::before { left: 14px; }
+  .curve-thumb::after { right: 14px; }
+  .chip-btn { height: 34px; padding: 0 7px; gap: 4px; border-radius: 11px; font-size: 10px; }
+  .chip-btn svg { width: 14px; height: 14px; }
+  .ctrl-btn { width: 34px; height: 34px; border-radius: 11px; }
+  .ctrl-btn svg { width: 16px; height: 16px; }
+  .go-btn { height: 34px; border-radius: 11px; font-size: 12px; }
+  .go-btn small { font-size: 8.5px; }
+}

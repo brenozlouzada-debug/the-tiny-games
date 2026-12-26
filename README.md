@@ -51,9 +51,9 @@ The menu sorts the games into nine topics: **Arcade**, **Puzzle**, **Sports**, *
 | **Lane Clash** | Tactics. Three lanes, six turns, one animal card a turn, played at the same time as your rival. Each animal has a power and a trick. Win two lanes to win the match. |
 | **Garden Guard** | Tactics. Plant frogs, sprinklers and bee hives in the flower pots to stop the bugs reaching your vegetables. Bugs drop coins for more helpers and upgrades. Hold out for 15 waves. |
 | **Chess** | Tactics. Real chess, using the rules engine and computer players from Chess Arena. Play White, Black or a random side against Pebble (easy), Gambit (medium) or Zugzwang (hard), or pass the phone to a friend. Tap a piece and then a glowing square, or drag it. Undo, three hints a game, and your game is saved if you leave. Also 14 checkmate puzzles with stars, and Puzzle Rush: solve as many mates as you can in 3 minutes with 3 lives. |
-| **Egg Heist** | Arcade. Walk around your farm and train on the treadmill to get faster, then head out through nine zones (meadow to the cosmic nest) and grab an egg from a nest. The guardian wakes up and chases you, and how fast it runs depends on how strong that zone's guardians are against your speed. Get back past the safe line and the egg goes in your pen, where it hatches into a pet that earns coins, even while you're away. Bigger, golden, diamond and rainbow eggs are worth more. Buy better treadmills and shoes, more pen space and a guard dog to stop the raccoon, and fill in your pet index. |
+| **Egg Heist** | Arcade. You're a masked kid in a hoodie and a cap. Walk around your farm and train on the treadmill to get faster, then head out through nine zones (meadow to the cosmic nest) and grab an egg from a nest. The guardian wakes up and chases you, and how fast it runs depends on how strong that zone's guardians are against your speed. Get back past the safe line and the egg goes in your pen, where it hatches into a pet that earns coins, even while you're away. Bigger, golden, diamond and rainbow eggs are worth more. Buy better treadmills and shoes (you can see them on your feet), more pen space and a guard dog to stop the raccoon, and fill in your pet index. |
 | **Boo Street** | Reflex. Walk around your yard: practise scares in the mirror to grow your scare power and run on the treadmill to get faster. Then walk out to eight neighbourhoods with harder houses further away. If your scare is lower than a neighbour's bravery, they won't be scared at all. Scare them, grab their parcel and run home while they chase you at their own speed. Smash parcels open (helpers do it too) for prizes that earn coins on your shelves, and buy costumes, mirrors, treadmills, shoes and more shelves. |
-| **Fry Night** | Brain. Run a fry shop for five days and nights, walking around it yourself. Dig potatoes from the massive potato mountain out the back door, carry them to the peeler, swipe off every spot, fry them and serve the cars that pull up to your drive-through window. Buy a bucket, sack and wheelbarrow, an auto peeler, an auto cooker, bigger fryers, potato robots and a fries shooter. At night some drivers aren't human (glowing eyes, a third eye, mirror writing, a far-too-wide smile and more), so hit the emergency button on them. Fix the power at the box out back, shoo the rat from your potatoes, and don't stay out in the dark too long. Survive five nights, or find the key hidden in the mountain and escape. |
+| **Fry Night** | Brain. Run a fry shop for five days and nights, walking around it yourself. Dig potatoes from the massive potato mountain out the back door, carry them to the peeler, swipe off every spot, fry them and serve the cars that pull up to your drive-through window. Sell more than fries: buy a soda fountain, an onion ring fryer and a milkshake mixer, and customers start ordering mixes like two fries and a soda. An AI helper works alongside you like another player: they dig, peel, fry, pour, serve, fix the power and shout when they spot a not-human, but they aren't always sure. Hire one more, and buy a bucket, sack and wheelbarrow, an auto peeler, an auto cooker, bigger fryers, potato robots and a fries shooter. At night some drivers aren't human (glowing eyes, a third eye, mirror writing, a far-too-wide smile and more), so hit the emergency button on them. Fix the power at the box out back, shoo the rat from your potatoes, and don't stay out in the dark too long. Survive five nights, or find the key hidden in the mountain and escape. |
 | **Music Box** | Create. A 16-step loop sequencer: tap or drag to place notes (they always sound nice together) and drums. Change the instrument and speed, try **Surprise**, and keep three songs. |
 | **Spin Art** | Create. Hold your finger over a spinning card to drip paint and watch it fling into streaks. Pick colours or the rainbow, change the spin, and save favourites to a gallery. |
 | **Kaleido** | Create. Draw once and every line is mirrored into 4, 6, 8 or 12 slices. Change brush and colour, undo strokes, and save to a gallery. |
@@ -72,6 +72,17 @@ index.html            page + home-screen meta tags
 style.css             all styling
 app.js                menu, navigation, shared UI
 core.js               sound (Web Audio), haptics, storage, particles
+art.js                swaps every emoji for the arcade's own drawings, on the canvas and on the page
+artcore.js            the drawing tools the pictures are made with
+art-ui.js             coins, hearts, arrows, locks and other small icons
+art-animals.js        animal faces
+art-bodies.js         whole animals (Egg Heist's raccoon, guardians and pets)
+art-critters.js       sea creatures and bugs
+art-food.js           fruit, vegetables, meals, sweets and drinks
+art-things.js         toys, instruments, treasure, tools and odds and ends
+art-rides.js          balls, sports gear and vehicles
+art-nature.js         sky, space, weather, plants and places
+art-people.js         smiley faces, hands, people and friendly monsters
 golf.js               Marble Golf
 lock.js               Rhythm Lockpicker
 pop.js                Color-Chain Pop
@@ -181,7 +192,9 @@ Upload a changed file with the **same name** (it replaces the old one) and commi
 - **No sound?** The iPhone's silent switch mutes web audio. Also check the Sound toggle in the menu.
 - **Haptics:** Android uses the vibration API. Safari on iPhone has no vibration API, so the app uses the iOS 18+ system haptic tick instead. Older iOS versions just stay silent.
 - **Tilt:** iOS asks for motion permission when you tap **Play with tilt** or the **Tilt** button (this needs HTTPS, which GitHub Pages provides). If you denied it, close the app fully and try again. The curve bar always works as a fallback.
+- **Pictures:** every picture in the games is drawn in code by the art-*.js files, so nothing depends on the phone's emoji, and the games look the same on every device.
 - **Scores:** a Home Screen app keeps its own storage, separate from Safari, so scores don't carry over between the two.
+- **Apple Watch:** the watch has no Safari, so send yourself the site's link in Messages and tap it on the watch. The page then switches to a watch layout: a compact game list, a thin top bar and smaller cards. The games are made for a tall phone screen, so on the watch they show smaller; tap and drag games play best. Turn the Digital Crown to scroll lists and cards.
 
 ## Run it locally (optional, on a computer)
 ES modules need a web server, not `file://`:
