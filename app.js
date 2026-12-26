@@ -51,6 +51,10 @@ import ArrowGame from './arrow.js';
 import ColorSnapGame from './colorsnap.js';
 import KoiGame from './koi.js';
 import WrapGame from './wrap.js';
+import ChessGame from './chess.js';
+import EggGame from './egg.js';
+import BooGame from './boo.js';
+import FryGame from './fries.js';
 // /new games
 
 const $ = (sel) => document.querySelector(sel);
@@ -270,6 +274,22 @@ const GAMES = {
     Game: WrapGame,
     best: (b) => (b ? `${fmt(b.total)} popped · fastest sheet ${b.fast.toFixed(1)}s` : 'Nothing popped yet'),
   },
+  chess: {
+    Game: ChessGame,
+    best: (b) => (b ? [b.top ? `Beat ${b.top}` : (b.wins ? `${b.wins} wins` : ''), b.puzzles ? `${b.puzzles}/${b.total} puzzles` : '', b.rush ? `Rush ${b.rush}` : ''].filter(Boolean).join(' · ') || 'Three bots are waiting' : 'Three bots are waiting'),
+  },
+  egg: {
+    Game: EggGame,
+    best: (b) => { if (!b || b.rate === undefined) return 'No eggs stolen yet'; const n = (v) => v >= 1e9 ? `${(v / 1e9).toFixed(1)}B` : v >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : v >= 1e3 ? `${(v / 1e3).toFixed(1)}K` : `${Math.floor(v)}`; return `${n(b.rate)} coins/s · ${b.pets} pets · ⚡${n(b.speed)}`; },
+  },
+  boo: {
+    Game: BooGame,
+    best: (b) => { if (!b || b.rate === undefined) return 'Nobody scared yet'; const n = (v) => v >= 1e9 ? `${(v / 1e9).toFixed(1)}B` : v >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : v >= 1e3 ? `${(v / 1e3).toFixed(1)}K` : `${Math.floor(v)}`; return `${n(b.rate)} coins/s · ${b.items} prizes · 👻${n(b.scare)}`; },
+  },
+  fries: {
+    Game: FryGame,
+    best: (b) => { if (!b) return 'Open the shop… if you dare'; if (b.escaped) return `Escaped on night ${b.nights + 1} · ${fmt(b.coins)} coins`; if (b.won) return `Survived all 5 nights · ${fmt(b.coins)} coins`; if (b.nights !== undefined) return `Best: ${b.nights} of 5 nights · ${fmt(b.coins)} coins`; return `Best: night ${b.night + 1} of 5`; },
+  },
   // /new games
 };
 
@@ -458,7 +478,8 @@ const KIND = {
   dodge: 'reflex', juggle: 'reflex', traffic: 'reflex', sort: 'reflex', robo: 'tactics', duel: 'tactics',
   snow: 'tactics', ants: 'tactics', lanes: 'tactics', guard: 'tactics', musicbox: 'create', spin: 'create',
   kaleido: 'create', sand: 'create', fireworks: 'create', domino: 'create', orbit: 'arcade', kick: 'sports',
-  arrow: 'sports', colorsnap: 'brain', koi: 'relax', wrap: 'relax',
+  arrow: 'sports', colorsnap: 'brain', koi: 'relax', wrap: 'relax', chess: 'tactics', egg: 'arcade', boo: 'reflex',
+  fries: 'brain',
 };
 function setFilter(cat, animate) {
   if (!document.querySelector(`.hub-tab[data-cat="${cat}"]`)) cat = 'all';
@@ -553,6 +574,12 @@ $('#resetScores').addEventListener('click', () => {
   store.remove('wrap.total');
   store.remove('wrap.sheets');
   store.remove('wrap.fast');
+  store.remove('chess.progress');
+  store.remove('chess.stats');
+  store.remove('chess.game');
+  store.remove('egg.world');
+  store.remove('egg.seen');
+  store.remove('boo.town');
   // /new progress
   renderBests();
   sfx.back();

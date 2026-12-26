@@ -1,6 +1,6 @@
 # The Tiny Games
 
-Fifty pocket-sized games in one tiny web app. It's plain HTML, CSS and JavaScript, with no build step and no dependencies.
+Fifty-four pocket-sized games in one tiny web app. It's plain HTML, CSS and JavaScript, with no build step and no dependencies.
 
 The menu sorts the games into nine topics: **Arcade**, **Puzzle**, **Sports**, **Brain**, **Relax**, **Music**, **Tactics**, **Reflex** and **Create** (tap **All** to see everything).
 
@@ -50,6 +50,10 @@ The menu sorts the games into nine topics: **Arcade**, **Puzzle**, **Sports**, *
 | **Ant Hills** | Tactics. Drag from one of your hills to another to send half its ants marching. Outnumber a hill's guards to take it; bigger hills hatch ants faster. Take every hill. |
 | **Lane Clash** | Tactics. Three lanes, six turns, one animal card a turn, played at the same time as your rival. Each animal has a power and a trick. Win two lanes to win the match. |
 | **Garden Guard** | Tactics. Plant frogs, sprinklers and bee hives in the flower pots to stop the bugs reaching your vegetables. Bugs drop coins for more helpers and upgrades. Hold out for 15 waves. |
+| **Chess** | Tactics. Real chess, using the rules engine and computer players from Chess Arena. Play White, Black or a random side against Pebble (easy), Gambit (medium) or Zugzwang (hard), or pass the phone to a friend. Tap a piece and then a glowing square, or drag it. Undo, three hints a game, and your game is saved if you leave. Also 14 checkmate puzzles with stars, and Puzzle Rush: solve as many mates as you can in 3 minutes with 3 lives. |
+| **Egg Heist** | Arcade. Walk around your farm and train on the treadmill to get faster, then head out through nine zones (meadow to the cosmic nest) and grab an egg from a nest. The guardian wakes up and chases you, and how fast it runs depends on how strong that zone's guardians are against your speed. Get back past the safe line and the egg goes in your pen, where it hatches into a pet that earns coins, even while you're away. Bigger, golden, diamond and rainbow eggs are worth more. Buy better treadmills and shoes, more pen space and a guard dog to stop the raccoon, and fill in your pet index. |
+| **Boo Street** | Reflex. Walk around your yard: practise scares in the mirror to grow your scare power and run on the treadmill to get faster. Then walk out to eight neighbourhoods with harder houses further away. If your scare is lower than a neighbour's bravery, they won't be scared at all. Scare them, grab their parcel and run home while they chase you at their own speed. Smash parcels open (helpers do it too) for prizes that earn coins on your shelves, and buy costumes, mirrors, treadmills, shoes and more shelves. |
+| **Fry Night** | Brain. Run a fry shop for five days and nights, walking around it yourself. Dig potatoes from the massive potato mountain out the back door, carry them to the peeler, swipe off every spot, fry them and serve customers at the window. Buy a bucket, sack and wheelbarrow, an auto peeler, an auto cooker, bigger fryers, potato robots and a fries shooter. At night some customers aren't human (glowing eyes, a third eye, mirror writing, a far-too-wide smile and more), so hit the emergency button on them. Fix the power at the box out back, shoo the rat from your potatoes, and don't stay out in the dark too long. Survive five nights, or find the key hidden in the mountain and escape. |
 | **Music Box** | Create. A 16-step loop sequencer: tap or drag to place notes (they always sound nice together) and drums. Change the instrument and speed, try **Surprise**, and keep three songs. |
 | **Spin Art** | Create. Hold your finger over a spinning card to drip paint and watch it fling into streaks. Pick colours or the rainbow, change the spin, and save favourites to a gallery. |
 | **Kaleido** | Create. Draw once and every line is mirrored into 4, 6, 8 or 12 slices. Change brush and colour, undo strokes, and save to a gallery. |
@@ -57,7 +61,7 @@ The menu sorts the games into nine topics: **Arcade**, **Puzzle**, **Sports**, *
 | **Sky Show** | Create. Tap the night sky to launch fireworks: peony, willow, ring, heart, crackle or surprise. Record a show and play it back, or press **Finale**. |
 | **Domino Run** | Create. Draw lines of dominoes from the first one, then tip it and ring every bell. Split lines to send the run both ways and steer round rocks. Fewer dominoes earn more stars. 10 tables plus free play. |
 
-High scores, saved songs and pictures, your koi pond, sound and haptics settings are all saved on the device.
+High scores, saved songs and pictures, your koi pond, your chess game, your Egg Heist farm and Boo Street yard, sound and haptics settings are all saved on the device.
 
 ## Files
 
@@ -88,7 +92,9 @@ bowl.js               Strike Lane
 math.js               Math Dash
 words.js              Hidden Words
 pairs.js              Pair Up
-kit.js                shared base for the 30 newer games
+kit.js                shared base for the 34 newer games
+chesseng.js           chess rules and computer players (from Chess Arena)
+sim.js                shared pieces for the walk-around games (joystick, shop card, big numbers)
 orbit.js              Orbit Hop
 kick.js               Spot Kick
 arrow.js              Bullseye
@@ -113,6 +119,10 @@ snow.js               Snowball Fort
 ants.js               Ant Hills
 lanes.js              Lane Clash
 guard.js              Garden Guard
+chess.js              Chess
+egg.js                Egg Heist
+boo.js                Boo Street
+fries.js              Fry Night
 musicbox.js           Music Box
 spin.js               Spin Art
 kaleido.js            Kaleido
