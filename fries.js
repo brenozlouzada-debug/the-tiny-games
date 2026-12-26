@@ -28,7 +28,7 @@ const DOCK = { x: 60, y: 610 };
 const MTN = { x: 180, y: 1150, rx: 390, ry: 390 }; // the massive potato mountain; its top edge is at y 760
 const HOPPER = { x: 36, y: 312 };
 const BG = { x: -100, y: -100, w: 560, h: WH + 200 }; // the part of the world painted once into a picture
-const LAMPS = [40, 300];
+const LAMPS = [132, 262];
 const SACKS = { x: 12, y: 382, w: 30, h: 40 };
 const SHELF = { x: 12, y: 214, w: 22, h: 56 };
 const PLANT = { x: 12, y: 476, w: 26, h: 28 };
@@ -52,7 +52,36 @@ const SOLIDS = [
   BIN,
   CRATES,
 ];
-const QSPOTS = [[180, 118], [124, 112], [72, 108], [24, 112]];
+// the street: the road, a strip of pavement, then the drive-through lane in front of the shop
+const ROAD = 48;
+const LANE_TOP = 66;
+const LANE = 146; // where the cars' wheels sit in the drive-through
+const CAR_GAP = 188;
+const CAR_S = 0.72; // cars on the road are a little further away
+const CAR_COLS = ['#e0403a', '#4a8aff', '#ffd84a', '#e8e8f0', '#4ad08a', '#9a6aff', '#ff8a3a', '#3a4a5a', '#c8ccd4', '#2aa8a8'];
+// car shapes, seen from the side with the front on the left. head is where the driver's face is.
+const CAR_KINDS = {
+  sedan: {
+    len: 86, head: -16, mirror: -46, wheels: [-54, 54], doors: [-44, 6, 54], handles: [-8, 40],
+    cab: [[-52, -46], [-30, -78], [40, -78], [64, -46]],
+    wins: [[[-45, -48], [-27, -73], [3, -73], [3, -48]], [[9, -48], [9, -73], [37, -73], [55, -48]]],
+  },
+  hatch: {
+    len: 78, head: -14, mirror: -44, wheels: [-50, 50], doors: [-42, 8], handles: [-6],
+    cab: [[-48, -46], [-28, -80], [58, -80], [72, -52], [72, -46]],
+    wins: [[[-42, -48], [-25, -75], [5, -75], [5, -48]], [[11, -48], [11, -75], [55, -75], [65, -52], [65, -48]]],
+  },
+  van: {
+    len: 90, head: -28, mirror: -58, wheels: [-58, 60], doors: [-60, -2, 44], handles: [-16, 30],
+    cab: [[-66, -46], [-52, -96], [90, -96], [90, -46]],
+    wins: [[[-59, -50], [-47, -89], [-7, -89], [-7, -50]], [[1, -58], [1, -89], [40, -89], [40, -58]], [[48, -58], [48, -89], [83, -89], [83, -58]]],
+  },
+  pickup: {
+    len: 90, head: -20, mirror: -52, wheels: [-58, 58], doors: [-50, 8], handles: [-14], bed: true,
+    cab: [[-56, -46], [-36, -78], [6, -78], [12, -46]],
+    wins: [[[-50, -48], [-33, -73], [2, -73], [2, -48]]],
+  },
+};
 const NEW_SIGNS = [['redeyes', 'eyes3'], ['backwards', 'smile'], ['upside', 'fingers'], ['noeyes', 'neck'], []];
 const SIGNS = {
   redeyes: { name: 'Glowing red eyes', icon: '🔴' },
@@ -96,7 +125,6 @@ const WORDS = ['One', 'Two', 'Three', 'Four'];
 const WIRES = ['#ff4a4a', '#4a8aff', '#ffd84a', '#4ae07a'];
 const PEEL = { x: 24, y: 150, w: 312, h: 330 };
 const PUZ = { x: 30, y: 160, w: 300, h: 310 };
-const WIN = { x: 30, y: 12, w: 300, h: 178 };
 
 const IRIS = ['#6a4022', '#3a6ab0', '#4a8a4a', '#8a6a2a', '#3a2a20', '#5a7a8a'];
 
@@ -285,8 +313,8 @@ export default class FryGame extends Game {
       title: 'Fry Night',
       steps: [
         '<b>Drag anywhere</b> to walk. Go out the back door and dig potatoes from the <b>potato mountain</b>, then carry them to the <b>peeler</b>.',
-        'Peel off every spot, fry them, and serve customers at the <b>window</b>. Spend coins at the shop board: an auto peeler, an auto cooker, robots and more.',
-        'At night <b>some customers aren’t human</b>. Check the window and hit the red <b>emergency button</b> on them. Fix the power when it goes out, and don’t stay out back in the dark for long…',
+        'Peel off every spot, fry them, and serve the cars at the <b>drive-through window</b>. Spend coins at the shop board: an auto peeler, an auto cooker, robots and more.',
+        'At night <b>some customers aren’t human</b>. Check every driver at the window and hit the red <b>emergency button</b> on them. Fix the power when it goes out, and don’t stay out back in the dark for long…',
       ],
       play: 'Open the shop',
     });
@@ -374,7 +402,7 @@ export default class FryGame extends Game {
     this.env.overlay.show({
       kicker: `Night ${this.n}`,
       title: 'Signs to look for',
-      text: 'Hit the emergency button on anyone at the window with:',
+      text: 'Hit the emergency button on any driver with:',
       html: this.signList(),
       buttons: [{ label: 'Back to work', primary: true, action: () => this.go() }],
     });
@@ -717,7 +745,7 @@ export default class FryGame extends Game {
     if (p.y < 240 && Math.abs(p.x - 180) < 52) {
       const c = this.queue[0];
       if (this.shutT > 0) return set('Shutter closed', null, 'rgba(60,60,70,0.9)');
-      if (!c || !c.atWin) return set('No customer yet', null, 'rgba(60,40,30,0.85)');
+      if (!c || !c.atWin) return set('No car yet', null, 'rgba(60,40,30,0.85)');
       if (!this.power) return set('Power is out!', null, 'rgba(60,40,30,0.85)');
       if (this.bags < c.order) return set(`Need ${c.order} 🍟 · have ${this.bags}`, null, 'rgba(60,40,30,0.85)');
       return set(`🍟 Serve ${c.order}`, () => this.serve(), '#3aa860');
@@ -773,11 +801,16 @@ export default class FryGame extends Game {
         oval: Math.random() < 0.5,
         iris: pick(IRIS),
         blink: rand(0, 4),
-        pants: pick(['#3a4256', '#2a2a34', '#5a4a3a', '#3a5a7a', '#6a6a74']),
       },
       order, tell, pat: max, max, say,
-      x: -40, y: 104, bob: rand(0, TAU), atWin: false, arrived: false, winT: 0,
+      car: { col: pick(CAR_COLS), kind: pick(Object.keys(CAR_KINDS)) },
+      x: 520, y: LANE, roll: 0, atWin: false, arrived: false, winT: 0,
     };
+  }
+
+  // where the car at place i in the line stops (the first one stops with its driver right at the window)
+  carSpot(c, i) {
+    return 180 - CAR_KINDS[c.car.kind].head + i * CAR_GAP;
   }
 
   updateQueue(dt) {
@@ -786,19 +819,22 @@ export default class FryGame extends Game {
       this.spawnT -= dt;
       if (this.spawnT <= 0) {
         this.spawnT = this.phase === 'day' ? rand(13, 19) : rand(15, 22);
-        if (this.queue.length < 4) this.queue.push(this.newCustomer());
+        if (this.queue.length < 4) {
+          const c = this.newCustomer();
+          const last = this.queue[this.queue.length - 1];
+          if (last) c.x = Math.max(c.x, last.x + CAR_GAP);
+          this.queue.push(c);
+        }
       }
     }
     this.queue.forEach((c, i) => {
-      const [tx, ty] = QSPOTS[i];
-      const d = dist(c.x, c.y, tx, ty);
-      if (!frozen && d > 1) {
-        const s = Math.min(d, 40 * dt); // customers stroll up slowly
-        c.x += ((tx - c.x) / d) * s;
-        c.y += ((ty - c.y) / d) * s;
-        c.bob += dt * 10;
+      const d = c.x - this.carSpot(c, i);
+      if (!frozen && d > 0.5) {
+        const step = Math.min(d, Math.min(80, 12 + d * 1.2) * dt); // cars roll up slowly and ease to a stop
+        c.x -= step;
+        c.roll += step / 14;
       }
-      c.atWin = i === 0 && d < 2;
+      c.atWin = i === 0 && Math.abs(d) < 1;
     });
     const c = this.queue[0];
     if (c && c.atWin && !frozen) {
@@ -806,7 +842,7 @@ export default class FryGame extends Game {
         c.arrived = true;
         this.sfx.bubble();
         if (this.phase === 'night') this.sfx.drum('tom', { vol: 0.5 });
-        this.tell('first', 'A customer is at the window! Stand at the counter to see their order.');
+        this.tell('first', 'A car pulled up to the window! Stand at the counter to serve them.');
       }
       c.winT += dt;
       c.pat -= dt;
@@ -814,22 +850,23 @@ export default class FryGame extends Game {
       else if (c.tell) {
         if (c.winT >= this.reach()) this.attack(c, 'Something climbed in through the window!');
       } else if (c.pat <= 0) {
-        this.walkOff(c, 'Too slow!');
+        this.driveOff(c, 'Too slow!');
         this.sfx.bad();
       } else if (this.own.shooter && this.phase === 'day' && c.winT > 1.2 && this.bags >= c.order) this.serve(true);
     }
     for (const l of this.leaving) {
-      l.x += (l.run ? 160 : 80) * dt;
-      l.bob += dt * 10;
+      l.v = Math.min(l.v + 140 * dt, l.run ? 260 : 150);
+      l.x -= l.v * dt;
+      l.roll += (l.v * dt) / 14;
       l.t -= dt;
     }
-    this.leaving = this.leaving.filter((l) => l.x < 420 && l.t > 0);
+    this.leaving = this.leaving.filter((l) => l.x > -280 && l.t > 0);
   }
 
-  walkOff(c, mood, run = false) {
+  driveOff(c, mood, run = false) {
     const i = this.queue.indexOf(c);
     if (i >= 0) this.queue.splice(i, 1);
-    const l = { ...c, mood, run, t: 8 };
+    const l = { ...c, mood, run, t: 8, v: 0, atWin: false };
     this.leaving.push(l);
     return l;
   }
@@ -852,7 +889,7 @@ export default class FryGame extends Game {
     this.sfx.coin(c.order >= 3);
     this.env.haptic('success');
     if (auto) this.fly.push({ x0: WARMER.x + 34, y0: WARMER.y + 10, x1: 180, y1: 100, t: 0 });
-    this.walkOff(c, pick(['Thanks!', 'Yum!', 'Smells great!', 'Perfect!']));
+    this.driveOff(c, pick(['Thanks!', 'Yum!', 'Smells great!', 'Perfect!']));
   }
 
   emergency() {
@@ -871,10 +908,10 @@ export default class FryGame extends Game {
       this.gain(15, 180, 82);
       this.float(180, 60, 'Gotcha!', '#9af0b0', 16);
       this.sfx.good(4);
-      this.walkOff(c, '', true).gone = true;
+      this.driveOff(c, '', true).gone = true;
     } else {
       this.gain(-5, 180, 82);
-      this.walkOff(c, 'Hey! Rude!');
+      this.driveOff(c, 'Hey! Rude!');
       this.sfx.bad();
       this.env.toast('That was a normal customer! Only use the emergency button on not-humans.');
     }
@@ -883,6 +920,7 @@ export default class FryGame extends Game {
   attack(c, msg) {
     const i = this.queue.indexOf(c);
     if (i >= 0) this.queue.splice(i, 1);
+    this.leaving.push({ ...c, empty: true, atWin: false, mood: '', run: false, t: 8, v: 0 }); // the car rolls away with nobody in it
     this.hurt({ c }, msg);
   }
 
@@ -1270,13 +1308,14 @@ export default class FryGame extends Game {
   updateCar(dt) {
     if (this.car) {
       this.car.x += this.car.v * dt;
-      if (this.car.x < -120 || this.car.x > 480) this.car = null;
+      this.car.roll += Math.abs(this.car.v * dt) / (14 * CAR_S);
+      if (this.car.x < -140 || this.car.x > 500) this.car = null;
     } else {
       this.carT -= dt;
       if (this.carT <= 0) {
         this.carT = rand(7, 15);
         const left = Math.random() < 0.5;
-        this.car = { x: left ? -100 : 460, v: left ? 190 : -190, y: left ? 38 : 16, col: pick(['#e0403a', '#4a8aff', '#ffd84a', '#e8e8f0', '#4ad08a']) };
+        this.car = { x: left ? -120 : 480, v: left ? 190 : -190, y: left ? 18 : 44, roll: 0, col: pick(CAR_COLS), kind: pick(Object.keys(CAR_KINDS)) };
       }
     }
   }
@@ -1391,6 +1430,7 @@ export default class FryGame extends Game {
     if (night && bot > LOT) this.drawDark(ctx, LOT, BG.y + BG.h, 0.88);
     if (!this.power && top < BACK + 14) this.drawDark(ctx, FRONT, BACK + 14, 0.92);
     if (night) this.drawLights(ctx, top, bot);
+    if (top < FRONT + 40) this.drawOrders(ctx);
     if (this.shadow) this.drawShadow(ctx, this.shadow);
     for (const f of this.fly) {
       const x = f.x0 + (f.x1 - f.x0) * f.t;
@@ -1432,6 +1472,14 @@ export default class FryGame extends Game {
     ctx.restore();
   }
 
+  // the shop's light flickers when a not-human at the window is about to climb in
+  winFlicker() {
+    const c = this.queue[0];
+    if (!c || !c.atWin || !c.tell) return false;
+    const late = clamp((c.winT / this.reach() - 0.6) / 0.4, 0, 1);
+    return late > 0.25 && Math.sin(this.t * 31) + Math.sin(this.t * 17) > 1.6 - late;
+  }
+
   drawLights(ctx, top, bot) {
     const glow = (x, y, r, col) => {
       const g = ctx.createRadialGradient(x, y, 2, x, y, r);
@@ -1440,28 +1488,33 @@ export default class FryGame extends Game {
       ctx.fillStyle = g;
       ctx.fillRect(x - r, y - r, r * 2, r * 2);
     };
+    // headlights and tail lights
+    const lamps = (x, y, face, len, s) => {
+      const fx = x + face * len * s;
+      const far = fx + face * 120 * s;
+      const beam = ctx.createLinearGradient(fx, 0, far, 0);
+      beam.addColorStop(0, 'rgba(255,240,190,0.24)');
+      beam.addColorStop(1, 'rgba(255,240,190,0)');
+      ctx.fillStyle = beam;
+      ctx.beginPath();
+      ctx.moveTo(fx, y - 38 * s);
+      ctx.lineTo(far, y - 50 * s);
+      ctx.lineTo(far, y + 4 * s);
+      ctx.lineTo(fx, y - 28 * s);
+      ctx.fill();
+      glow(fx, y - 34 * s, 16 * s, 'rgba(255,240,190,0.6)');
+      glow(x - face * len * s, y - 35 * s, 13 * s, 'rgba(255,40,30,0.5)');
+    };
     const neon = this.power && Math.sin(this.t * 23) + Math.sin(this.t * 7.3) > -1.7;
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     if (top < FRONT + 40) {
-      for (const x of LAMPS) glow(x, 96, 96, 'rgba(255,200,130,0.3)');
-      if (this.power) glow(180, 146, 120, 'rgba(255,180,100,0.32)');
-      if (neon) glow(298, 134, 74, 'rgba(255,110,60,0.34)');
-      const c = this.car;
-      if (c) {
-        const dir = Math.sign(c.v);
-        const beam = ctx.createLinearGradient(c.x + dir * 30, 0, c.x + dir * 130, 0);
-        beam.addColorStop(0, 'rgba(255,240,190,0.26)');
-        beam.addColorStop(1, 'rgba(255,240,190,0)');
-        ctx.fillStyle = beam;
-        ctx.beginPath();
-        ctx.moveTo(c.x + dir * 30, c.y - 7);
-        ctx.lineTo(c.x + dir * 130, c.y - 24);
-        ctx.lineTo(c.x + dir * 130, c.y + 24);
-        ctx.lineTo(c.x + dir * 30, c.y + 7);
-        ctx.fill();
-        glow(c.x - dir * 31, c.y, 16, 'rgba(255,40,30,0.5)');
-      }
+      for (const x of LAMPS) glow(x, 14, 110, 'rgba(255,200,130,0.3)');
+      if (this.power && !this.winFlicker()) glow(180, 116, 118, 'rgba(255,190,110,0.36)');
+      if (neon) glow(51, -20, 72, 'rgba(255,110,60,0.34)');
+      for (const c of [...this.queue, ...this.leaving]) if (c.x > -200 && c.x < 560 && !c.gone) lamps(c.x, LANE, -1, CAR_KINDS[c.car.kind].len, 1);
+      const r = this.car;
+      if (r) lamps(r.x, r.y, Math.sign(r.v), CAR_KINDS[r.kind].len, CAR_S);
     }
     if (this.power && bot > FRONT && top < BACK) for (const [x, y] of [[96, 236], [264, 236], [180, 420]]) glow(x, y, 130, 'rgba(255,210,150,0.1)');
     if (bot > LOT) {
@@ -1470,14 +1523,12 @@ export default class FryGame extends Game {
       for (const r of this.robots) glow(r.x, r.y - 10, 32, r.stuck ? 'rgba(255,200,60,0.4)' : 'rgba(120,200,255,0.3)');
     }
     ctx.restore();
-    if (top < FRONT + 40) {
-      if (neon) {
-        ctx.save();
-        ctx.shadowColor = '#ff6a30';
-        ctx.shadowBlur = 10;
-        this.text('FRY NIGHT', 304, 135, { size: 11, color: '#ffd27a' });
-        ctx.restore();
-      }
+    if (top < FRONT + 40 && neon) {
+      ctx.save();
+      ctx.shadowColor = '#ff6a30';
+      ctx.shadowBlur = 10;
+      this.text('FRY NIGHT', 60, -20, { size: 11, color: '#ffd27a' });
+      ctx.restore();
     }
   }
 
@@ -1520,116 +1571,66 @@ export default class FryGame extends Game {
     const FW = BG.w;
     // the road
     c.fillStyle = '#56565e';
-    c.fillRect(L, BG.y, FW, 50 - BG.y);
-    for (let i = 0; i < 1100; i++) {
+    c.fillRect(L, BG.y, FW, ROAD - BG.y);
+    for (let i = 0; i < 900; i++) {
       c.fillStyle = rnd() < 0.5 ? 'rgba(0,0,0,0.13)' : 'rgba(255,255,255,0.06)';
-      c.fillRect(L + rnd() * FW, BG.y + rnd() * (50 - BG.y), 1 + rnd() * 2, 1 + rnd() * 1.5);
+      c.fillRect(L + rnd() * FW, BG.y + rnd() * (ROAD - BG.y), 1 + rnd() * 2, 1 + rnd() * 1.5);
     }
     c.fillStyle = 'rgba(0,0,0,0.07)';
-    c.fillRect(64, -34, 76, 24);
-    c.fillRect(246, 28, 56, 12);
+    c.fillRect(64, -30, 76, 20);
+    c.fillRect(246, 34, 56, 10);
     c.fillStyle = 'rgba(244,240,226,0.85)';
-    for (let x = -100; x < 460; x += 46) c.fillRect(x, 21, 24, 3);
+    for (let x = -100; x < 460; x += 46) c.fillRect(x, 30, 24, 3);
     c.fillStyle = 'rgba(244,240,226,0.55)';
-    c.fillRect(L, 44, FW, 2);
-    this.circle(222, 6, 9, '#4a4a52', '#3a3a42', 2);
-    c.strokeStyle = '#3a3a42';
-    c.lineWidth = 1.3;
-    c.beginPath();
-    for (let i = -2; i <= 2; i++) {
-      c.moveTo(216, 6 + i * 3);
-      c.lineTo(228, 6 + i * 3);
-    }
-    c.stroke();
-    // the curb
+    c.fillRect(L, ROAD - 4, FW, 2);
+    // the curb and a strip of pavement
     c.fillStyle = '#948f84';
-    c.fillRect(L, 50, FW, 9);
+    c.fillRect(L, ROAD, FW, 7);
     c.fillStyle = '#ddd8cd';
-    c.fillRect(L, 50, FW, 5.5);
+    c.fillRect(L, ROAD, FW, 4.5);
     c.fillStyle = 'rgba(255,255,255,0.55)';
-    c.fillRect(L, 50, FW, 1.2);
-    // paving slabs
-    for (let row = 0, y = 59; y < FRONT; row++, y += 23) {
-      const off = row % 2 ? 20 : 0;
-      for (let x = L - off; x < L + FW; x += 40) {
-        const v = Math.floor(rnd() * 14) - 7;
-        c.fillStyle = `rgb(${212 + v},${205 + v},${192 + v})`;
-        c.fillRect(x, y, 40, Math.min(23, FRONT - y));
-        c.fillStyle = 'rgba(255,255,255,0.22)';
-        c.fillRect(x, y, 40, 1.2);
-        c.fillStyle = 'rgba(120,110,95,0.4)';
-        c.fillRect(x, y, 1, Math.min(23, FRONT - y));
-        if (rnd() < 0.09) {
-          c.strokeStyle = 'rgba(110,100,85,0.45)';
-          c.lineWidth = 0.8;
-          c.beginPath();
-          let cx = x + 6 + rnd() * 28;
-          let cy = y + 2;
-          c.moveTo(cx, cy);
-          for (let k = 0; k < 4; k++) {
-            cx += rnd() * 8 - 4;
-            cy += 4 + rnd() * 2;
-            c.lineTo(cx, cy);
-          }
-          c.stroke();
-        }
-      }
+    c.fillRect(L, ROAD, FW, 1.2);
+    for (let x = L; x < L + FW; x += 30) {
+      const v = Math.floor(rnd() * 14) - 7;
+      c.fillStyle = `rgb(${212 + v},${205 + v},${192 + v})`;
+      c.fillRect(x, ROAD + 7, 30, LANE_TOP - ROAD - 7);
       c.fillStyle = 'rgba(120,110,95,0.4)';
-      c.fillRect(L, y, FW, 1);
+      c.fillRect(x, ROAD + 7, 1, LANE_TOP - ROAD - 7);
     }
-    const cs = c.createLinearGradient(0, 59, 0, 68);
-    cs.addColorStop(0, 'rgba(60,50,40,0.25)');
-    cs.addColorStop(1, 'rgba(60,50,40,0)');
-    c.fillStyle = cs;
-    c.fillRect(L, 59, FW, 9);
-    // a little tree in a planter, and a fire hydrant
-    this.circle(346, 84, 19, '#8a6a4a', '#6a4a2a', 3);
-    this.circle(346, 84, 15, '#5a3e26');
-    for (const [dx, dy, r, col] of [[-10, -6, 16, '#3e8a3a'], [10, -10, 15, '#4a9a40'], [2, 6, 17, '#3a7e34'], [-4, -16, 13, '#5aaa48'], [8, 4, 12, '#4a9a40']]) {
-      this.circle(346 + dx + 2, 84 + dy + 4, r, 'rgba(0,0,0,0.12)');
-      this.circle(346 + dx, 84 + dy, r, col);
+    // the drive-through lane
+    c.fillStyle = '#4e4b52';
+    c.fillRect(L, LANE_TOP, FW, FRONT - LANE_TOP);
+    for (let i = 0; i < 900; i++) {
+      c.fillStyle = rnd() < 0.5 ? 'rgba(0,0,0,0.12)' : 'rgba(255,255,255,0.05)';
+      c.fillRect(L + rnd() * FW, LANE_TOP + rnd() * (FRONT - LANE_TOP), 1 + rnd() * 2, 1 + rnd() * 1.5);
     }
-    this.circle(340, 70, 6, 'rgba(255,255,255,0.15)');
-    this.circle(104, 74, 7.5, 'rgba(0,0,0,0.18)');
-    this.panel(97, 60, 14, 18, 4, '#d83a2e', '#9a2018');
-    this.circle(104, 60, 7, '#e8483a', '#9a2018', 1.5);
-    this.circle(104, 60, 2.5, '#9a2018');
-    this.panel(93, 66, 22, 5, 2.5, '#c8302a');
-    // lamp posts
-    for (const x of LAMPS) {
-      this.circle(x, 104, 6, 'rgba(0,0,0,0.2)');
-      this.panel(x - 5, 98, 10, 6, 3, '#2a2a34');
-      c.fillStyle = '#34343e';
-      c.fillRect(x - 2, 66, 4, 34);
-      this.panel(x - 8, 60, 16, 8, 4, '#2a2a34');
-      this.circle(x, 66, 5, '#e8e6d8');
-    }
-    // the awning over the window, with its shadow on the pavement
-    c.fillStyle = 'rgba(40,20,10,0.18)';
-    c.fillRect(114, 122, 134, 10);
-    for (let i = 0; i < 6; i++) {
-      const x = 120 + i * 20;
-      const g = c.createLinearGradient(0, 128, 0, 150);
-      const base = i % 2 ? '#f4efe4' : '#e0402e';
-      g.addColorStop(0, base);
-      g.addColorStop(1, shade(base, -0.25));
-      c.fillStyle = g;
+    c.fillStyle = '#e8c040';
+    c.fillRect(L, LANE_TOP, FW, 3);
+    c.fillStyle = 'rgba(0,0,0,0.25)';
+    c.fillRect(L, LANE_TOP + 3, FW, 2);
+    const oil = c.createRadialGradient(214, 140, 2, 214, 140, 34);
+    oil.addColorStop(0, 'rgba(10,8,14,0.35)');
+    oil.addColorStop(1, 'rgba(10,8,14,0)');
+    c.fillStyle = oil;
+    c.fillRect(170, 110, 90, 40);
+    // painted arrows and words: cars drive in from the right and leave to the left
+    c.fillStyle = 'rgba(244,240,226,0.7)';
+    for (const ax of [330, 70]) {
       c.beginPath();
-      c.moveTo(x, 150);
-      c.lineTo(x, 130);
-      c.arc(x + 10, 130, 10, Math.PI, 0);
-      c.lineTo(x + 20, 150);
+      c.moveTo(ax - 22, 110);
+      c.lineTo(ax - 8, 100);
+      c.lineTo(ax - 8, 106);
+      c.lineTo(ax + 20, 106);
+      c.lineTo(ax + 20, 114);
+      c.lineTo(ax - 8, 114);
+      c.lineTo(ax - 8, 120);
       c.closePath();
       c.fill();
     }
-    c.fillStyle = 'rgba(0,0,0,0.15)';
-    c.fillRect(120, 146, 120, 4);
-    // the sign and a menu board on the front of the shop
-    this.panel(252, 123, 94, 24, 6, '#2a1a12', '#ffb84a');
-    this.text('FRY NIGHT', 304, 135, { size: 11, color: '#ffd27a' });
-    carton(c, 266, 136, 0.9);
-    this.panel(16, 124, 88, 23, 5, '#26302a', '#8a5a2a');
-    this.text('FRIES · 🪙15', 60, 135.5, { size: 10, color: '#f0f0e0' });
+    this.text('DRIVE THRU', 330, 132, { size: 10, color: 'rgba(244,240,226,0.7)' });
+    c.fillRect(104, 76, 4, 70);
+    // the ledge under the pick-up window
+    this.panel(134, 145, 92, 6, 2, '#aab0bc', '#7a808c');
   }
 
   // a wall seen from above: a brick top with a light edge
@@ -2023,140 +2024,224 @@ export default class FryGame extends Game {
   /* ---------- the things that move ---------- */
 
   drawStreet(ctx) {
-    if (this.phase === 'night') for (const x of LAMPS) this.circle(x, 66, 5, '#fff0c0');
-    if (this.car) this.drawCar(ctx, this.car);
-    const people = [...this.leaving, ...this.queue].sort((a, b) => a.y - b.y);
-    for (const c of people) this.drawMini(ctx, c);
-    const c = this.queue[0];
-    if (c && c.atWin && this.shutT <= 0) {
-      const pulse = 1 + Math.sin(this.t * 6) * 0.1;
-      this.text('🔔', 206, 76, { size: 14 * pulse });
-    }
+    const r = this.car;
+    if (r) this.drawCarSide(ctx, r.x, r.y, Math.sign(r.v), r, CAR_S, r.roll, true);
+    this.drawStreetProps(ctx);
+    for (const c of [...this.leaving, ...this.queue]) if (c.x > -200 && c.x < 560) this.drawLaneCar(ctx, c);
   }
 
-  drawCar(ctx, c) {
-    const dir = Math.sign(c.v);
+  // the tall sign, the street lamps, a hydrant and the menu board, between the road and the drive-through
+  drawStreetProps(ctx) {
+    const night = this.phase === 'night';
+    const base = LANE_TOP - 4;
+    this.circle(50.5, base, 6, 'rgba(0,0,0,0.25)');
+    ctx.fillStyle = '#34343e';
+    ctx.fillRect(48, -6, 5, base + 6);
+    this.panel(6, -36, 90, 32, 7, '#2a1a12', '#ffb84a');
+    carton(ctx, 22, -18, 0.9);
+    this.text('FRY NIGHT', 60, -20, { size: 11, color: '#ffc860' });
+    for (const x of LAMPS) {
+      this.circle(x, base, 5, 'rgba(0,0,0,0.22)');
+      ctx.fillStyle = '#34343e';
+      ctx.fillRect(x - 2, 0, 4, base);
+      this.panel(x - 5, base - 5, 10, 6, 3, '#2a2a34');
+      this.panel(x - 8, -6, 16, 8, 4, '#2a2a34');
+      this.circle(x, 1, 4.5, night ? '#fff0c0' : '#e8e6d8');
+    }
+    this.circle(104, base, 7, 'rgba(0,0,0,0.2)');
+    this.panel(97, base - 16, 14, 16, 4, '#d83a2e', '#9a2018');
+    this.circle(104, base - 16, 7, '#e8483a', '#9a2018', 1.5);
+    this.circle(104, base - 16, 2.5, '#9a2018');
+    this.panel(93, base - 11, 22, 5, 2.5, '#c8302a');
+    for (const lx of [306, 344]) {
+      ctx.fillStyle = '#5a3a1a';
+      ctx.fillRect(lx - 2, 26, 4, base - 26);
+    }
+    this.panel(294, -10, 62, 40, 5, '#8a5a2a', '#5a3a1a');
+    this.panel(297, -7, 56, 34, 3, '#24302a');
+    this.text('MENU', 325, 1, { size: 9, color: '#ffd27a' });
+    this.text(`🍟 🪙${Math.round(this.price())}`, 325, 16, { size: 9.5, color: '#f0f0e0' });
+  }
+
+  // a car seen from the side. face -1 drives to the left. roll turns the wheels; shadowy draws a driver's outline.
+  drawCarSide(ctx, x, y, face, car, s = 1, roll = 0, shadowy = false) {
+    const K = CAR_KINDS[car.kind];
+    const col = car.col;
+    const poly = (pts) => {
+      ctx.beginPath();
+      pts.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
+      ctx.closePath();
+    };
     ctx.save();
-    ctx.translate(c.x, c.y);
-    ctx.scale(dir, 1);
-    ctx.fillStyle = 'rgba(0,0,0,0.25)';
+    ctx.translate(x, y);
+    ctx.scale(face < 0 ? s : -s, s);
+    ctx.fillStyle = 'rgba(0,0,0,0.3)';
     ctx.beginPath();
-    roundRectPath(ctx, -31, -9, 64, 24, 8);
+    ctx.ellipse(0, 0, K.len + 6, 7, 0, 0, TAU);
     ctx.fill();
-    ctx.fillStyle = '#1a1a1e';
-    for (const [wx, wy] of [[-20, -13], [14, -13], [-20, 9], [14, 9]]) ctx.fillRect(wx, wy, 10, 4);
-    const g = ctx.createLinearGradient(0, -12, 0, 12);
-    g.addColorStop(0, shade(c.col, 0.2));
-    g.addColorStop(1, shade(c.col, -0.3));
-    this.panel(-32, -11, 64, 22, 8, g);
-    this.panel(-12, -9, 26, 18, 5, shade(c.col, 0.1));
-    ctx.fillStyle = '#2a3a50';
+    // the cabin and its windows
+    const rg = ctx.createLinearGradient(0, -96, 0, -46);
+    rg.addColorStop(0, shade(col, 0.28));
+    rg.addColorStop(1, shade(col, 0.02));
+    ctx.fillStyle = rg;
+    poly(K.cab);
+    ctx.fill();
+    for (const w of K.wins) {
+      ctx.fillStyle = '#232a36';
+      poly(w);
+      ctx.fill();
+    }
+    if (shadowy) this.circle(K.head, -60, 9, '#0e0e14');
+    ctx.save();
+    for (const w of K.wins) {
+      poly(w);
+      ctx.save();
+      ctx.clip();
+      ctx.fillStyle = 'rgba(190,220,255,0.16)';
+      ctx.fillRect(-120, -100, 240, 60);
+      ctx.fillStyle = 'rgba(255,255,255,0.22)';
+      ctx.beginPath();
+      ctx.moveTo(w[0][0] + 10, -100);
+      ctx.lineTo(w[0][0] + 20, -100);
+      ctx.lineTo(w[0][0] - 4, -40);
+      ctx.lineTo(w[0][0] - 14, -40);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
+    // a pickup's open bed
+    if (K.bed) {
+      this.panel(14, -62, 76, 18, 4, shade(col, -0.05));
+      ctx.fillStyle = 'rgba(0,0,0,0.3)';
+      ctx.fillRect(18, -62, 68, 3);
+    }
+    // the body
+    const bg = ctx.createLinearGradient(0, -48, 0, -8);
+    bg.addColorStop(0, shade(col, 0.18));
+    bg.addColorStop(0.45, col);
+    bg.addColorStop(1, shade(col, -0.34));
+    ctx.fillStyle = bg;
     ctx.beginPath();
-    roundRectPath(ctx, 10, -8, 9, 16, 3);
+    roundRectPath(ctx, -K.len, -48, K.len * 2, 40, 13);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.fillRect(-K.len + 12, -45, K.len * 2 - 24, 2);
+    for (const wx of K.wheels) {
+      ctx.fillStyle = '#16161c';
+      ctx.beginPath();
+      ctx.arc(wx, -12, 19, Math.PI, 0);
+      ctx.fill();
+    }
+    ctx.strokeStyle = 'rgba(0,0,0,0.25)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    for (const dx of K.doors) {
+      ctx.moveTo(dx, -46);
+      ctx.lineTo(dx, -16);
+    }
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(0,0,0,0.32)';
+    for (const hx of K.handles) ctx.fillRect(hx, -39, 9, 2.5);
+    this.panel(K.mirror - 5, -56, 10, 8, 3, shade(col, -0.2));
+    // bumpers and lights
+    ctx.fillStyle = '#3a3a44';
+    ctx.beginPath();
+    roundRectPath(ctx, -K.len - 4, -20, 20, 10, 4);
     ctx.fill();
     ctx.beginPath();
-    roundRectPath(ctx, -20, -8, 7, 16, 3);
+    roundRectPath(ctx, K.len - 16, -20, 20, 10, 4);
     ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.4)';
-    ctx.fillRect(12, -6, 2, 5);
-    this.circle(30, -7, 2.4, '#fff4c0');
-    this.circle(30, 7, 2.4, '#fff4c0');
-    ctx.fillStyle = '#d82a2a';
-    ctx.fillRect(-32, -9, 2.5, 5);
-    ctx.fillRect(-32, 4, 2.5, 5);
+    this.panel(-K.len - 1, -39, 10, 9, 3, '#fff4c8');
+    this.panel(K.len - 8, -41, 9, 11, 3, '#e8302a');
+    // the wheels
+    for (const wx of K.wheels) {
+      this.circle(wx, -14, 14.5, '#1e1e24');
+      this.circle(wx, -14, 8.5, '#b8bec8', '#7a808c', 1.5);
+      ctx.strokeStyle = '#7a808c';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      for (let k = 0; k < 5; k++) {
+        const a = -roll + (k * TAU) / 5;
+        ctx.moveTo(wx + Math.cos(a) * 2.5, -14 + Math.sin(a) * 2.5);
+        ctx.lineTo(wx + Math.cos(a) * 7, -14 + Math.sin(a) * 7);
+      }
+      ctx.stroke();
+      this.circle(wx, -14, 2.4, '#5a606c');
+    }
     ctx.restore();
   }
 
-  // a customer out on the pavement
-  drawMini(ctx, c) {
-    const L = c.look;
-    const x = c.x;
-    const y = c.y;
-    const walking = c.run !== undefined || !c.atWin; // (people leaving keep walking)
-    const sw = walking ? Math.sin(c.bob) : 0;
+  // a car in the drive-through, with its driver leaning out of the window
+  drawLaneCar(ctx, c) {
+    const K = CAR_KINDS[c.car.kind];
     ctx.save();
     if (c.gone) ctx.globalAlpha = clamp(c.t - 7, 0, 1);
-    ctx.translate(x, y);
-    ctx.scale(1.15, 1.15);
+    this.drawCarSide(ctx, c.x, LANE, -1, c.car, 1, c.roll);
+    if (!c.empty) this.drawDriver(ctx, c, false);
+    ctx.restore();
+    if (!c.gone && Math.random() < 0.012) this.burstAt(c.x + K.len + 8, LANE - 14, { count: 1, colors: ['rgba(210,210,220,0.55)'], speed: 18, life: 0.7, size: 4 });
+  }
+
+  // the door hides everything below the window, so they look like they're sitting in the car
+  drawDriver(ctx, c, dark) {
+    const hx = c.x + CAR_KINDS[c.car.kind].head;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(hx - 100, LANE - 400, 200, 354);
+    ctx.clip();
+    this.drawCustomer(ctx, c, hx, LANE - 64, 0.5, { dark });
+    ctx.restore();
+    if (!dark && c.atWin) this.drawHand(ctx, c, hx + c.look.side * 34, LANE - 45, 0.66);
+  }
+
+  // the order over the car at the window (and what drivers say as they leave), on top of the night
+  drawOrders(ctx) {
+    if (this.phase === 'night') {
+      for (const c of [...this.queue, ...this.leaving]) {
+        if (c.empty || c.x < -120 || c.x > 480) continue;
+        ctx.save();
+        const a = c.gone ? clamp(c.t - 7, 0, 1) : 1;
+        // the shop's light falls on whoever is at the window (unless the power is out, or it flickers)
+        if (c.atWin && this.power && !this.winFlicker()) {
+          ctx.globalAlpha = a * 0.88;
+          this.drawDriver(ctx, c, false);
+        }
+        ctx.globalAlpha = a;
+        this.drawDriver(ctx, c, true);
+        ctx.restore();
+      }
+    }
+    for (const l of this.leaving) {
+      if (l.mood) this.text(l.mood, l.x + CAR_KINDS[l.car.kind].head, 50, { size: 12, color: l.mood === 'Too slow!' || l.mood === 'Hey! Rude!' ? '#ff9a8a' : '#ffffff', alpha: clamp(l.t - 6, 0, 1), stroke: 'rgba(0,0,0,0.55)', lw: 3 });
+    }
+    const c = this.queue[0];
+    if (!c || !c.atWin || this.shutT > 0) return;
+    const by = 12 - (c.tell === 'neck' ? 25 : 0);
+    const msg = c.say;
+    const bw = Math.min(296, Math.max(130, msg.length * 6.8 + 28));
     ctx.fillStyle = 'rgba(0,0,0,0.25)';
     ctx.beginPath();
-    ctx.ellipse(0, 10, 11, 4, 0, 0, TAU);
+    roundRectPath(ctx, 180 - bw / 2 + 2, by + 3, bw, 36, 13);
     ctx.fill();
-    // legs and shoes
-    const pants = L.pants || '#3a4256';
-    for (const sx of [-1, 1]) {
-      const lift = sx * sw * 3;
-      ctx.fillStyle = pants;
-      ctx.beginPath();
-      roundRectPath(ctx, sx * 4 - 3, -3 - Math.max(0, -lift), 6, 11, 3);
-      ctx.fill();
-      ctx.fillStyle = '#2a2026';
-      ctx.beginPath();
-      ctx.ellipse(sx * 4, 8 - Math.max(0, -lift), 3.8, 2.4, 0, 0, TAU);
-      ctx.fill();
-    }
-    // arms swing as they walk
-    ctx.lineCap = 'round';
-    for (const sx of [-1, 1]) {
-      const a = sx * sw * 0.5;
-      ctx.strokeStyle = shade(L.shirt, -0.15);
-      ctx.lineWidth = 4.5;
-      ctx.beginPath();
-      ctx.moveTo(sx * 9, -19);
-      ctx.lineTo(sx * 11 + Math.sin(a) * 4, -9);
-      ctx.stroke();
-      this.circle(sx * 11 + Math.sin(a) * 5, -6.5, 2.6, L.skin);
-    }
-    ctx.lineCap = 'butt';
-    const bg = ctx.createLinearGradient(0, -24, 0, -1);
-    bg.addColorStop(0, shade(L.shirt, 0.12));
-    bg.addColorStop(1, shade(L.shirt, -0.3));
-    this.panel(-9.5, -24, 19, 22, 7, bg);
-    // the head (a long neck shows even from here)
-    const hy = -32 - (c.tell === 'neck' ? 11 : 0);
-    if (c.tell === 'neck') {
-      ctx.fillStyle = L.skin;
-      ctx.fillRect(-2.5, hy + 4, 5, 16);
-    }
-    if (L.style === 3) this.panel(-9.5, hy - 8, 19, 18, 7, L.hair);
-    const hg = ctx.createRadialGradient(-3, hy - 3, 1, 0, hy, 10);
-    hg.addColorStop(0, shade(L.skin, 0.12));
-    hg.addColorStop(1, shade(L.skin, -0.15));
-    this.circle(0, hy, 8.5, hg);
-    ctx.fillStyle = L.hair;
+    this.panel(180 - bw / 2, by, bw, 36, 13, '#ffffff');
+    ctx.fillStyle = '#ffffff';
     ctx.beginPath();
-    if (L.style === 1) {
-      for (let a = Math.PI + 0.2; a < TAU; a += 0.5) {
-        ctx.moveTo(Math.cos(a) * 8 + 3.2, hy - 1 + Math.sin(a) * 8);
-        ctx.arc(Math.cos(a) * 8, hy - 1 + Math.sin(a) * 8, 3.2, 0, TAU);
-      }
-    } else ctx.arc(0, hy - 1.5, 9, Math.PI * 1.02, Math.PI * 1.98);
+    ctx.moveTo(172, by + 35);
+    ctx.lineTo(180, by + 45);
+    ctx.lineTo(188, by + 35);
     ctx.fill();
-    if (L.style === 2) this.circle(0, hy - 10, 3.5, L.hair);
-    if (L.hat === 'cap' || L.hat === 'beanie') {
-      ctx.fillStyle = L.hatCol;
-      ctx.beginPath();
-      ctx.arc(0, hy - 2.5, 9, Math.PI, 0);
-      ctx.fill();
-      if (L.hat === 'beanie') this.circle(0, hy - 11.5, 2.5, '#ffffff');
-    }
-    // their faces, looking at the shop
-    if (!c.gone) {
-      const glowEyes = this.phase === 'night' && (c.tell === 'redeyes' || c.tell === 'noeyes');
-      if (glowEyes) {
-        ctx.shadowColor = c.tell === 'redeyes' ? '#ff2020' : '#ffffff';
-        ctx.shadowBlur = 6;
-      }
-      for (const sx of [-3, 3]) this.circle(sx, hy + 1, glowEyes ? 1.5 : 1.1, c.tell === 'redeyes' && glowEyes ? '#ff3a2a' : glowEyes ? '#ffffff' : '#2a1a10');
-      ctx.shadowBlur = 0;
-      ctx.strokeStyle = 'rgba(120,40,40,0.6)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.arc(0, hy + 3.5, 2.2, 0.3, Math.PI - 0.3);
-      ctx.stroke();
-    }
-    ctx.restore();
-    if (c.mood) this.text(c.mood, x, y - 56, { size: 11, color: c.mood === 'Too slow!' || c.mood === 'Hey! Rude!' ? '#ff9a8a' : '#ffffff', alpha: clamp(c.t - 6, 0, 1), stroke: 'rgba(0,0,0,0.5)', lw: 3 });
+    if (c.tell === 'backwards') {
+      ctx.save();
+      ctx.translate(180 + (Math.random() < 0.05 ? rand(-2, 2) : 0), by + 13);
+      ctx.scale(-1, 1);
+      this.text([...msg].reverse().join(''), 0, 0, { size: 12, color: '#1a1020' });
+      ctx.restore();
+    } else this.text(msg, 180, by + 13, { size: 12, color: '#1a1020' });
+    // how patient they are
+    const k = clamp(c.pat / c.max, 0, 1);
+    const bx = 180 - bw / 2 + 16;
+    this.panel(bx, by + 25, bw - 32, 5, 2.5, 'rgba(0,0,0,0.12)');
+    this.panel(bx, by + 25, (bw - 32) * k, 5, 2.5, k > 0.5 ? '#4ac86a' : k > 0.25 ? '#f0b020' : '#ff5a4a');
   }
 
   badge(x, y, txt) {
@@ -2572,12 +2657,9 @@ export default class FryGame extends Game {
     const p = this.p;
     const c = this.queue[0];
     const atCounter = this.atCounter();
-    const showWin = this.state === 'play' && atCounter && ((c && c.atWin) || this.shutT > 0);
-    // the close-up of the window when you're standing at the counter
-    if (showWin) this.drawWindow(ctx, c && c.atWin ? c : null);
     // things you need to know about when they're off screen
     const chips = [];
-    if (c && c.atWin && this.shutT <= 0 && !atCounter) chips.push({ txt: this.camY < 90 ? '🔔 Someone’s at the window' : '🔔 Someone’s at the window ⬆', col: this.phase === 'night' ? 'rgba(160,30,30,0.85)' : 'rgba(30,20,10,0.75)' });
+    if (c && c.atWin && this.shutT <= 0 && !atCounter && this.camY > 60) chips.push({ txt: '🚗 A car is at the window ⬆', col: this.phase === 'night' ? 'rgba(160,30,30,0.85)' : 'rgba(30,20,10,0.75)' });
     if (!this.power) chips.push({ txt: '⚡ Power out! Fix the box out back ⬇', col: 'rgba(160,110,10,0.9)' });
     if (this.muncher && Math.abs(this.muncher.y - p.y) > 300) chips.push({ txt: '🐀 Something’s eating your potatoes!', col: 'rgba(160,30,30,0.85)' });
     // (stacked up from just above the big button, so they never cover the counter or the window)
@@ -2603,116 +2685,6 @@ export default class FryGame extends Game {
       this.panel(W - 92, 612, 82, 24, 12, 'rgba(30,20,10,0.75)');
       this.text(`🥔 ${p.carry}/${this.cap()}`, W - 51, 624, { size: 12, color: '#ffe8b0' });
     }
-  }
-
-  drawWindow(ctx, c) {
-    const { x, y, w, h } = WIN;
-    const night = this.phase === 'night';
-    const late = c && c.tell ? clamp((c.winT / this.reach() - 0.6) / 0.4, 0, 1) : 0;
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(x, y, w, h);
-    ctx.clip();
-    ctx.fillStyle = this.vgrad(y, y + h, night ? ['#06081e', '#141238', '#221a3a'] : ['#6ab8ec', '#a8dcff', '#e4f4ff']);
-    ctx.fillRect(x, y, w, h);
-    if (night) {
-      this.circle(x + 250, y + 30, 13, '#f4ecd0');
-      this.circle(x + 255, y + 26, 11, '#141238');
-    } else {
-      for (const [cx2, cy2] of [[x + 60, y + 30], [x + 230, y + 46]]) {
-        this.circle(cx2, cy2, 11, 'rgba(255,255,255,0.85)');
-        this.circle(cx2 + 12, cy2 - 4, 13, 'rgba(255,255,255,0.85)');
-        this.circle(cx2 + 26, cy2, 10, 'rgba(255,255,255,0.85)');
-      }
-    }
-    // the buildings across the street
-    const base = y + h - 34;
-    let bi = 0;
-    for (const [bx, bw, bh] of [[0, 58, 74], [54, 50, 104], [100, 68, 62], [166, 56, 92], [218, 82, 78]]) {
-      ctx.fillStyle = night ? '#100e26' : '#8fb4d0';
-      ctx.fillRect(x + bx, base - bh, bw, bh);
-      for (let wy = base - bh + 10; wy < base - 12; wy += 16) {
-        for (let wx = x + bx + 8; wx < x + bx + bw - 10; wx += 14) {
-          bi++;
-          const lit = night ? (bi * 7) % 5 < 2 : false;
-          ctx.fillStyle = lit ? 'rgba(255,210,120,0.75)' : night ? 'rgba(40,40,70,0.8)' : 'rgba(255,255,255,0.4)';
-          ctx.fillRect(wx, wy, 6, 8);
-        }
-      }
-    }
-    ctx.fillStyle = night ? '#2a2638' : '#b0aca2';
-    ctx.fillRect(x, base, w, 34);
-    ctx.fillStyle = night ? '#3a3448' : '#c8c4ba';
-    ctx.fillRect(x, base, w, 3);
-    ctx.fillStyle = night ? '#3a3450' : '#7a7a84';
-    ctx.fillRect(x + 26, y + 36, 5, h);
-    this.circle(x + 28.5, y + 36, 7, night ? '#ffe8a8' : '#d8d8d0');
-    if (night) {
-      const fog = ctx.createLinearGradient(0, base - 40, 0, base + 10);
-      fog.addColorStop(0, 'rgba(120,110,160,0)');
-      fog.addColorStop(1, 'rgba(120,110,160,0.25)');
-      ctx.fillStyle = fog;
-      ctx.fillRect(x, base - 40, w, 50);
-    }
-    if (c) this.drawCustomer(ctx, c, 180, y + 98, 0.98);
-    if (night) {
-      // the shop's light falls on whoever is at the window; the street behind them stays dark
-      const g = ctx.createRadialGradient(180, y + 110, 70, 180, y + 110, 210);
-      g.addColorStop(0, 'rgba(4,2,14,0)');
-      g.addColorStop(1, 'rgba(4,2,14,0.7)');
-      ctx.fillStyle = g;
-      ctx.fillRect(x, y, w, h);
-      // and it flickers when a not-human is about to climb in
-      if (late > 0.25 && Math.sin(this.t * 31) + Math.sin(this.t * 17) > 1.6 - late) {
-        ctx.fillStyle = 'rgba(0,0,0,0.55)';
-        ctx.fillRect(x, y, w, h);
-      }
-    }
-    if (!this.power) {
-      ctx.fillStyle = 'rgba(2,1,8,0.95)';
-      ctx.fillRect(x, y, w, h);
-      if (c) this.drawCustomer(ctx, c, 180, y + 98, 0.98, { dark: true });
-    }
-    ctx.restore();
-    // the sill
-    this.panel(x - 10, y + h - 6, w + 20, 14, 4, '#aab0bc');
-    ctx.fillStyle = '#d4d8e0';
-    ctx.fillRect(x - 10, y + h - 6, w + 20, 3);
-    if (this.shutT > 0) {
-      const k = Math.min(1, (3.5 - this.shutT) * 6);
-      const sh = h * k;
-      ctx.fillStyle = '#8a8f9a';
-      ctx.fillRect(x, y, w, sh);
-      ctx.fillStyle = 'rgba(0,0,0,0.18)';
-      for (let yy = y + 8; yy < y + sh; yy += 12) ctx.fillRect(x, yy, w, 3);
-    }
-    ctx.strokeStyle = '#5a3a24';
-    ctx.lineWidth = 8;
-    ctx.strokeRect(x - 4, y - 4, w + 8, h + 4);
-    // their hand rests on the sill (count the fingers)
-    if (c && this.power && this.shutT <= 0) this.drawHand(ctx, c, 180 + c.look.side * 84, y + h + 2, 1.4);
-    if (!c || this.shutT > 0 || !this.power) return;
-    // the order
-    const msg = c.say;
-    const bw = Math.min(276, Math.max(120, msg.length * 7.2 + 24));
-    this.panel(180 - bw / 2, y + 8, bw, 28, 12, '#ffffff');
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.moveTo(172, y + 35);
-    ctx.lineTo(180, y + 44);
-    ctx.lineTo(188, y + 35);
-    ctx.fill();
-    if (c.tell === 'backwards') {
-      ctx.save();
-      ctx.translate(180 + (Math.random() < 0.05 ? rand(-2, 2) : 0), y + 22);
-      ctx.scale(-1, 1);
-      this.text([...msg].reverse().join(''), 0, 0, { size: 12.5, color: '#1a1020' });
-      ctx.restore();
-    } else this.text(msg, 180, y + 22, { size: 12.5, color: '#1a1020' });
-    // how patient they are
-    const k = clamp(c.pat / c.max, 0, 1);
-    this.panel(x + w - 80, y + 46, 70, 8, 4, 'rgba(0,0,0,0.4)');
-    this.panel(x + w - 79, y + 47, 68 * k, 6, 3, k > 0.5 ? '#7ae08a' : k > 0.25 ? '#ffd84a' : '#ff6a5a');
   }
 
   drawTop(ctx) {
