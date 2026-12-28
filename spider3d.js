@@ -635,8 +635,10 @@ uniform mat4 uB[14];
 uniform mat3 uNW;
 uniform float uNOff;
 out vec3 vPos; out vec3 vN; out vec3 vNW; out vec4 vCol; out vec2 vUV; out vec2 vUV2; out vec3 vSh; out float vW;
+out vec3 vOP; out vec3 vON;
 void main() {
   mat4 B = uB[int(aBone + 0.5)];
+  vOP = aPos; vON = aNrm;
   vec4 lp = B * vec4(aPos, 1.0);
   vec3 ln = mat3(B) * aNrm;
   vec4 p = uMV * lp;
@@ -654,8 +656,10 @@ export const FS = `#version 300 es
 precision highp float;
 precision highp sampler2DShadow;
 in vec3 vPos; in vec3 vN; in vec3 vNW; in vec4 vCol; in vec2 vUV; in vec2 vUV2; in vec3 vSh; in float vW;
+in vec3 vOP; in vec3 vON;
 uniform int uMode;            // 0 lit, 1 tape measure, 2 hairs, 3 glowing, 4 soft shadow under a spider, 5 silk threads
-uniform int uAO;              // 1: the detail uv holds how much of the sky each point can see (spiders)
+uniform int uAO;              // 1: the detail uv holds how much of the sky each point can see (spiders), and its y
+                              // marks the eyes (see eyeShade)
 uniform vec3 uTint;
 uniform float uCut;           // silk drawn so far: lines whose uv.x is past this aren't there yet
 uniform sampler2D uTex; uniform int uUseTex; uniform vec2 uUVS;
@@ -724,6 +728,87 @@ float detail(vec2 p) {
   return 1.0 + f * uDetail;
 }
 vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+
+// A spider's skin isn't smooth plastic: a fine bumpy grain, in the model's own space so it stays put as it moves.
+// Two sizes of bumps (uDetS.x is how many noise pictures to a centimetre; uDetS.y is how high they are, in cm), faded
+// out when they'd be smaller than a pixel.
+float skinH(vec3 p, vec3 w) {
+  return texture(uNoise, p.yz).r * w.x + texture(uNoise, p.zx + 0.37).r * w.y + texture(uNoise, p.xy + 0.71).r * w.z;
+}
+vec3 bumped(vec3 N, float h) {
+  vec3 dpx = dFdx(vPos), dpy = dFdy(vPos);
+  float dhx = dFdx(h), dhy = dFdy(h);
+  vec3 r1 = cross(dpy, N), r2 = cross(N, dpx);
+  float det = dot(dpx, r1);
+  vec3 grad = sign(det) * (dhx * r1 + dhy * r2);
+  return normalize(abs(det) * N - grad);
+}
+
+// An eye: a clear, glassy lens, and what you see through it, deeper inside. The uv is where on the eye a point is
+// (-1 to 1 across) and the second uv's y says which kind of eye it is:
+//   1 a main eye: almost all dark, with a faint warm glow round the edge deep inside
+//   2 a night hunter's side eye: a mirror-like layer at the back (a tapetum). In daylight it's dark with a faint
+//     sheen; it shines out (eyeshine) only when the light comes from behind you, as with a torch at night
+//   3 a jumping spider's big main eye: a long tube, so the dark retina sits deep and the amber-brown lens shows as
+//     a thin glowing rim that shifts as you move
+//   4 a side eye without the mirror: dark glass
+// Real spider eyes have no iris or pupil like ours: they look like black glass beads, with the room reflected in
+// them. What's inside is seen through the curved front, so it slides about as you look from different sides.
+vec3 eyeShade(vec3 N, vec3 NW, vec3 V, float sh, float ao) {
+  float type = floor(vUV2.y + 0.5);
+  vec2 q = vUV;
+  float rq = length(q);
+  // which way across the screen q runs, so the view can be turned into the eye's own frame
+  vec3 dp1 = dFdx(vPos), dp2 = dFdy(vPos);
+  vec2 dq1 = dFdx(q), dq2 = dFdy(q);
+  vec3 c1 = cross(dp2, N), c2 = cross(N, dp1);
+  vec3 T = c1 * dq1.x + c2 * dq2.x, B = c1 * dq1.y + c2 * dq2.y;
+  float im = inversesqrt(max(1e-12, max(dot(T, T), dot(B, B))));
+  T *= im; B *= im;
+  vec3 Rf = refract(-V, N, 1.0 / 1.35);
+  vec3 rt = vec3(dot(Rf, T), dot(Rf, B), dot(Rf, N));
+  float depth = (type > 2.5 ? 1.5 : 0.55) + 0.5 * sqrt(max(0.0, 1.0 - rq * rq));
+  vec2 h = q + rt.xy / max(0.25, -rt.z) * depth;
+  float rh = length(h);
+  vec3 lens = vCol.rgb;
+  vec3 amb = mix(uGround, uSky, NW.y * 0.5 + 0.5) * ao;
+  vec3 light = amb * 0.35 + uSunCol * sh * 0.12;
+  vec3 inner;
+  if (type < 1.5 || type > 2.5) {
+    // a dark retina filling nearly all of it, and the lens's warm colour only round the very edge, deep inside
+    float big = type > 2.5 ? 1.0 : 0.0;
+    float core = mix(0.8, 0.76, big);
+    vec3 halo = lens * mix(0.18, 0.3, big) * smoothstep(core, 1.05, rh) * (1.0 - smoothstep(1.05, 1.35, rh));
+    inner = vec3(0.0035) + halo;
+    inner *= light;
+    // a jumping spider's big lens glows amber-brown at its rim where light passes through it
+    inner += lens * 0.16 * big * smoothstep(0.7, 0.96, rq) * (1.0 - smoothstep(0.96, 1.0, rq)) * light;
+  } else if (type < 2.5) {
+    // the shining layer: a faint sheen by day, with a dark streak down the middle like a boat's keel; it glows
+    // when the light is behind you, shining straight back
+    float keel = smoothstep(0.06, 0.22, abs(h.x * 0.8 + h.y * 0.6));
+    float glow = smoothstep(1.05, 0.2, rh) * mix(0.3, 1.0, keel);
+    float back = pow(max(dot(V, uSunV), 0.0), 30.0);
+    inner = lens * glow * (0.12 * light + uSunCol * sh * back * 0.5);
+  } else {
+    // dark glass, with a hint of the lens's colour round the edge
+    inner = mix(vec3(0.004), lens * 0.3, smoothstep(0.6, 1.0, rh)) * light;
+  }
+  // the very edge of the lens is darker, where it meets the head, and the bit below that edge reflects nothing
+  inner *= mix(1.0, 0.25, smoothstep(0.82, 1.0, rq));
+  float edge = 1.0 - smoothstep(0.99, 1.06, rq);
+  // the glassy front: a sharp sparkle from the sun, the window reflected, and the room round the edge
+  vec3 H = normalize(uSunV + V);
+  float nl = dot(N, uSunV);
+  float spec = pow(max(dot(N, H), 0.0), 1400.0) * 90.0 * smoothstep(0.0, 0.1, nl);
+  float nv = max(dot(N, V), 0.0);
+  float fres = 0.045 + 0.955 * pow(1.0 - nv, 5.0);
+  vec3 Vw = uCamW * V;
+  vec3 R = reflect(-Vw, NW);
+  float win = pow(max(dot(R, uWinW), 0.0), 300.0);
+  vec3 env = mix(uGround * 0.55, uSky * 1.15, smoothstep(-0.4, 0.6, R.y)) * ao + vec3(1.0, 0.97, 0.92) * win * 7.0;
+  return inner * (1.0 - fres) + (env * fres + uSunCol * spec * sh) * edge;
+}
 vec4 finish(vec3 c, float a) { return vec4(pow(aces(c * uExpo), vec3(1.0 / 2.2)), a); }
 
 void main() {
@@ -766,6 +851,21 @@ void main() {
   }
   vec3 N = normalize(vN), NW = normalize(vNW);
   if (!gl_FrontFacing) { N = -N; NW = -NW; }
+  if (uAO == 1 && vUV2.y > 0.5) {
+    outC = finish(eyeShade(N, NW, V, sh, ao), uAlpha);
+    return;
+  }
+  if (uAO == 1 && uDetail > 0.0) {
+    vec3 an = abs(normalize(vON));
+    an /= an.x + an.y + an.z;
+    vec3 p = vOP * uDetS.x;
+    float w1 = length(fwidth(p)) * 32.0, w2 = w1 * 3.7; // (the noise's bumps are 8 to 128 across)
+    float f1 = 1.0 - smoothstep(0.25, 0.8, w1), f2 = 1.0 - smoothstep(0.25, 0.8, w2);
+    float h1 = skinH(p, an) - 0.5, h2 = skinH(p * 3.7, an) - 0.5;
+    float hh = (h1 * f1 + h2 * f2 * 0.45) * uDetS.y * (1.0 - 0.85 * gloss);
+    N = bumped(N, hh);
+    base *= 1.0 + (h1 * f1 * 0.3 + h2 * f2 * 0.15) * uDetail;
+  }
   float ndl = max(dot(N, uSunV), 0.0);
   vec3 amb = mix(uGround, uSky, NW.y * 0.5 + 0.5) * ao;
   float shin = mix(8.0, 420.0, gloss * gloss);
@@ -1016,7 +1116,14 @@ export function buildSpider(sp, idx) {
     const Y = longAbd ? spow(y, 0.85) : y, Z = longAbd ? spow(z, 0.85) : z;
     let wp = 1 - 0.22 * Math.pow(Math.max(0, x), 2.2);
     if (M.ant) wp *= 1 - 0.45 * Math.exp(-Math.pow((x - 0.9) / 0.25, 2));
-    return [ax + (x * al) / 2, ay + ((Y * ah) / 2) * wp * (Y < 0 ? 0.9 : 1), ((Z * aw) / 2) * wp];
+    // the scorpion-tailed spider: the back half narrows to a tail that turns up a little at the tip
+    let lift = 0;
+    if (M.tail) {
+      const t = Math.max(0, -x);
+      wp *= 1 - M.tail * Math.pow(t, 1.3);
+      lift = M.tail * 0.35 * ah * t * t * t;
+    }
+    return [ax + (x * al) / 2, ay + ((Y * ah) / 2) * wp * (Y < 0 ? 0.9 : 1) + lift, ((Z * aw) / 2) * wp];
   };
   const cephN = (p) => norm([(p[0] - cx) / (cl * cl), (p[1] - yc) / (ch * ch), p[2] / (cw * cw)]);
   const abdN = (p) => norm([(p[0] - ax) / (al * al), (p[1] - ay) / (ah * ah), p[2] / (aw * aw)]);
@@ -1066,6 +1173,14 @@ export function buildSpider(sp, idx) {
       case 'sand': c = cmix(base, pale(base, 0.3), N(u * 9, up * 9, w * 9)); break;
       case 'spot': c = cmix(base, C('#6a645c', sh), sstep(0.32, 0.18, Math.hypot(u + 0.1, w)) * 0.8); break;
       default: c = cmix(base, cmul(base, 0.75), n * 0.5);
+    }
+    if (!jumper && (!lk.cara || lk.cara === 'stripe' || lk.cara === 'radial') && up > 0.2) {
+      // the dent in the middle of the back of the head, where the muscles of the stomach join on inside, and the
+      // faint grooves that run out from it
+      const fu = u + 0.28, fd = Math.hypot(fu * 1.4, w * 3.2);
+      c = cmix(c, cmul(dark, 0.7), sstep(0.16, 0.06, fd) * 0.75);
+      const ga = Math.atan2(w, fu), gr = Math.hypot(fu, w);
+      c = cmix(c, cmul(c, 0.78), sstep(0.86, 0.98, Math.cos(ga * 8)) * sstep(0.15, 0.3, gr) * (1 - sstep(0.6, 0.85, gr)) * 0.5);
     }
     if (up < -0.2) c = cmix(c, cmul(dark, 1.2), 0.5);
     return c;
@@ -1175,6 +1290,42 @@ export function buildSpider(sp, idx) {
         break;
       }
       case 'leopard': c = N(u * 5, 2, aw_ * 5) > 0.58 || (Math.sin(u * 11) > 0.75 && aw_ < 0.5) ? dark : base; break;
+      case 'redback': {
+        // the redback: glossy black, a red stripe down the back (with a ragged edge) and a red hourglass underneath
+        c = cmix(base, cmul(base, 1.6), n * 0.2);
+        const sw = 0.13 + 0.04 * Math.sin(u * 7 + 1) + 0.04 * N(u * 9, 0, 1);
+        if (up > 0.2 && aw_ < sw * (1 - 0.4 * sstep(-0.4, -0.9, u)) && u > -0.92 && u < 0.85) c = C(lk.red, 0.7);
+        const uu = u - 0.05;
+        if (up < -0.5 && Math.abs(uu) < 0.42 && aw_ < 0.04 + 0.45 * Math.abs(uu)) c = C(lk.red, 0.7);
+        break;
+      }
+      case 'orchard': {
+        // the orchard orb weaver: silver on top with dark lines along it, green sides, a red spot at the back end
+        // and yellow and red underneath
+        const silv = cmix(C(lk.abd, 0.9), C('#b8c4c0', 0.9), n * 0.6);
+        c = cmix(C('#4e9a3a', 0.6), silv, sstep(0.52, 0.42, aw_) * sstep(-0.1, 0.25, up));
+        if (up > 0.1 && (Math.abs(aw_ - 0.02) < 0.035 || Math.abs(aw_ - 0.2 - 0.04 * Math.sin(u * 6)) < 0.03) && u > -0.7) c = C('#2a3420', 0.5);
+        if (up > 0.1 && Math.abs(Math.sin(u * 9 + 0.5)) < 0.12 && aw_ < 0.38 && aw_ > 0.06 && u < 0.4) c = cmix(c, C('#2a3420', 0.5), 0.7);
+        if (Math.hypot(u + 0.86, up * 0.8) < 0.22) c = C('#e8a020', 0.5);
+        if (Math.hypot(u + 0.9, up * 0.8 + 0.05) < 0.11) c = C(lk.red, 0.5);
+        if (up < -0.45) c = cmix(C('#d8b030', 0.4), C(lk.red, 0.4), sstep(0.2, -0.4, u) * 0.6);
+        break;
+      }
+      case 'dropping': {
+        // the bird-dropping spider: chalky white, smudged with grey-brown and spots of black, and a few wet-looking
+        // glossy patches
+        const m = N(u * 6 + 3, up * 6, aw_ * 6), k = N(u * 4 - 7, up * 4, w * 4);
+        c = cmix(C(lk.abd, 0.15), C('#8a7a68', 0.3), sstep(0.45, 0.8, m) * 0.75);
+        c = cmix(c, C('#2a241e', 0.6), sstep(0.66, 0.8, k) * 0.9);
+        if (N(u * 3 + 11, up * 3, w * 3) > 0.62) c = cgl(c, 0.8);
+        break;
+      }
+      case 'dewdrop': {
+        // the dewdrop spider: a tall, shiny silver drop, with a dark tip at the back
+        c = cmix(C(lk.abd, 1), C('#9aa4ae', 1), n * 0.5);
+        c = cmix(c, C('#2a1e14', 0.7), Math.max(sstep(-0.55, -0.85, u) * sstep(-0.2, 0.3, up), sstep(0.8, 0.9, up)));
+        break;
+      }
       case 'zebra': {
         const s = ((((u + aw_ * 0.6) * 2.4) % 1) + 1) % 1 < 0.22;
         c = s && top ? C(lk.bands, 0.2) : base;
@@ -1182,12 +1333,12 @@ export function buildSpider(sp, idx) {
       }
       default: c = cmix(c, cmul(c, 0.8), n * 0.4);
     }
-    if (up < -0.45 && lk.pattern !== 'hourglass' && lk.pattern !== 'bubble') c = cmix(c, cmul(dark, 1.1), 0.45);
+    if (up < -0.45 && !['hourglass', 'bubble', 'redback', 'orchard'].includes(lk.pattern)) c = cmix(c, cmul(dark, 1.1), 0.45);
     return c;
   };
   blob(g, M.neck ? 44 : 28, M.neck ? 52 : 36, cephAt, (x, y, z) => cephCol(x, y, z));
   bone(BABD);
-  const fine = ['wasp', 'smiley', 'mirror', 'spiny', 'ladybird'].includes(lk.pattern);
+  const fine = ['wasp', 'smiley', 'mirror', 'spiny', 'ladybird', 'redback', 'orchard', 'dropping'].includes(lk.pattern) || !!M.tail;
   blob(g, fine ? 80 : 36, M.spines ? 180 : fine ? 96 : 44, abdAt, (x, y, z) => abdCol(x, y, z));
   // knobbly humps on the abdomen (bark spiders, bolas spiders): [forward, sideways, size], one each side
   for (const [u, w, r] of M.humps || []) {
@@ -1198,8 +1349,12 @@ export function buildSpider(sp, idx) {
       const dir = norm([n[0] * 0.8, n[1] + 0.35, n[2] * 0.8]), R = r * L;
       const a0 = [q[0] - dir[0] * R * 0.5, q[1] - dir[1] * R * 0.5, q[2] - dir[2] * R * 0.5];
       const a1 = [q[0] + dir[0] * R * 0.9, q[1] + dir[1] * R * 0.9, q[2] + dir[2] * R * 0.9];
-      tube(g, a0, a1, R * 0.75, R * 0.3, 12, [0, 0.5, 1], () => hc);
-      ball(g, a1, R * 0.3, hc, 6);
+      // (or, on the bird-dropping spider, a soft round lump)
+      if (M.lumps) ball(g, [q[0] - dir[0] * R * 0.45, q[1] - dir[1] * R * 0.45, q[2] - dir[2] * R * 0.45], R, hc, 8);
+      else {
+        tube(g, a0, a1, R * 0.75, R * 0.3, 12, [0, 0.5, 1], () => hc);
+        ball(g, a1, R * 0.3, hc, 6);
+      }
     }
   }
 
@@ -1227,10 +1382,12 @@ export function buildSpider(sp, idx) {
   // Eyes: glassy domes set into the head, each kind in its own pattern, with a dark rim round each one. The main
   // (front middle) eyes are dark with a brown or amber lens; the others can have a paler shine, from the mirror-like
   // layer that helps many spiders see at night. A jumping spider has a ring of hairs round its two big eyes.
-  const pupil = C('#020202', 1);
-  const mainLens = C(lk.lens || (jumper ? '#4a3212' : '#3a2616'), 1);
-  const sideLens = C(M.eyeTint || '#24221e', 1);
-  const rimC = cgl(cmul(dark, 0.45), 0.35);
+  // (the colours here are what the eye shader shows inside each lens: see eyeShade)
+  const mainLens = C(lk.lens || (jumper ? '#9a6428' : '#7a5230'), 1);
+  const sideLens = C(M.eyeTint || '#3a362e', 1);
+  // night hunters' side eyes have a mirror-like layer behind them that shines silvery green
+  const tapC = M.eyeTint ? cmix(C(M.eyeTint, 1), C('#d4dcc4', 1), 0.7) : null;
+  const rimC = cgl(cmul(dark, 0.22), 0.0);
   const ringC = C(lk.ring || lk.hairCol || lk.base, 0.05);
   const eyes = [];
   if (tara) {
@@ -1256,17 +1413,30 @@ export function buildSpider(sp, idx) {
     const h = Math.abs(n[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
     const u = norm(cross(n, h)), w = cross(n, u);
     const at = (c, a, b, k) => [c[0] + n[0] * a + u[0] * b + w[0] * k, c[1] + n[1] * a + u[1] * b + w[1] * k, c[2] + n[2] * a + u[2] * b + w[2] * k];
-    // the dark rim: a flat ring round the eye
-    blob(g, 8, 16, (x, y, z) => at(p, x * r * 0.26 + r * 0.02, y * r * 1.2, z * r * 1.2), () => rimC);
-    // the lens: a dome, sunk partly into the head (the big eyes of a jumping spider bulge out more)
-    const c = at(p, r * (bulge ? 0.12 : -0.22), 0, 0), lens = kind === 0 ? mainLens : sideLens;
-    const nT = r > 0.04 * L ? 16 : r > 0.02 * L ? 11 : 8;
-    blob(g, nT, nT * 2, (x, y, z) => [c[0] + x * r, c[1] + y * r, c[2] + z * r], (x, y, z) => {
-      const t = x * n[0] + y * n[1] + z * n[2];
-      // dark glass, with the lens colour showing only as a faint band near the edge
-      const ring = sstep(0.75, 0.55, t) * (big ? 0.55 : 0.5);
-      return cmix(cmix(pupil, lens, ring), pupil, sstep(0.4, 0.15, t));
-    });
+    // the dark rim: a thin ring of dark skin round the lens, nearly flush with the head
+    blob(g, 8, 20, (x, y, z) => at(p, x * r * 0.1 - r * 0.11, y * r * 1.07, z * r * 1.07), () => rimC);
+    // the lens: a clear dome set into the head (the big eyes of a jumping spider bulge out more). Each point's uv says
+    // where on the eye it is and its second uv's y which kind of eye, for the shader to draw what's inside.
+    const type = kind === 0 ? (big ? 3 : 1) : tapC ? 2 : 4;
+    const col = kind === 0 ? mainLens : tapC || sideLens;
+    const hc = r * (bulge ? 0.78 : 0.5), base0 = -r * 0.08, Rs = (r * r + hc * hc) / (2 * hc);
+    const ctr = at(p, base0 + hc - Rs, 0, 0);
+    const nR = r > 0.04 * L ? 10 : 6, nS = r > 0.04 * L ? 32 : 18;
+    const vtx = (rho, ph, down) => {
+      const x = rho * Math.cos(ph) * (down ? 1.08 : 1), y = rho * Math.sin(ph) * (down ? 1.08 : 1);
+      const hz = down ? base0 - r * 0.35 : base0 + Math.sqrt(Math.max(0, Rs * Rs - rho * rho * r * r)) - (Rs - hc);
+      const q = at(p, hz, x * r, y * r);
+      const nn = down ? norm([q[0] - ctr[0], q[1] - ctr[1], q[2] - ctr[2]]) : norm([q[0] - ctr[0], q[1] - ctr[1], q[2] - ctr[2]]);
+      return g.v(q[0], q[1], q[2], nn[0], nn[1], nn[2], col, x, y, 0, type);
+    };
+    const c0 = vtx(0, 0, false), ring = [];
+    for (let i = 1; i <= nR + 1; i++) {
+      const row = [];
+      for (let j = 0; j < nS; j++) row.push(vtx(Math.min(1, i / nR), (j / nS) * TAU, i > nR));
+      ring.push(row);
+    }
+    for (let j = 0; j < nS; j++) g.tri(c0, ring[0][j], ring[0][(j + 1) % nS]);
+    for (let i = 0; i < nR; i++) for (let j = 0; j < nS; j++) g.quad(ring[i][j], ring[i][(j + 1) % nS], ring[i + 1][(j + 1) % nS], ring[i + 1][j]);
     if (big && M.hair > 0) {
       // the hairs round a jumping spider's big front eyes, like eyelashes
       const nh = Math.round(18 + M.hair * 30);
@@ -1280,7 +1450,7 @@ export function buildSpider(sp, idx) {
   }
 
   // jaws (chelicerae) with their fangs
-  const chS = M.chel || 1, chC = M.chelCol ? C(M.chelCol, 0.95) : cgl(cmul(dark, 1.05), Math.min(1, sh + 0.15));
+  const chS = M.chel || 1, chC = M.chelCol ? C(M.chelCol, 0.95) : cgl(cmul(dark, 0.85), Math.min(1, sh * 0.6 + 0.06));
   // (chelLen makes them longer without making them fatter; chelTilt swings them forward from hanging straight down)
   const tl = (M.chelTilt || 0) * DEG, ct = Math.cos(tl), st = Math.sin(tl);
   const rot = (x, y) => [x * ct - y * st, x * st + y * ct];
@@ -1299,6 +1469,17 @@ export function buildSpider(sp, idx) {
     const f1 = [f0[0] + fd[0], f0[1] + fd[1], f0[2] - 0.035 * L * chS * s];
     tube(g, f0, f1, 0.016 * L * chS, 0.003 * L * chS, 6, [0, 1], () => C('#1a0b06', 0.8));
     fangs.push(f1);
+    // the jaws are hairy on the front, like the rest of the spider (not the bright metallic jaws of some jumpers)
+    if (M.hair > 0 && !M.chelCol) {
+      const nh = Math.round(40 + M.hair * 420 * chS);
+      for (let i = 0; i < nh; i++) {
+        const x = 0.2 + 0.8 * rnd(), y = r1() * 0.8, z = r1();
+        const rr = rot(x * a, y * c), q = [cc[0] + rr[0], cc[1] + rr[1], cc[2] + z * b * 0.9];
+        if (rr[0] < a * 0.15) continue;
+        const d = norm([0.7 + rnd() * 0.3, -0.55 + r1() * 0.3, z * 0.4 + r1() * 0.2]);
+        hairLine(hair, q, d, L * (tara ? 0.035 : 0.022) * (0.5 + rnd()), cmix(chC, hairC, 0.6));
+      }
+    }
   }
   bone(0);
 
@@ -1353,7 +1534,7 @@ export function buildSpider(sp, idx) {
     return c;
   };
   const sides = 12; // every spider is seen close up, so even the tiny ones need round legs
-  const TS = [0, 0.2, 0.4, 0.6, 0.79, 0.81, 1];
+  const TS = [0, 0.05, 0.2, 0.4, 0.6, 0.79, 0.81, 0.95, 1];
   const legHair = (k, q, a, b, ra, rb) => {
     if (q === 0) return;
     const f = frameOf(a, b);
@@ -1392,8 +1573,9 @@ export function buildSpider(sp, idx) {
       ball(g, pts[0], r * 1.08, legCol(k, 0, 0), 5);
       for (let q = 0; q < 6; q++) {
         const ra = r * LEGR[q][0], rb = r * LEGR[q][1] * (tara && q === 5 ? 1.35 : 1);
-        tube(g, pts[q], pts[q + 1], ra, rb, sides, TS, (t) => legCol(k, q, t), q > 0 && q < 5 ? swell : null);
-        ball(g, pts[q + 1], rb * (q === 5 ? 1 : 0.98), legCol(k, q, 1), q === 5 ? 4 : 5);
+        // (the soft skin at each joint is a little darker than the hard leg)
+        tube(g, pts[q], pts[q + 1], ra, rb, sides, TS, (t) => (t < 0.02 || t > 0.98) && q < 5 ? cmul(legCol(k, q, t), 0.78) : legCol(k, q, t), q > 0 && q < 5 ? swell : null);
+        ball(g, pts[q + 1], rb * (q === 5 ? 1 : 0.93), q === 5 ? legCol(k, q, 1) : cmul(legCol(k, q, 1), 0.78), q === 5 ? 4 : 6);
         legHair(k, q, pts[q], pts[q + 1], ra, rb);
       }
       const tip = pts[6], dx = tip[0] - pts[0][0], dz = tip[2] - pts[0][2];

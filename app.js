@@ -305,7 +305,7 @@ const GAMES = {
   },
   spiders: {
     Game: SpidersGame,
-    best: (b) => (b && b.seen ? `${b.seen}/${b.total} spiders met` : 'Meet 45 real spiders'),
+    best: (b) => (b && b.seen ? `${b.seen}/${b.total} spiders met` : 'Meet 55 real spiders'),
   },
   pups: {
     Game: PupsGame,

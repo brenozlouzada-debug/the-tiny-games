@@ -1,4 +1,4 @@
-// spiders.js — Spider Desk: 45 real spiders in 3D at their real size, standing side by side on a long desk in a
+// spiders.js — Spider Desk: 55 real spiders in 3D at their real size, standing side by side on a long desk in a
 // living room, from the biggest leg span (left) to the smallest (right). Drag to look around, pinch or scroll to zoom,
 // tap a spider to fly to it and read about it: where it lives, how it survives, fun facts, and its size in centimetres
 // and millimetres. A tape measure runs along the desk. "Life size" shows the chosen spider from above at its true size
@@ -34,7 +34,9 @@ const SHORT = {
   mirror: 'Mirror spider', pinktoe: 'Pink-toed tarantula', darwin: 'Darwin’s bark spider', wheel: 'Golden wheel spider',
   trapdoor: 'Trapdoor spider', nursery: 'Nursery web spider', lynx: 'Green lynx spider', cavewolf: 'Cave wolf spider',
   longjaw: 'Long-jawed spider', bolas: 'Bolas spider', pelican: 'Pelican spider', featherleg: 'Feather-legged spider',
-  decoy: 'Decoy spider',
+  decoy: 'Decoy spider', delena: 'Social huntsman', cobalt: 'Cobalt blue tarantula', rosehair: 'Chilean rose tarantula',
+  standrew: 'St Andrew’s cross spider', redback: 'Redback', scorpion: 'Scorpion-tailed spider', birddrop: 'Bird-dropping spider',
+  portia: 'Portia', orchard: 'Orchard orb weaver', dewdrop: 'Dewdrop spider',
 };
 
 const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -500,9 +502,14 @@ function actBalloon(it, P, r) {
   return r.t > T;
 }
 
-// the fishing spider: feel the ripples with its front legs, then dash out and grab
+// the fishing spider: feel the ripples with its front legs, then dash out and grab. Portia does the same on another
+// spider's web, plucking the silk to fake a trapped insect, then lunging.
 function actTap(it, P, r, dt) {
   const T = 2.8, tap = win(r.t, 0.05, 1.4, 0.15), go = win(r.t, 1.5, 2.7, 0.2);
+  if (it.sp.id === 'portia') {
+    const a = sm(0, 0.3, r.t) * (1 - sm(T - 0.5, T, r.t));
+    P.props.push({ kind: 'web', base0: true, at: [it.rig.foot[1] + 1.1 * it.rad, 0.03 * it.L, 0], r: 1.2 * it.rad, cut: 2, alpha: 0.85 * a });
+  }
   for (const l of legsOf(it, 0)) P.up[l.b] += tap * 0.22 * Math.max(0, Math.sin(r.t * TAU * 3 + (l.s > 0 ? Math.PI : 0)));
   addPalps(it, P, 0, tap * 0.15 * Math.max(0, Math.sin(r.t * TAU * 3)));
   P.x += 0.7 * it.L * go;
@@ -621,6 +628,60 @@ function actWrap(it, P, r) {
   P.props.push({ kind: 'line', a: { bone: BABD, p: R.spin }, b: { base: [at[0], at[1], 0.1 * it.L] }, alpha: 0.4 * e });
   return r.t > T;
 }
+// the scorpion-tailed spider: curl the long tail up over the back like a scorpion
+function actTail(it, P, r) {
+  const T = 3.6, e = win(r.t, 0, T, 0.55);
+  P.abd += (1.2 + 0.1 * Math.sin(r.t * TAU * 1.3)) * e;
+  P.pitch -= 0.06 * e;
+  addLegs(it, P, 0, 0.12 * e, 0.3 * e);
+  addPalps(it, P, 0.1 * e, 0.25 * e);
+  return r.t > T;
+}
+// the St Andrew's cross spider: legs held together in pairs along the arms of a silk X, then shake the web
+const CROSS_SW = [-0.26, 0.36, -0.55, 0.16];
+function actCross(it, P, r) {
+  const T = 4.6, e = win(r.t, 0, T, 0.45), R = it.rig;
+  for (let k = 0; k < 4; k++) addLegs(it, P, k, CROSS_SW[k] * e, k < 2 ? 0.04 * e : 0);
+  // the zigzag bands of silk, laid out one arm after another from the middle of the head (the hub of the web),
+  // each one under a pair of legs
+  const a = 1 - sm(T - 0.5, T, r.t);
+  if (!r.st.arms) {
+    let hx = 0;
+    for (const l of R.legs) hx += l.root[0] / R.legs.length;
+    r.st.arms = [];
+    for (const grp of [[0, 1], [2, 3]]) for (const sd of [1, -1]) {
+      // where the pair's feet end up: each leg swung forward round its root by its turn in CROSS_SW
+      let tx = 0, tz = 0;
+      const ls = R.legs.filter((l) => grp.includes(l.k) && Math.sign(l.tip[2] - l.root[2]) === sd);
+      for (const l of ls) {
+        const dx = l.tip[0] - l.root[0], dz = l.tip[2] - l.root[2], ph = Math.atan2(dz, dx) - CROSS_SW[l.k] * sd;
+        const rr = Math.hypot(dx, dz);
+        tx += (l.root[0] + rr * Math.cos(ph)) / ls.length;
+        tz += (l.root[2] + rr * Math.sin(ph)) / ls.length;
+      }
+      const vx = tx - hx, vz = tz, len = Math.hypot(vx, vz);
+      r.st.arms.push({ hx, d: [vx / len, vz / len], len });
+    }
+  }
+  r.st.arms.forEach((arm, k) => {
+    const grow = sm(0.3 + k * 0.3, 0.9 + k * 0.3, r.t), r0 = 0.12 * arm.len, r1 = r0 + 0.88 * arm.len * grow;
+    const N = Math.max(2, Math.round(60 * grow));
+    if (grow < 0.02 || a < 0.01) return;
+    const [dx, dz] = arm.d;
+    let prev = null;
+    for (let i = 0; i <= N; i++) {
+      const f = i / N, rr = r0 + (r1 - r0) * f, z = (i % 2 ? 1 : -1) * 0.06 * arm.len * (0.45 + 0.55 * f);
+      const p = [arm.hx + dx * rr - dz * z, 0.02 * it.L, dz * rr + dx * z];
+      if (prev) P.props.push({ kind: 'line', a: { base: prev }, b: { base: p }, alpha: a });
+      prev = p;
+    }
+  });
+  // then the shake, so fast it's a blur
+  const sk = win(r.t, 2.1, 3.7, 0.1), A = 0.45 * (R.yc - R.ch * 0.4), f = 7.5;
+  P.y -= A * 0.5 * (1 - Math.cos(r.t * TAU * f)) * sk;
+  P.x += 0.06 * it.L * Math.sin(r.t * TAU * f) * sk;
+  return r.t > T;
+}
 // patu: build a tiny flat orb web round itself, turning as it goes
 function actWeb(it, P, r, dt) {
   const T = 5.4, k = sm(0.2, 4, r.t);
@@ -658,10 +719,13 @@ const ACTS = {
   bridge: actBridge,
   wrap: actWrap,
   web: actWeb,
+  tail: actTail,
+  cross: actCross,
 };
 // how fast and far each runner goes: speed in body lengths a second, the loop's length and width in leg reaches
 const RUN = {
   huntsman: { speed: 4, D: 1.4, W: 0.5, crab: true },
+  delena: { speed: 5, D: 1.6, W: 0.5, crab: true },
   pinktoe: { speed: 6, D: 2, W: 0.5 },
   wolf: { speed: 8, D: 2.4, W: 0.6 },
   house: { speed: 12, D: 2.8, W: 0.6 },
@@ -740,7 +804,7 @@ export default class SpidersGame extends Game {
     }
     this.showIntro({
       kicker: 'Spider Desk',
-      title: '45 real spiders, true to size',
+      title: '55 real spiders, true to size',
       text: 'They stand on a desk from the biggest leg span to the smallest. The tape measure shows centimetres and millimetres.',
       steps: [
         'Drag to look around. Pinch or scroll to zoom.',
@@ -924,7 +988,8 @@ export default class SpidersGame extends Game {
         P: newPose(), wx: 0, wz: 0, twT: 1 + hash(k, 9, 2) * 4, twL: null, twS: 0,
         hairTint: [hc[0] / pc[0], hc[1] / pc[1], hc[2] / pc[2]],
         vis: true, rpx: 0, sx: 0, sy: 0, pxcm: 1,
-        mesh: this.mesh(b.g, { sheen, ao: true }),
+        // (detail: the fine bumpy grain on its skin, smaller on glossy spiders; see skinH in the shader)
+        mesh: this.mesh(b.g, { sheen, ao: true, detail: 1, detS: [5 / b.L, 0.0045 * b.L * (1 - 0.6 * b.sp.model.hair)] }),
         hairMesh: b.hair.ni ? this.mesh(b.hair, { mode: 2, ao: true }) : null,
       };
       it.world = (bone, p) => xf4(it.M, xf4(it.bm[bone], p));
@@ -952,10 +1017,10 @@ export default class SpidersGame extends Game {
     this.calib = false;
     this.afterSelect();
     const portrait = this.view.w < this.view.h;
-    // Back away far enough to see the whole row. These views were fitted by eye to rows of 2.4, 3.2 and 4 m (22, 33
-    // and 45 spiders); a longer row needs a camera further back and lower, to stay under the ceiling.
+    // Back away far enough to see the whole row. These views were fitted by eye to rows of 2.4, 3.2, 4 and 4.9 m (22,
+    // 33, 45 and 55 spiders); a longer row needs a camera further back and lower, to stay under the ceiling.
     // [row length, portrait: x, pitch, distance, landscape: pitch, distance]
-    const FIT = [[237, 12, 0.8, 228, 0.8, 226], [317, 42, 0.62, 300, 0.5, 330], [404, 72, 0.52, 360, 0.45, 420]];
+    const FIT = [[237, 12, 0.8, 228, 0.8, 226], [317, 42, 0.62, 300, 0.5, 330], [404, 72, 0.52, 360, 0.45, 420], [493, 60, 0.55, 440, 0.41, 530]];
     const len = clamp(this.lay.rowLen, FIT[0][0], FIT[FIT.length - 1][0]);
     let j = 0;
     while (j < FIT.length - 2 && len > FIT[j + 1][0]) j++;

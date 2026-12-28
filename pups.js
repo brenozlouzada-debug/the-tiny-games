@@ -2,7 +2,7 @@
 // A packing puzzle with sleepy dogs. Every breed is its own shape: a long dachshund, a pug curled into a square,
 // a beagle lying in an L with its head up. Drag the dogs into the box and tap one to turn it. Every dog has to fit,
 // with no gaps left on the blanket. Each level is built from a real answer, so it can always be done. A hint puts
-// one dog where it goes, but costs a star. New breeds join as the boxes get bigger.
+// one dog where it goes, but costs a star. New breeds join as the boxes get bigger (25 in all).
 import { Game, TAU, FONT, clamp, lerp, roundRectPath, easeOutBack, seeded } from './kit.js';
 
 const W = 360;
@@ -13,6 +13,8 @@ const INK = '#3a2414';
 
 // Each breed: its cells ([row, col]), where its head is (and which way it faces), where its tail is, any legs
 // stretched out, and how it looks. pals are its coat colours; a second dog of the same breed wears the second one.
+// A pal can give the head its own colour (head) and a tan for markings (tan); patches are big coloured patches on
+// the body ([row, col, size]). No two breeds lie in the same shape, even turned round.
 export const BREEDS = [
   {
     id: 'pug', name: 'Pug', cells: [[0, 0], [0, 1], [1, 0], [1, 1]], head: [1, 0, 2], tail: [0, 1, 0],
@@ -89,6 +91,56 @@ export const BREEDS = [
     ears: 'flop', tail_: 'plume', face: 'plain', fluffy: true, headR: 0.4,
     pals: [{ fur: '#e2a650', dark: '#c4862e', light: '#f6d494', nose: '#2a1a10', ear: '#cc8c3a' }],
   },
+  {
+    id: 'jack', name: 'Jack Russell terrier', cells: [[0, 2], [1, 0], [1, 1], [1, 2]], head: [0, 2, 3], tail: [1, 0, 2],
+    ears: 'fold', tail_: 'wag', face: 'patches', patches: [[1, 0, 0.36]],
+    pals: [{ fur: '#faf7f2', dark: '#bc7a3e', light: '#ffffff', nose: '#2a1a12', ear: '#bc7a3e' }, { fur: '#faf7f2', dark: '#2e2622', light: '#ffffff', nose: '#1a1210', ear: '#2e2622' }],
+  },
+  {
+    id: 'shihtzu', name: 'Shih Tzu', cells: [[0, 0], [0, 1], [1, 1], [1, 2]], head: [0, 0, 2], tail: [1, 2, 0],
+    ears: 'long', tail_: 'plume', snout: 'flat', face: 'blaze', fluffy: true, bow: '#ff6f9c', headR: 0.41,
+    pals: [{ fur: '#f8f1e6', head: '#d6a15c', dark: '#c08a48', light: '#fffaf2', nose: '#2a1a14', ear: '#c48e4c' }, { fur: '#f6f2ec', head: '#3a3434', dark: '#2a2626', light: '#ffffff', nose: '#111111', ear: '#2e2a2a' }],
+  },
+  {
+    id: 'bulldog', name: 'Bulldog', cells: [[0, 0], [0, 1], [1, 0], [1, 1], [2, 1]], head: [2, 1, 1], tail: [0, 0, 2],
+    ears: 'fold', tail_: 'stub', snout: 'flat', face: 'jowls', patches: [[0, 0, 0.42]], headR: 0.44,
+    pals: [{ fur: '#f6efe4', dark: '#cc8e52', light: '#fffaf2', nose: '#2a1c16', ear: '#cc8e52' }, { fur: '#d9a467', dark: '#a8743e', light: '#f6e6cc', nose: '#1e1410', ear: '#a8743e' }],
+  },
+  {
+    id: 'cavalier', name: 'Cavalier King Charles spaniel', cells: [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2]], head: [0, 0, 3], tail: [2, 2, 0],
+    ears: 'long', tail_: 'plume', face: 'blaze', fluffy: true, patches: [[1, 0, 0.36], [2, 2, 0.4]],
+    pals: [{ fur: '#faf5ee', head: '#b8662e', dark: '#b8662e', light: '#ffffff', nose: '#2a1610', ear: '#a45624' }, { fur: '#faf5ee', head: '#2a2422', dark: '#2a2422', light: '#ffffff', nose: '#111111', ear: '#241e1c' }],
+  },
+  {
+    id: 'gsd', name: 'German shepherd', cells: [[0, 0], [0, 1], [0, 2], [0, 3], [1, 1]], head: [0, 0, 2], tail: [0, 3, 0], legs: [[1, 1, 1]],
+    ears: 'prick', tail_: 'wag', snout: 'long', face: 'muzzle', coat: ['cape'],
+    pals: [{ fur: '#c8874a', dark: '#2a2220', light: '#e8c08a', nose: '#141010', ear: '#3a2e28' }, { fur: '#a85a2c', dark: '#1e1816', light: '#d89060', nose: '#111111', ear: '#2a2220' }],
+  },
+  {
+    id: 'basset', name: 'Basset hound', cells: [[0, 2], [0, 3], [1, 0], [1, 1], [1, 2]], head: [1, 0, 2], tail: [0, 3, 0],
+    ears: 'long', tail_: 'wag', tip: true, snout: 'long', face: 'blaze', coat: ['cape', 'collar'],
+    pals: [{ fur: '#c88848', dark: '#2a2220', light: '#fbf6ee', nose: '#1e1410', ear: '#a8682e' }, { fur: '#e6c286', dark: '#d2a45c', light: '#fbf6ee', nose: '#2a1a10', ear: '#cc9a52' }],
+  },
+  {
+    id: 'schnauzer', name: 'Schnauzer', cells: [[0, 0], [0, 1], [0, 2], [1, 1], [2, 1]], head: [2, 1, 1], tail: [0, 1, 3], legs: [[0, 0, 2], [0, 2, 0]],
+    ears: 'semi', tail_: 'stub', snout: 'long', face: 'beard',
+    pals: [{ fur: '#8c8e94', dark: '#5e6066', light: '#eceae6', nose: '#141414', ear: '#6e7076' }, { fur: '#2c2c30', dark: '#1a1a1c', light: '#d6d6da', nose: '#0c0c0c', ear: '#26262a' }],
+  },
+  {
+    id: 'bernese', name: 'Bernese mountain dog', cells: [[0, 1], [1, 0], [1, 1], [1, 2], [2, 1]], head: [0, 1, 3], tail: [2, 1, 1], legs: [[1, 0, 2], [1, 2, 0]],
+    ears: 'flop', tail_: 'wag', tip: true, face: 'berner', coat: ['collar'], headR: 0.42,
+    pals: [{ fur: '#221d1c', dark: '#151212', light: '#fbf7f2', nose: '#0c0a0a', ear: '#1c1817', tan: '#b8642e' }],
+  },
+  {
+    id: 'saint', name: 'Saint Bernard', cells: [[0, 1], [0, 2], [0, 3], [1, 0], [1, 1], [1, 2]], head: [1, 0, 2], tail: [0, 3, 0],
+    ears: 'flop', tail_: 'wag', tip: true, face: 'blaze', coat: ['cape', 'collar'], headR: 0.44,
+    pals: [{ fur: '#f8f2ea', head: '#b0602c', dark: '#b0602c', light: '#fffaf4', nose: '#1e1410', ear: '#8a4620' }, { fur: '#f8f2ea', head: '#c87a3a', dark: '#c87a3a', light: '#fffaf4', nose: '#2a1a10', ear: '#9a5a2a' }],
+  },
+  {
+    id: 'dane', name: 'Great Dane', cells: [[0, 0], [0, 1], [0, 2], [0, 3], [0, 4], [1, 1]], head: [0, 0, 2], tail: [0, 4, 0], legs: [[1, 1, 1]],
+    ears: 'fold', tail_: 'thin', snout: 'long', face: 'mask', slim: true, headR: 0.36,
+    pals: [{ fur: '#d8ac72', dark: '#2a221e', light: '#f0d6ac', nose: '#141010' }, { fur: '#6c7480', dark: '#464c54', light: '#a2aab4', nose: '#22262a' }],
+  },
 ];
 
 // the cells of a breed turned k quarter-turns clockwise, moved so the top-left is 0, 0
@@ -151,7 +203,10 @@ const LEVELS = [
   [7, 8, 2, 'Dog pile'], [7, 8, 3, 'Snore chorus'], [7, 8, 4, 'Wiggle room'], [8, 8, 3, 'Whole pack'], [8, 8, 4, 'Top dog'],
 ].map(([r, c, toys, name]) => ({ r, c, toys, name }));
 // the level where each breed first shows up
-const UNLOCK = { pug: 0, pom: 0, corgi: 1, dachs: 2, chi: 2, beagle: 3, frenchie: 4, shiba: 5, poodle: 6, husky: 7, dalma: 9, collie: 11, grey: 13, lab: 15, golden: 17 };
+const UNLOCK = {
+  pug: 0, pom: 0, corgi: 1, dachs: 2, chi: 2, beagle: 3, frenchie: 4, shiba: 5, poodle: 6, husky: 7, jack: 8, dalma: 9, shihtzu: 10,
+  collie: 11, bulldog: 12, grey: 13, cavalier: 14, lab: 15, gsd: 16, golden: 17, basset: 18, schnauzer: 19, bernese: 20, saint: 22, dane: 24,
+};
 const BLANKETS = [['#8fc4e8', '#6fa8d4'], ['#f2a7b6', '#dc8a9c'], ['#a9d9a0', '#88c27e'], ['#c9b4ee', '#ab94d8'], ['#f6d27c', '#e2b65a'], ['#9ad8d2', '#74c0b8']];
 
 function weightOf(B, i, fresh) {
@@ -164,6 +219,9 @@ function weightOf(B, i, fresh) {
 // Build a level by filling the box with dogs for real (a search that backs up when it gets stuck), so there is
 // always an answer. The same level number always comes out the same.
 const levelCache = new Map();
+// how long one try may search before giving up and starting again with a different shuffle (short tries are faster
+// than one long one when a box is hard to fill)
+const NODE_CAP = 5000;
 export function makeLevel(i) {
   if (levelCache.has(i)) return levelCache.get(i);
   const P = LEVELS[i], R = P.r, C = P.c;
@@ -186,7 +244,7 @@ export function makeLevel(i) {
     const used = new Map(), sol = [];
     let nodes = 0;
     const solve = () => {
-      if (++nodes > 30000) return false;
+      if (++nodes > NODE_CAP) return false;
       const k = grid.indexOf(-1);
       if (k < 0) return sol.length >= 2 && fresh.every((b) => used.get(b)) && new Set(sol.map((s) => s.b)).size >= 2;
       if (sol.length >= maxDogs) return false;
@@ -1120,6 +1178,15 @@ export default class PupsGame extends Game {
       for (const [x, y, w, h, rr] of B.inner) roundRectPath(ctx, x * s, y * s, w * s, h * s, rr * s);
       ctx.fill();
     }
+    if (B.patches) {
+      ctx.fillStyle = P.dark;
+      ctx.beginPath();
+      for (const [r, c, rr] of B.patches) {
+        ctx.moveTo((c + 0.5 + rr) * s, (r + 0.5) * s);
+        ctx.ellipse((c + 0.5) * s, (r + 0.5) * s, rr * s, rr * 0.86 * s, 0, 0, TAU);
+      }
+      ctx.fill();
+    }
     if (coat.includes('cape')) {
       ctx.fillStyle = P.dark;
       ctx.beginPath();
@@ -1255,7 +1322,7 @@ export default class PupsGame extends Game {
     const B = d.b, P = d.pal, [r, c, dir] = B.head, [dx, dy] = DIRV[dir];
     const R = (B.headR || 0.4) * s, off = B.headOff ?? 0.06;
     const lw = Math.max(1.5, s * 0.07);
-    const dark = bright(P.fur) < 0.32;
+    const hf = P.head || P.fur, dark = bright(hf) < 0.32;
     const earC = P.ear || P.dark;
     ctx.save();
     ctx.translate((c + 0.5 + dx * off) * s, (r + 0.5 + dy * off) * s);
@@ -1283,7 +1350,7 @@ export default class PupsGame extends Game {
           ctx.lineTo(p1[0], p1[1]);
         }
         ctx.closePath();
-        ctx.fillStyle = B.face === 'mask' || B.face === 'cap' ? P.dark : P.fur;
+        ctx.fillStyle = B.face === 'mask' || B.face === 'cap' ? P.dark : P.ear || hf;
         ctx.fill();
         ctx.stroke();
         if (s > 16) {
@@ -1304,7 +1371,7 @@ export default class PupsGame extends Game {
           ctx.lineTo(f1[0], f1[1]);
           ctx.lineTo((f0[0] + f1[0]) / 2 + k * 0.03 * s, (f0[1] + f1[1]) / 2 + 0.13 * s);
           ctx.closePath();
-          ctx.fillStyle = P.fur;
+          ctx.fillStyle = P.ear || hf;
           ctx.fill();
           ctx.stroke();
         }
@@ -1313,7 +1380,7 @@ export default class PupsGame extends Game {
     // the head, a little wider than tall
     ctx.beginPath();
     ctx.ellipse(0, 0, R * 1.06, R * 0.96, 0, 0, TAU);
-    ctx.fillStyle = P.fur;
+    ctx.fillStyle = hf;
     ctx.fill();
     ctx.stroke();
     ctx.save();
@@ -1362,6 +1429,71 @@ export default class PupsGame extends Game {
         ctx.arc(sx * s, sy * s, sr * s, 0, TAU);
         ctx.fill();
       }
+    } else if (B.face === 'berner') {
+      // Bernese: black, with a white stripe down the face and rust-brown cheeks and spots over the eyes
+      ctx.fillStyle = P.tan;
+      for (const k of [-1, 1]) {
+        ctx.beginPath();
+        ctx.ellipse(k * 0.21 * s, 0.13 * s, 0.11 * s, 0.085 * s, 0, 0, TAU);
+        ctx.fill();
+      }
+      ctx.fillStyle = P.light;
+      ctx.beginPath();
+      ctx.moveTo(-0.035 * s, -R);
+      ctx.lineTo(0.035 * s, -R);
+      ctx.quadraticCurveTo(0.05 * s, -0.02 * s, 0.15 * s, 0.1 * s);
+      ctx.lineTo(0.15 * s, R);
+      ctx.lineTo(-0.15 * s, R);
+      ctx.lineTo(-0.15 * s, 0.1 * s);
+      ctx.quadraticCurveTo(-0.05 * s, -0.02 * s, -0.035 * s, -R);
+      ctx.fill();
+      ctx.fillStyle = P.tan;
+      for (const k of [-1, 1]) {
+        ctx.beginPath();
+        ctx.ellipse(k * 0.14 * s, -0.17 * s, 0.05 * s, 0.035 * s, 0, 0, TAU);
+        ctx.fill();
+      }
+    } else if (B.face === 'muzzle') {
+      // German shepherd: a dark muzzle, fading up between the eyes
+      ctx.fillStyle = P.dark;
+      ctx.beginPath();
+      ctx.ellipse(0, 0.15 * s, 0.23 * s, 0.17 * s, 0, 0, TAU);
+      ctx.fill();
+      ctx.globalAlpha = 0.75;
+      ctx.beginPath();
+      ctx.ellipse(0, -0.1 * s, 0.075 * s, 0.22 * s, 0, 0, TAU);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    } else if (B.face === 'patches') {
+      // Jack Russell: a white face with a coloured patch over each eye and ear
+      ctx.fillStyle = P.dark;
+      for (const k of [-1, 1]) {
+        ctx.beginPath();
+        ctx.ellipse(k * 0.26 * s, -0.15 * s, 0.2 * s, 0.18 * s, k * 0.3, 0, TAU);
+        ctx.fill();
+      }
+    } else if (B.face === 'beard') {
+      // schnauzer: big bushy eyebrows (the beard goes on after the muzzle)
+      ctx.fillStyle = P.light;
+      for (const k of [-1, 1]) {
+        ctx.beginPath();
+        ctx.ellipse(k * 0.15 * s, -0.135 * s, 0.11 * s, 0.045 * s, -k * 0.25, 0, TAU);
+        ctx.fill();
+      }
+    } else if (B.face === 'jowls') {
+      // bulldog: a wrinkly face
+      ctx.strokeStyle = 'rgba(60,30,10,0.35)';
+      ctx.lineWidth = Math.max(1, s * 0.03);
+      ctx.beginPath();
+      ctx.moveTo(-0.12 * s, -0.22 * s);
+      ctx.quadraticCurveTo(0, -0.27 * s, 0.12 * s, -0.22 * s);
+      ctx.moveTo(-0.08 * s, -0.15 * s);
+      ctx.quadraticCurveTo(0, -0.19 * s, 0.08 * s, -0.15 * s);
+      ctx.moveTo(-0.2 * s, 0.02 * s);
+      ctx.quadraticCurveTo(-0.24 * s, 0.1 * s, -0.22 * s, 0.18 * s);
+      ctx.moveTo(0.2 * s, 0.02 * s);
+      ctx.quadraticCurveTo(0.24 * s, 0.1 * s, 0.22 * s, 0.18 * s);
+      ctx.stroke();
     } else if (B.face === 'mask') {
       // pug and frenchie: a dark muzzle and wrinkles on the forehead
       ctx.fillStyle = P.dark;
@@ -1395,6 +1527,27 @@ export default class PupsGame extends Game {
         ctx.fill();
         ctx.stroke();
       }
+    } else if (B.ears === 'long') {
+      // long silky ears hanging well below the chin
+      for (const k of [-1, 1]) {
+        ctx.beginPath();
+        ctx.ellipse(k * R * 0.98, 0.09 * s, 0.13 * s, 0.33 * s, k * 0.12, 0, TAU);
+        ctx.fillStyle = earC;
+        ctx.fill();
+        ctx.stroke();
+        if (s > 18) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(40,20,8,0.28)';
+          ctx.lineWidth = Math.max(1, s * 0.022);
+          ctx.beginPath();
+          for (const t of [-0.04, 0.04]) {
+            ctx.moveTo(k * (R * 0.98 + t * s), -0.08 * s);
+            ctx.quadraticCurveTo(k * (R * 0.98 + t * s + 0.03 * s), 0.1 * s, k * (R * 0.98 + t * s), 0.3 * s);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
     } else if (B.ears === 'fold') {
       for (const k of [-1, 1]) {
         ctx.beginPath();
@@ -1408,12 +1561,51 @@ export default class PupsGame extends Game {
       }
     }
     // the muzzle, nose and mouth
-    const mz = B.face === 'mask' ? null : P.light;
-    if (mz) {
+    const mz = B.face === 'mask' || B.face === 'muzzle' ? null : P.light;
+    if (B.face === 'jowls') {
+      // a wide muzzle with heavy jowls hanging down each side
+      ctx.fillStyle = mz;
+      ctx.beginPath();
+      ctx.ellipse(0, 0.15 * s, 0.22 * s, 0.13 * s, 0, 0, TAU);
+      for (const k of [-1, 1]) {
+        ctx.moveTo((k + 1) * 0.12 * s, 0.22 * s);
+        ctx.ellipse(k * 0.12 * s, 0.22 * s, 0.12 * s, 0.085 * s, 0, 0, TAU);
+      }
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(58,36,20,0.55)';
+      ctx.lineWidth = Math.max(1, s * 0.028);
+      for (const k of [-1, 1]) {
+        ctx.beginPath();
+        ctx.ellipse(k * 0.12 * s, 0.22 * s, 0.12 * s, 0.085 * s, 0, 0.05 * Math.PI, 0.95 * Math.PI);
+        ctx.stroke();
+      }
+    } else if (mz) {
       ctx.beginPath();
       ctx.ellipse(0, 0.15 * s, (B.snout === 'long' ? 0.14 : 0.17) * s, (B.snout === 'long' ? 0.14 : 0.115) * s, 0, 0, TAU);
       ctx.fillStyle = mz;
       ctx.fill();
+    }
+    if (B.face === 'beard') {
+      // a big shaggy beard under the nose
+      ctx.fillStyle = P.light;
+      ctx.beginPath();
+      ctx.ellipse(0, 0.2 * s, 0.21 * s, 0.18 * s, 0, 0, TAU);
+      ctx.fill();
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = lw * 0.8;
+      ctx.beginPath();
+      ctx.ellipse(0, 0.2 * s, 0.21 * s, 0.18 * s, 0, 0.12 * Math.PI, 0.88 * Math.PI);
+      ctx.stroke();
+      if (s > 18) {
+        ctx.strokeStyle = 'rgba(40,40,44,0.3)';
+        ctx.lineWidth = Math.max(1, s * 0.022);
+        ctx.beginPath();
+        for (const t of [-0.1, 0, 0.1]) {
+          ctx.moveTo(t * s, 0.2 * s);
+          ctx.lineTo(t * 1.15 * s, 0.33 * s);
+        }
+        ctx.stroke();
+      }
     }
     ctx.beginPath();
     ctx.ellipse(0, 0.1 * s, 0.065 * s, 0.045 * s, 0, 0, TAU);
@@ -1425,8 +1617,22 @@ export default class PupsGame extends Game {
       ctx.fillStyle = 'rgba(255,255,255,0.55)';
       ctx.fill();
     }
-    const mouthC = B.face === 'mask' || dark ? 'rgba(255,240,226,0.7)' : 'rgba(58,36,20,0.8)';
-    if (s > 14) {
+    const mouthC = B.face === 'mask' || B.face === 'muzzle' || dark ? 'rgba(255,240,226,0.7)' : 'rgba(58,36,20,0.8)';
+    if (s > 14 && B.face === 'jowls') {
+      // an underbite: two little bottom teeth showing
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = 'rgba(58,36,20,0.6)';
+      ctx.lineWidth = Math.max(0.8, s * 0.016);
+      for (const k of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(k * 0.075 * s - 0.022 * s, 0.215 * s);
+        ctx.lineTo(k * 0.075 * s, 0.17 * s);
+        ctx.lineTo(k * 0.075 * s + 0.022 * s, 0.215 * s);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+    } else if (s > 14 && B.face !== 'beard') {
       ctx.strokeStyle = mouthC;
       ctx.lineWidth = Math.max(1, s * 0.03);
       ctx.beginPath();
@@ -1494,6 +1700,31 @@ export default class PupsGame extends Game {
           ctx.lineWidth = Math.max(1.1, s * 0.05);
         }
       }
+    }
+    // a topknot of hair tied up with a bow
+    if (B.bow && s > 10) {
+      const bx = 0.06 * s, by = -R * 0.9;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = lw * 0.7;
+      ctx.beginPath();
+      ctx.ellipse(bx, by - 0.04 * s, 0.08 * s, 0.07 * s, 0, 0, TAU);
+      ctx.fillStyle = hf;
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = B.bow;
+      for (const k of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(bx, by + 0.02 * s);
+        ctx.lineTo(bx + k * 0.13 * s, by - 0.04 * s);
+        ctx.lineTo(bx + k * 0.12 * s, by + 0.09 * s);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.arc(bx, by + 0.025 * s, 0.035 * s, 0, TAU);
+      ctx.fill();
+      ctx.stroke();
     }
     ctx.restore();
   }
