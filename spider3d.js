@@ -5,7 +5,13 @@ import { seeded } from './kit.js';
 
 export const TAU = Math.PI * 2;
 export const DEG = Math.PI / 180;
-export const STRIDE = 14; // floats per vertex: position 3, normal 3, colour + gloss 4, uv 2, detail uv 2
+export const STRIDE = 15; // floats per vertex: position 3, normal 3, colour + gloss 4, uv 2, detail uv 2, bone 1
+// A spider's bones: each vertex follows one of them. 0 the body, 1-8 the legs, 9-10 the feelers, 11 the abdomen,
+// 12 the peacock spider's fan, 13 the jaws.
+export const NB = 14;
+export const BLEG = (k, s) => 1 + k * 2 + (s > 0 ? 1 : 0);
+export const BPALP = (s) => (s > 0 ? 10 : 9);
+export const BABD = 11, BFAN = 12, BJAW = 13;
 export const RX = 360, RZ = 300, RH = 270; // the room: 7.2 m wide, 6 m deep, 2.7 m high
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -189,6 +195,7 @@ export class Geo {
     this.icap = 2048;
     this.ix = new Uint32Array(this.icap);
     this.ni = 0;
+    this.bone = 0; // the bone every new vertex follows
   }
   v(x, y, z, nx, ny, nz, c, u = 0, w = 0, u2 = u, w2 = w) {
     if (this.n === this.cap) {
@@ -201,7 +208,7 @@ export class Geo {
     f[o] = x; f[o + 1] = y; f[o + 2] = z;
     f[o + 3] = nx; f[o + 4] = ny; f[o + 5] = nz;
     f[o + 6] = c[0]; f[o + 7] = c[1]; f[o + 8] = c[2]; f[o + 9] = c[3] === undefined ? 0.08 : c[3];
-    f[o + 10] = u; f[o + 11] = w; f[o + 12] = u2; f[o + 13] = w2;
+    f[o + 10] = u; f[o + 11] = w; f[o + 12] = u2; f[o + 13] = w2; f[o + 14] = this.bone;
     return this.n++;
   }
   room(k) {
@@ -341,11 +348,12 @@ export function frameOf(a, b) {
   const w = cross(k, u);
   return { k, u, w, len };
 }
-// a tapering tube from a to b; ts are where the rings go along it (0..1), colF(t) colours each ring
-export function tube(g, a, b, ra, rb, sides, ts, colF) {
+// a tapering tube from a to b; ts are where the rings go along it (0..1), colF(t) colours each ring, and shape(t)
+// (if given) swells or narrows it along the way
+export function tube(g, a, b, ra, rb, sides, ts, colF, shape) {
   const f = frameOf(a, b), slope = (ra - rb) / f.len, base = g.n;
   for (const t of ts) {
-    const r = ra + (rb - ra) * t, c = colF(t);
+    const r = (ra + (rb - ra) * t) * (shape ? shape(t) : 1), c = colF(t);
     const px = a[0] + f.k[0] * f.len * t, py = a[1] + f.k[1] * f.len * t, pz = a[2] + f.k[2] * f.len * t;
     for (let j = 0; j < sides; j++) {
       const an = (TAU * j) / sides, co = Math.cos(an), si = Math.sin(an);
@@ -621,17 +629,22 @@ layout(location=1) in vec3 aNrm;
 layout(location=2) in vec4 aCol;
 layout(location=3) in vec2 aUV;
 layout(location=4) in vec2 aUV2;
+layout(location=5) in float aBone;
 uniform mat4 uMV, uP, uLM;
+uniform mat4 uB[14];
 uniform mat3 uNW;
 uniform float uNOff;
 out vec3 vPos; out vec3 vN; out vec3 vNW; out vec4 vCol; out vec2 vUV; out vec2 vUV2; out vec3 vSh; out float vW;
 void main() {
-  vec4 p = uMV * vec4(aPos, 1.0);
+  mat4 B = uB[int(aBone + 0.5)];
+  vec4 lp = B * vec4(aPos, 1.0);
+  vec3 ln = mat3(B) * aNrm;
+  vec4 p = uMV * lp;
   vPos = p.xyz;
-  vN = mat3(uMV) * aNrm;
-  vNW = uNW * aNrm;
+  vN = mat3(uMV) * ln;
+  vNW = uNW * ln;
   vCol = aCol; vUV = aUV; vUV2 = aUV2;
-  vec4 s = uLM * vec4(aPos + aNrm * uNOff, 1.0);
+  vec4 s = uLM * vec4(lp.xyz + ln * uNOff, 1.0);
   vSh = s.xyz * 0.5 + 0.5;
   gl_Position = uP * p;
   vW = 1.0 + gl_Position.w;
@@ -641,7 +654,10 @@ export const FS = `#version 300 es
 precision highp float;
 precision highp sampler2DShadow;
 in vec3 vPos; in vec3 vN; in vec3 vNW; in vec4 vCol; in vec2 vUV; in vec2 vUV2; in vec3 vSh; in float vW;
-uniform int uMode;            // 0 lit, 1 tape measure, 2 hairs, 3 glowing
+uniform int uMode;            // 0 lit, 1 tape measure, 2 hairs, 3 glowing, 4 soft shadow under a spider, 5 silk threads
+uniform int uAO;              // 1: the detail uv holds how much of the sky each point can see (spiders)
+uniform vec3 uTint;
+uniform float uCut;           // silk drawn so far: lines whose uv.x is past this aren't there yet
 uniform sampler2D uTex; uniform int uUseTex; uniform vec2 uUVS;
 uniform sampler2D uNoise; uniform float uDetail; uniform vec2 uDetS;
 uniform sampler2DShadow uShadow; uniform float uShTexel;
@@ -712,29 +728,46 @@ vec4 finish(vec3 c, float a) { return vec4(pow(aces(c * uExpo), vec3(1.0 / 2.2))
 
 void main() {
   gl_FragDepth = uOrtho == 1 ? gl_FragCoord.z : log2(vW) * uLogF;
-  vec3 base = vCol.rgb;
+  if (uMode == 4) {
+    // a soft dark patch on the desk under a spider: the sky can't reach in there
+    vec2 q = vUV * 2.0 - 1.0;
+    float r2 = dot(q, q);
+    outC = vec4(0.0, 0.0, 0.0, exp(-r2 * 2.6) * (1.0 - smoothstep(0.6, 1.0, r2)) * uAlpha);
+    return;
+  }
+  if (uMode == 2 && vUV.x > uCut) discard;
+  vec3 base = vCol.rgb * uTint;
   float gloss = vCol.a;
+  float ao = uAO == 1 ? vUV2.x : 1.0;
   if (uUseTex == 1) base *= texture(uTex, vUV * uUVS).rgb;
-  if (uDetail > 0.0) base *= detail(vUV2);
+  if (uDetail > 0.0 && uAO == 0) base *= detail(vUV2);
   if (uMode == 1) base = tapeCol(vUV, base);
   if (uMode == 3) { outC = finish(base * uEmit, 1.0); return; }
   vec3 V = normalize(-vPos);
   float sh = shadowAt();
-  if (uMode == 2) {
+  if (uMode == 2 || uMode == 5) {
     vec3 T = normalize(vN);
     float tl = dot(T, uSunV);
     float diff = sqrt(max(0.0, 1.0 - tl * tl));
     vec3 H = normalize(uSunV + V);
     float th = dot(T, H);
     float spec = pow(sqrt(max(0.0, 1.0 - th * th)), 60.0) * 0.35;
-    vec3 c = base * (mix(uGround, uSky, 0.6) * 0.95 + uSunCol * diff * 0.7 * sh) + uSunCol * spec * sh * (base + 0.04);
-    outC = finish(c, uAlpha);
+    vec3 c = base * (mix(uGround, uSky, 0.6) * 0.95 * ao + uSunCol * diff * 0.7 * sh) + uSunCol * spec * sh * (base + 0.04);
+    float a = uAlpha;
+    if (uMode == 5) {
+      // a silk thread: a thin flat strip turned to face you, bright in the middle with a faint dark edge, so it
+      // shows up against a light background as well as a dark one
+      float e = abs(vUV.y);
+      c = mix(c, c * 0.12, smoothstep(0.15, 0.6, e));
+      a *= vUV2.y * (1.0 - smoothstep(0.75, 1.0, e)) * mix(1.0, 0.85, smoothstep(0.15, 0.6, e));
+    }
+    outC = finish(c, a);
     return;
   }
   vec3 N = normalize(vN), NW = normalize(vNW);
   if (!gl_FrontFacing) { N = -N; NW = -NW; }
   float ndl = max(dot(N, uSunV), 0.0);
-  vec3 amb = mix(uGround, uSky, NW.y * 0.5 + 0.5);
+  vec3 amb = mix(uGround, uSky, NW.y * 0.5 + 0.5) * ao;
   float shin = mix(8.0, 420.0, gloss * gloss);
   vec3 H = normalize(uSunV + V);
   float spec = pow(max(dot(N, H), 0.0), shin) * (shin + 8.0) / 30.0 * mix(0.015, 0.9, gloss) * smoothstep(0.0, 0.12, ndl);
@@ -746,18 +779,100 @@ void main() {
   vec3 env = mix(uGround * 0.7, uSky * 1.2, R.y * 0.5 + 0.5) + vec3(1.0, 0.97, 0.9) * win * 3.0 * gloss;
   vec3 c = base * (amb + uSunCol * ndl * sh);
   c += uSunCol * spec * sh;
-  c += env * (0.04 + 0.96 * fres) * gloss * gloss;
+  c += env * (0.04 + 0.96 * fres) * gloss * gloss * mix(1.0, ao, 0.7);
   c += uSheen * pow(1.0 - nv, 2.0) * base * (amb * 1.5 + uSunCol * 0.25 * sh);
   outC = finish(c, uAlpha);
 }`;
 
 export const VSD = `#version 300 es
 layout(location=0) in vec3 aPos;
+layout(location=5) in float aBone;
 uniform mat4 uLM;
-void main() { gl_Position = uLM * vec4(aPos, 1.0); }`;
+uniform mat4 uB[14];
+void main() { gl_Position = uLM * (uB[int(aBone + 0.5)] * vec4(aPos, 1.0)); }`;
 export const FSD = `#version 300 es
 precision mediump float;
 void main() {}`;
+
+/* ---------- the close-up camera: a soft, out-of-focus background, like a macro photo ---------- */
+// one triangle that covers the whole screen
+export const VSQ = `#version 300 es
+out vec2 vUV;
+void main() {
+  vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
+  vUV = p;
+  gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+}`;
+// how blurred each point is (its "circle of confusion"), from how far it is in front of or behind the focus. The
+// whole spider stays sharp (uSharp is how deep that is); only what's further in front or behind blurs.
+const COC = `
+uniform sampler2D uDep;
+uniform float uLogF, uFocus, uAmt, uMaxC, uSharp;
+float cocAt(vec2 uv) {
+  float w = exp2(texture(uDep, uv).r / uLogF) - 1.0;
+  float d = w - uFocus, e = max(abs(d) - uSharp, 0.0);
+  return clamp(sign(d) * uAmt * e / max(w, 1e-4), -uMaxC, uMaxC);
+}`;
+// 1. half size: the colour, with the blur size in alpha (negative in front of the focus, positive behind)
+export const FSQ1 = `#version 300 es
+precision highp float;
+in vec2 vUV;
+uniform sampler2D uCol;
+uniform vec2 uPx;
+${COC}
+out vec4 outC;
+void main() {
+  vec2 o = uPx * 0.5;
+  vec3 c = (texture(uCol, vUV + vec2(-o.x, -o.y)).rgb + texture(uCol, vUV + vec2(o.x, -o.y)).rgb
+          + texture(uCol, vUV + vec2(-o.x, o.y)).rgb + texture(uCol, vUV + vec2(o.x, o.y)).rgb) * 0.25;
+  float k = cocAt(vUV);
+  outC = vec4(c, k / uMaxC * 0.5 + 0.5);
+}`;
+// 2. the blur: points spread out in a disc as big as their circle of confusion. Things behind the focus never
+// spread over things in front of it.
+export const FSQ2 = `#version 300 es
+precision highp float;
+in vec2 vUV;
+uniform sampler2D uHalf;
+uniform vec2 uPx;
+uniform float uMaxC;
+out vec4 outC;
+void main() {
+  vec4 c0 = texture(uHalf, vUV);
+  float cc = (c0.a * 2.0 - 1.0) * uMaxC;
+  vec3 sum = c0.rgb;
+  float wsum = 1.0, cover = abs(cc);
+  float rot = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) * 6.2832;
+  for (int i = 0; i < 40; i++) {
+    float fi = float(i) + 0.5;
+    float r = sqrt(fi / 40.0) * uMaxC, a = fi * 2.39996 + rot;
+    vec4 s = texture(uHalf, vUV + vec2(cos(a), sin(a)) * r * uPx);
+    float cs = (s.a * 2.0 - 1.0) * uMaxC;
+    float reach = cs > cc ? min(abs(cs), abs(cc)) : abs(cs);
+    float w = smoothstep(r - 1.0, r + 0.5, reach);
+    sum += s.rgb * w;
+    wsum += w;
+    if (cs < cc) cover = max(cover, abs(cs) * w);
+  }
+  outC = vec4(sum / wsum, cover / uMaxC);
+}`;
+// 3. full size: sharp where it's in focus, blurred where it isn't, and a little darker at the corners
+export const FSQ3 = `#version 300 es
+precision highp float;
+in vec2 vUV;
+uniform sampler2D uCol, uBlur;
+uniform float uFull, uVig;
+${COC}
+out vec4 outC;
+void main() {
+  vec3 sharp = texture(uCol, vUV).rgb;
+  vec4 b = texture(uBlur, vUV);
+  float k = max(abs(cocAt(vUV)) * uFull, b.a * uMaxC * uFull);
+  vec3 c = mix(sharp, b.rgb, smoothstep(0.7, 2.2, k));
+  vec2 q = vUV - 0.5;
+  c *= 1.0 - uVig * pow(dot(q, q) * 2.0, 1.6);
+  outC = vec4(c, 1.0);
+}`;
 
 /* ---------- the spiders ---------- */
 // leg parts as shares of the whole leg: coxa + trochanter, femur, patella, tibia, metatarsus, tarsus
@@ -847,12 +962,13 @@ function hairLine(h, p, d, len, c) {
 }
 
 // Build one spider, standing on y = 0 and facing +x, at its real size in cm.
-// Returns its body mesh, its hairs (lines), any moving parts, how far it reaches and how tall it is.
+// Returns its body mesh, its hairs (lines), its skeleton (where each bone turns), how far it reaches and how tall it is.
 export function buildSpider(sp, idx) {
   const M = sp.model, lk = M.look, L = M.body / 10;
   const rnd = seeded(7 + idx * 7919);
   const r1 = () => rnd() * 2 - 1;
-  const g = new Geo(), hair = new Geo(true), parts = [];
+  const g = new Geo(), hair = new Geo(true);
+  const bone = (b) => { g.bone = b; hair.bone = b; };
   const sh = M.shine, jumper = M.eyes === 'jumper', tara = M.eyes === 'tarantula';
   const base = C(lk.base, sh), dark = C(lk.dark, sh);
   const legC = C(lk.leg || lk.base, sh * 0.85);
@@ -1070,6 +1186,7 @@ export function buildSpider(sp, idx) {
     return c;
   };
   blob(g, M.neck ? 44 : 28, M.neck ? 52 : 36, cephAt, (x, y, z) => cephCol(x, y, z));
+  bone(BABD);
   const fine = ['wasp', 'smiley', 'mirror', 'spiny', 'ladybird'].includes(lk.pattern);
   blob(g, fine ? 80 : 36, M.spines ? 180 : fine ? 96 : 44, abdAt, (x, y, z) => abdCol(x, y, z));
   // knobbly humps on the abdomen (bark spiders, bolas spiders): [forward, sideways, size], one each side
@@ -1087,8 +1204,11 @@ export function buildSpider(sp, idx) {
   }
 
   // the waist (pedicel) and the silk spinnerets at the back
+  bone(0);
   tube(g, [cx - cl * 0.45, yc - ch * 0.1, 0], [ax + al * 0.45, ay - ah * 0.15, 0], (M.ant ? 0.04 : 0.07) * L, (M.ant ? 0.04 : 0.07) * L, 8, [0, 1], () => dark);
+  bone(BABD);
   const spl = (M.spinners || 0.04) * L, sb = abdAt(-0.97, -0.2, 0);
+  let spin = sb;
   for (const s of [-1, 1]) {
     const a0 = [sb[0] + 0.01 * L, sb[1], 0.025 * L * s];
     const a1 = [a0[0] - spl * 0.6, a0[1] - spl * 0.05, a0[2] + 0.01 * L * s];
@@ -1098,7 +1218,9 @@ export function buildSpider(sp, idx) {
     ball(g, a1, 0.022 * L, sc, 4);
     tube(g, a1, a2, 0.022 * L, 0.012 * L, 6, [0, 1], () => sc);
     ball(g, a2, 0.012 * L, sc, 4);
+    spin = [a2[0], a2[1], 0];
   }
+  bone(0);
 
   // the middle of the face, between the front eyes (the camera can look here)
   const face = cephAt(0.92, 0.3, 0);
@@ -1162,6 +1284,8 @@ export function buildSpider(sp, idx) {
   // (chelLen makes them longer without making them fatter; chelTilt swings them forward from hanging straight down)
   const tl = (M.chelTilt || 0) * DEG, ct = Math.cos(tl), st = Math.sin(tl);
   const rot = (x, y) => [x * ct - y * st, x * st + y * ct];
+  const jawPivot = cephAt(0.97, -0.25, 0), fangs = [];
+  bone(BJAW);
   for (const s of [-1, 1]) {
     const p = cephAt(0.97, -0.25, 0.17 * s);
     const a = 0.055 * L * chS, b = 0.05 * L * chS, c = 0.09 * L * chS * (M.chelLen || 1);
@@ -1174,7 +1298,9 @@ export function buildSpider(sp, idx) {
     const fd = rot(0.015 * L * chS, -0.035 * L * chS);
     const f1 = [f0[0] + fd[0], f0[1] + fd[1], f0[2] - 0.035 * L * chS * s];
     tube(g, f0, f1, 0.016 * L * chS, 0.003 * L * chS, 6, [0, 1], () => C('#1a0b06', 0.8));
+    fangs.push(f1);
   }
+  bone(0);
 
   // the legs: eight of them, each in six parts, bent so the feet stand on the desk
   const crab = !!M.crab, raise = M.raise || [];
@@ -1226,7 +1352,7 @@ export function buildSpider(sp, idx) {
     if (q === 5) c = cmul(c, 0.85);
     return c;
   };
-  const sides = L > 1.5 ? 10 : 8;
+  const sides = 12; // every spider is seen close up, so even the tiny ones need round legs
   const TS = [0, 0.2, 0.4, 0.6, 0.79, 0.81, 1];
   const legHair = (k, q, a, b, ra, rb) => {
     if (q === 0) return;
@@ -1256,35 +1382,30 @@ export function buildSpider(sp, idx) {
       }
     }
   };
-  const partFor = {};
-  const partGeo = (k) => {
-    if (partFor[k]) return partFor[k];
-    const geo = new Geo(), root = rootOf(k, 1);
-    const pv = [root[0], root[1], 0];
-    parts.push(pose === 'dance'
-      ? { geo, pivot: pv, axis: [1, 0, 0], amp: 0.2, freq: 1.3, phase: 0 }
-      : { geo, pivot: pv, axis: [0, 0, 1], amp: 0.13, freq: 2.4, phase: 0 });
-    partFor[k] = geo;
-    return geo;
-  };
+  // each segment swells a little in the middle and narrows at the joints, like a real leg
+  const swell = (t) => 1 + 0.07 * Math.sin(Math.PI * t) - 0.05 * (sstep(0.12, 0, t) + sstep(0.88, 1, t));
+  const legs = [];
   for (let k = 0; k < 4; k++) {
     for (const s of [-1, 1]) {
-      const up = raise.includes(k), moving = up && pose !== 'threat';
-      const tg = moving ? partGeo(k) : g;
-      const pts = legPts(k, s, S), r = legR(k);
-      ball(tg, pts[0], r * 1.08, legCol(k, 0, 0), 5);
+      bone(BLEG(k, s));
+      const pts = legPts(k, s, S), r = legR(k), up = raise.includes(k);
+      ball(g, pts[0], r * 1.08, legCol(k, 0, 0), 5);
       for (let q = 0; q < 6; q++) {
         const ra = r * LEGR[q][0], rb = r * LEGR[q][1] * (tara && q === 5 ? 1.35 : 1);
-        tube(tg, pts[q], pts[q + 1], ra, rb, sides, TS, (t) => legCol(k, q, t));
-        ball(tg, pts[q + 1], rb * (q === 5 ? 1 : 1.06), legCol(k, q, 1), q === 5 ? 4 : 5);
-        if (!moving) legHair(k, q, pts[q], pts[q + 1], ra, rb);
+        tube(g, pts[q], pts[q + 1], ra, rb, sides, TS, (t) => legCol(k, q, t), q > 0 && q < 5 ? swell : null);
+        ball(g, pts[q + 1], rb * (q === 5 ? 1 : 0.98), legCol(k, q, 1), q === 5 ? 4 : 5);
+        legHair(k, q, pts[q], pts[q + 1], ra, rb);
       }
+      const tip = pts[6], dx = tip[0] - pts[0][0], dz = tip[2] - pts[0][2];
+      legs.push({ b: BLEG(k, s), k, s, root: pts[0], tip, knee: pts[2], up, dir: norm([dx, 0, dz]), reach: Math.max(1e-4, Math.hypot(dx, dz)) });
     }
   }
 
   // the feelers (pedipalps) beside the jaws
   const PL = Math.min(M.palp * S * Math.max(...M.legs), 0.75 * L);
+  const palps = [];
   for (const s of [-1, 1]) {
+    bone(BPALP(s));
     const a = 26 * DEG;
     const p0 = cephAt(Math.cos(a) * 0.95, -0.3, Math.sin(a) * s * 0.95);
     const root = [cx + (p0[0] - cx) * 0.95, yc + (p0[1] - yc) * 0.9, p0[2] * 0.95];
@@ -1297,7 +1418,9 @@ export function buildSpider(sp, idx) {
       ball(g, pts[q + 1], rb, legCol(-1, qq, 1), 4);
       if (q > 0) legHair(-1, qq, pts[q], pts[q + 1], ra, rb);
     }
+    palps.push({ b: BPALP(s), s, root, tip: pts[5], reach: Math.max(1e-4, Math.hypot(pts[5][0] - root[0], pts[5][2] - root[2])) });
   }
+  bone(0);
 
   // hairs on the body, lying back toward the rear
   const bodyHair = (count, at, nf, len, colF, hc = hairC) => {
@@ -1318,11 +1441,14 @@ export function buildSpider(sp, idx) {
   if (M.hair > 0) {
     const hl = L * (tara ? 0.045 : 0.028), k = tara ? 1.5 : 1;
     bodyHair(Math.round(M.hair * 600 * k), cephAt, cephN, hl * 0.8, cephCol);
+    bone(BABD);
     bodyHair(Math.round(M.hair * 1800 * k), abdAt, abdN, hl, abdCol, lk.abdHair ? C(lk.abdHair, 0.05) : hairC);
+    bone(0);
   }
 
   // the spiny orb-weaver's six red spines, round the edge of its shell
   if (M.spines) {
+    bone(BABD);
     const spC = C(M.spines, 0.55);
     for (const [u, wv, len] of [[0.6, 0.8, 0.12], [0.02, 1, 0.2], [-0.72, 0.62, 0.14]]) {
       for (const s of [-1, 1]) {
@@ -1335,12 +1461,16 @@ export function buildSpider(sp, idx) {
         ball(g, b, 0.006 * L, spC, 4);
       }
     }
+    bone(0);
   }
 
   // the peacock spider's fan: a bright flap he raises and waves while he dances
+  let fanPivot = null;
   if (M.fan) {
-    const fg = new Geo();
+    bone(BFAN);
+    const fg = g;
     const pv = abdAt(0.55, 0.65, 0);
+    fanPivot = pv;
     const W = aw * 0.95, H = al * 1.05, tilt = 18 * DEG;
     const upv = [-Math.sin(tilt), Math.cos(tilt), 0], fw = [Math.cos(tilt), Math.sin(tilt), 0];
     const fanCol = (u, v) => {
@@ -1358,21 +1488,40 @@ export function buildSpider(sp, idx) {
       const cup = 0.12 * H * (1 - r * r) + 0.05 * H * Math.cos(t) * r;
       return [pv[0] + upv[0] * vert + fw[0] * cup, pv[1] + upv[1] * vert + fw[1] * cup, lat];
     }, fanCol);
-    parts.push({ geo: fg, pivot: pv, axis: [0, 1, 0], amp: 0.16, freq: 1.3, phase: 0.6 });
+    bone(0);
   }
 
   // lift it if anything (a leg tip's rounded end) dips below the desk
   let minY = 0;
   for (let i = 0; i < g.n; i++) minY = Math.min(minY, g.f[i * STRIDE + 1]);
-  if (minY < 0) {
-    const up = (G) => { for (let i = 0; i < G.n; i++) G.f[i * STRIDE + 1] -= minY; };
+  const dy = Math.max(0, -minY);
+  if (dy > 0) {
+    const up = (G) => { for (let i = 0; i < G.n; i++) G.f[i * STRIDE + 1] += dy; };
     up(g);
     up(hair);
-    for (const p of parts) {
-      up(p.geo);
-      p.pivot = [p.pivot[0], p.pivot[1] - minY, p.pivot[2]];
-    }
   }
+  const lift = (p) => (p ? [p[0], p[1] + dy, p[2]] : null);
+
+  // How much of the sky each point can see, baked in: less under the body, where the legs join it, between the
+  // head and the abdomen, and close to the desk. The light from the sky is dimmed by this; the sunlight isn't.
+  const blobs = [[cx, yc + dy, 0, cl / 2, ch / 2, cw / 2], [ax, ay + dy, 0, al / 2, ah / 2, aw / 2]];
+  const bake = (G) => {
+    for (let i = 0; i < G.n; i++) {
+      const o = i * STRIDE, f = G.f;
+      const x = f[o], y = f[o + 1], z = f[o + 2], nx = f[o + 3], ny = f[o + 4], nz = f[o + 5];
+      let occ = 0;
+      for (const [bx, by, bz, rx, ry, rz] of blobs) {
+        const qx = (x - bx) / rx, qy = (y - by) / ry, qz = (z - bz) / rz, d = Math.hypot(qx, qy, qz);
+        if (d < 1.03) continue;
+        const wx = bx - x, wy = by - y, wz = bz - z, wl = Math.hypot(wx, wy, wz) || 1;
+        occ += Math.max(0, (nx * wx + ny * wy + nz * wz) / wl) / (d * d);
+      }
+      const desk = 1 - 0.5 * Math.exp(-y / (0.1 * L)) * (0.6 + 0.4 * Math.max(0, -ny));
+      f[o + 12] = clamp((1 - Math.min(0.75, occ * 0.85)) * desk, 0.2, 1);
+    }
+  };
+  bake(g);
+  bake(hair);
 
   // how far it reaches from its middle, and how tall it stands
   let rad = 0, top = 0;
@@ -1384,8 +1533,86 @@ export function buildSpider(sp, idx) {
     }
   };
   scan(g);
-  for (const p of parts) scan(p.geo);
-  return { g, hair, parts, rad, top, L, watch: jumper, face: [face[0], face[1] - Math.min(0, minY), face[2]] };
+  const rig = {
+    legs: legs.map((l) => ({ ...l, root: lift(l.root), tip: lift(l.tip), knee: lift(l.knee) })),
+    palps: palps.map((p) => ({ ...p, root: lift(p.root), tip: lift(p.tip) })),
+    abd: lift([ax + al * 0.5, ay - ah * 0.1, 0]),
+    abdTop: lift([ax, ay + ah * 0.5, 0]),
+    spin: lift(spin),
+    fan: lift(fanPivot),
+    jaw: lift(jawPivot),
+    fangs: fangs.map(lift),
+    cen: lift([(cx + cl / 2 + ax - al / 2) / 2, (yc + ay) / 2, 0]),
+    yc: yc + dy, ch, cw, aw, foot: [ax - al * 0.5, cx + cl * 0.5, Math.max(cw, aw) * 0.5],
+  };
+  return { g, hair, rig, rad, top, L, watch: jumper, face: lift(face) };
+}
+
+/* ---------- things the spiders make and use when they show what they do ---------- */
+// All are drawn at unit size and placed by a matrix: silk lines, a sticky ball, a drop, an air bubble, the spitting
+// spider's zigzag glue, the ogre-faced spider's net, a puff of itchy hairs, a heap of sand, a wrapped-up insect,
+// a tiny flat orb web and the soft shadow under a spider. On the silk lines, uv.x is the order they're laid down in.
+export function buildProps() {
+  const rnd = seeded(4242);
+  const silk = C('#f3f1ec', 0.3);
+  const line = new Geo(true);
+  line.line(line.v(0, 0, 0, 1, 0, 0, silk, 0), line.v(1, 0, 0, 1, 0, 0, silk, 0));
+  const ballG = new Geo();
+  blob(ballG, 14, 28, (x, y, z) => [x, y, z], () => C('#ffffff', 1));
+  const wrapG = new Geo();
+  blob(wrapG, 14, 28, (x, y, z) => [x, y, z], (x, y, z) => cmix(C('#f4f1ea', 0.2), C('#cfc8b8', 0.15), noise3(x * 5, y * 5, z * 9) * 0.7));
+  const seg = (G, a, b, ua, ub, c = silk) => {
+    const d = norm([b[0] - a[0], b[1] - a[1], b[2] - a[2]]);
+    G.line(G.v(a[0], a[1], a[2], d[0], d[1], d[2], c, ua), G.v(b[0], b[1], b[2], d[0], d[1], d[2], c, ub));
+  };
+  // two strands of glue, zigzagging wider as they go (x is away from the spider)
+  const zig = new Geo(true);
+  for (const j of [-1, 1]) {
+    let prev = null;
+    for (let i = 0; i <= 18; i++) {
+      const x = i / 18, z = (i % 2 ? 0.5 : -0.5) * (0.35 + 0.65 * x) + j * 0.05;
+      const p = [x, 0, z];
+      if (prev) seg(zig, prev, p, (i - 1) / 18, i / 18, C('#f6f2e6', 0.5));
+      prev = p;
+    }
+  }
+  // a stretchy net, as a grid of woolly silk
+  const net = new Geo(true);
+  for (let i = 0; i <= 8; i++) seg(net, [i / 8, 0, 0], [i / 8, 0, 1], 0, 0, C('#e8eef4', 0.3));
+  for (let j = 0; j <= 6; j++) seg(net, [0, 0, j / 6], [1, 0, j / 6], 0, 0, C('#e8eef4', 0.3));
+  for (let i = 0; i < 8; i++) for (let j = 0; j < 6; j++) seg(net, [i / 8, 0, j / 6], [(i + 1) / 8, 0, (j + 1) / 6], 0, 0, C('#dfe6ee', 0.3));
+  // a cloud of tiny hairs
+  const puff = new Geo(true);
+  for (let i = 0; i < 320; i++) {
+    let x, y, z;
+    do { x = rnd() * 2 - 1; y = rnd() * 2 - 1; z = rnd() * 2 - 1; } while (x * x + y * y + z * z > 1);
+    const d = norm([rnd() - 0.5, rnd() - 0.5, rnd() - 0.5]), l = 0.04 + rnd() * 0.08;
+    seg(puff, [x, y, z], [x + d[0] * l, y + d[1] * l, z + d[2] * l], 0, 0, C('#efe6d6', 0.1));
+  }
+  // a low heap of sand, flat underneath
+  const mound = new Geo();
+  blob(mound, 20, 40, (x, y, z) => {
+    const r = Math.hypot(x, z), bump = 1 + 0.08 * (noise3(x * 4, 1, z * 4) - 0.5);
+    return [x * bump, y > 0 ? y * (1 - 0.15 * r) * bump : y * 0.03, z * bump];
+  }, (x, y, z) => cmix(C('#d6b483', 0.04), C('#a98552', 0.04), noise3(x * 30, y * 30, z * 30)));
+  // a small flat orb web: the spokes first, then the spiral, laid down in that order
+  const web = new Geo(true), NS = 22;
+  for (let i = 0; i < NS; i++) {
+    const a = (i / NS) * TAU + (rnd() - 0.5) * 0.08;
+    seg(web, [Math.cos(a) * 0.04, 0, Math.sin(a) * 0.04], [Math.cos(a), 0, Math.sin(a)], (i / NS) * 0.3, (i / NS) * 0.3);
+  }
+  const turns = 14, steps = turns * NS;
+  let prev = null;
+  for (let i = 0; i <= steps; i++) {
+    const a = (i / NS) * TAU, r = 0.94 - (i / steps) * 0.78;
+    const p = [Math.cos(a) * r, 0, Math.sin(a) * r];
+    if (prev) seg(web, prev, p, 0.3 + ((i - 1) / steps) * 0.7, 0.3 + (i / steps) * 0.7);
+    prev = p;
+  }
+  // the soft shadow: a square on the desk; the shader makes it a soft round patch
+  const shade = new Geo();
+  face(shade, [[-1, 0, -1], [1, 0, -1], [1, 0, 1], [-1, 0, 1]], [0, 1, 0], [0, 0, 0, 0], [[0, 0], [1, 0], [1, 1], [0, 1]]);
+  return { line, ball: ballG, wrap: wrapG, zig, net, puff, mound, web, shade };
 }
 
 /* ---------- the living room ---------- */

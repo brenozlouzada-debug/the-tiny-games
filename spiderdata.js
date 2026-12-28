@@ -1,6 +1,7 @@
 // spiderdata.js — the spiders on the Spider Desk: 45 real species, from the biggest to the tiniest.
 // Each one has its facts (sizes in millimetres and centimetres, where it lives, how it survives, fun facts and how
-// dangerous it is) and the settings its 3D model is built from:
+// dangerous it is), what it does when you tap it (act: which animation in spiders.js, does: what it's doing, and why)
+// and the settings its 3D model is built from:
 //   body   body length in mm (head part + abdomen, no legs), the size the model is made at
 //   span   leg span in cm, tip to tip, the size the model's legs are made to reach
 //   ceph   the front body part (cephalothorax): [length, width, height] as parts of the body length
@@ -41,6 +42,7 @@ export const SPIDERS = [
     ],
     bite: 'A bite would hurt, but its venom isn’t dangerous to people.',
     like: 'Its legs would cover a whole dinner plate.',
+    act: 'run', does: 'It scuttles sideways, fast, like a crab: its legs twist round to point out to the sides.',
     model: { body: 46, span: 30, ceph: [0.46, 0.42, 0.12], abd: [0.54, 0.38, 0.17], legs: [1, 1.06, 0.95, 0.88], thick: 0.034, lift: 26, crab: true, eyes: 'eight', eyeTint: '#44423a', chel: 1, palp: 0.42, hair: 0.3, shine: 0.15, look: { base: '#a8855a', dark: '#6e5236', leg: '#a8855a', hairCol: '#c8a878', pattern: 'mottled', cara: 'stripe' } },
   },
   {
@@ -55,6 +57,7 @@ export const SPIDERS = [
     ],
     bite: 'Its bite hurts about like a wasp sting. The itchy hairs are more trouble: they sting eyes and skin.',
     like: 'It would hang over the edges of a dinner plate.',
+    act: 'flick', does: 'Scared, it turns its back, hisses by rubbing its legs together, and kicks clouds of itchy hairs off its belly.',
     model: { body: 120, span: 28, ceph: [0.42, 0.38, 0.17], abd: [0.58, 0.46, 0.38], legs: [1, 0.94, 0.86, 1.04], thick: 0.072, lift: 38, eyes: 'tarantula', chel: 1.45, palp: 0.46, hair: 1, shine: 0.05, clear: 0.1, look: { base: '#4e3322', dark: '#3a2618', leg: '#4e3322', stripes: '#7a5a40', hairCol: '#b08660', pattern: 'plain', cara: 'radial' } },
   },
   {
@@ -69,6 +72,7 @@ export const SPIDERS = [
     ],
     bite: 'One of the most venomous spiders in the world. A bite needs a doctor fast, but thanks to antivenom, deaths are very rare.',
     like: 'Its legs would reach across a CD.',
+    act: 'rear', does: 'To warn you off, it rears up, lifts its front legs high, shows its fangs and sways from side to side.',
     model: { body: 48, span: 15, ceph: [0.45, 0.36, 0.17], abd: [0.55, 0.36, 0.3], legs: [1, 0.92, 0.8, 0.95], thick: 0.05, lift: 40, raise: [0], eyes: 'wolf', eyeTint: '#3e3c2c', chel: 1.2, palp: 0.4, hair: 0.55, shine: 0.1, look: { base: '#6e5844', dark: '#3c2e24', leg: '#6e5844', bands: '#2a2018', hairCol: '#a08a70', pattern: 'pairspots', cara: 'stripe' } },
   },
   {
@@ -83,6 +87,7 @@ export const SPIDERS = [
     ],
     bite: 'Its bite hurts about like a bee sting. Like many tarantulas from the Americas, it can also flick itchy hairs.',
     like: 'Its legs would cover a side plate.',
+    act: 'flick', does: 'A jumpy tarantula: if it feels threatened, it turns and kicks itchy hairs off its belly with its back legs.',
     model: { body: 60, span: 14.8, ceph: [0.42, 0.38, 0.17], abd: [0.58, 0.44, 0.36], legs: [1, 0.94, 0.86, 1.04], thick: 0.07, lift: 38, eyes: 'tarantula', chel: 1.35, palp: 0.46, hair: 1, shine: 0.3, look: { base: '#2a6a70', dark: '#163a3e', leg: '#2446a8', abd: '#d8641c', hairCol: '#5a86d0', abdHair: '#e8843a', pattern: 'plain', cara: 'radial' } },
   },
   {
@@ -97,6 +102,7 @@ export const SPIDERS = [
     ],
     bite: 'Its bite is like a bee sting. It would much rather flick itchy hairs off its belly at you.',
     like: 'It would just about cover a CD.',
+    act: 'flick', does: 'If something bothers it, it brushes clouds of itchy hairs off its belly with its back legs.',
     model: { body: 58, span: 14.5, ceph: [0.42, 0.38, 0.17], abd: [0.58, 0.44, 0.36], legs: [1, 0.94, 0.86, 1.04], thick: 0.07, lift: 38, eyes: 'tarantula', chel: 1.35, palp: 0.46, hair: 1, shine: 0.05, clear: 0.1, look: { base: '#1c1816', dark: '#141110', leg: '#1c1816', knee: '#d8561c', bands: '#c89a6a', hairCol: '#8a5a3a', pattern: 'plain', cara: 'rim', rim: '#c8a070' } },
   },
   {
@@ -111,6 +117,7 @@ export const SPIDERS = [
     ],
     bite: 'Its bite hurts about like a bee sting, but it’s shy and would much rather run or jump away.',
     like: 'Its legs would cover a saucer.',
+    act: 'run', does: 'Pink-toes are fast and jumpy. When they’re scared, they would rather run off than bite.',
     model: { body: 45, span: 12, ceph: [0.42, 0.38, 0.16], abd: [0.58, 0.46, 0.38], legs: [1, 0.95, 0.88, 1.02], thick: 0.072, lift: 36, eyes: 'tarantula', chel: 1.3, palp: 0.46, hair: 1, shine: 0.3, look: { base: '#1e1a22', dark: '#0e0c10', leg: '#26222c', abd: '#221c26', hairCol: '#4a4a5a', toes: '#f28aac', pattern: 'plain', cara: 'radial' } },
   },
   {
@@ -125,6 +132,7 @@ export const SPIDERS = [
     ],
     bite: 'It rarely bites, and the bite is milder than a bee sting.',
     like: 'Its legs would reach across a CD.',
+    act: 'shake', does: 'Like many orb-weavers, if something bumps its web it shakes it hard, so it turns into a blur that’s hard to grab.',
     model: { body: 36, span: 11, ceph: [0.3, 0.26, 0.13], abd: [0.7, 0.26, 0.24], legs: [1, 0.86, 0.48, 0.84], thick: 0.02, lift: 58, eyes: 'eight', chel: 0.8, palp: 0.25, hair: 0.25, shine: 0.35, look: { base: '#e2a83a', dark: '#7a4a1a', leg: '#7a4a22', bands: '#e8b060', tufts: '#141012', hairCol: '#2a2018', pattern: 'goldspots', cara: 'silver' } },
   },
   {
@@ -139,6 +147,7 @@ export const SPIDERS = [
     ],
     bite: 'It only bites if handled, and the bite is like a bee sting.',
     like: 'It would cover the palm of a grown-up’s hand.',
+    act: 'run', does: 'It doesn’t use a web to catch food: it runs its prey down, spotting it with its big eyes.',
     model: { body: 32, span: 9, ceph: [0.45, 0.36, 0.18], abd: [0.55, 0.4, 0.32], legs: [0.92, 0.86, 0.86, 1], thick: 0.045, lift: 40, eyes: 'wolf', eyeTint: '#44443a', chel: 1.1, palp: 0.36, hair: 0.65, shine: 0.08, look: { base: '#6a4e34', dark: '#3a2a1c', leg: '#6a4e34', bands: '#4a3626', hairCol: '#9a7a58', pattern: 'heart', cara: 'stripe' } },
   },
   {
@@ -153,6 +162,7 @@ export const SPIDERS = [
     ],
     bite: 'Harmless. It almost never bites people.',
     like: 'Its legs would cover a bank card.',
+    act: 'run', does: 'One of the fastest spiders: it can dash about half a metre in one second.',
     model: { body: 17, span: 7.5, ceph: [0.45, 0.33, 0.15], abd: [0.55, 0.36, 0.28], legs: [1, 0.9, 0.84, 1.06], thick: 0.03, lift: 50, eyes: 'eight', chel: 1, palp: 0.36, hair: 0.65, shine: 0.08, look: { base: '#6a4a30', dark: '#3a2818', leg: '#7a5a3c', hairCol: '#a08060', pattern: 'chevrons', cara: 'stripe' } },
   },
   {
@@ -167,6 +177,7 @@ export const SPIDERS = [
     ],
     bite: 'Harmless to people.',
     like: 'Its legs would cover the top of a mug.',
+    act: 'net', does: 'It holds a stretchy silk net in its front legs, then lunges and throws it over insects walking by below.',
     model: { body: 25, span: 7.2, ceph: [0.3, 0.2, 0.13], abd: [0.7, 0.2, 0.17], legs: [1, 0.92, 0.5, 0.82], thick: 0.018, lift: 55, eyes: 'ogre', eyeTint: '#3c3a2e', chel: 0.9, palp: 0.28, hair: 0.3, shine: 0.1, longAbd: true, look: { base: '#9a7a5a', dark: '#5a4430', leg: '#8a6c4e', hairCol: '#c8ab88', pattern: 'mottled', cara: 'stripe' } },
   },
   {
@@ -181,6 +192,7 @@ export const SPIDERS = [
     ],
     bite: 'Harmless to people.',
     like: 'Its legs would cover the top of a mug.',
+    act: 'bridge', does: 'It lets a silk thread float off on the breeze until it snags on the far side of a river: the first line of its giant web.',
     model: { body: 20, span: 7.1, ceph: [0.36, 0.34, 0.16], abd: [0.64, 0.6, 0.46], legs: [1, 0.92, 0.6, 0.82], thick: 0.04, lift: 48, eyes: 'eight', chel: 1, palp: 0.3, hair: 0.5, shine: 0.1, humps: [[0.55, 0.42, 0.13]], look: { base: '#5a4a3c', dark: '#2a2018', leg: '#6a5848', bands: '#3a2c20', abd: '#7a6a58', hairCol: '#a89a88', pattern: 'mottled', cara: 'plain' } },
   },
   {
@@ -195,6 +207,7 @@ export const SPIDERS = [
     ],
     bite: 'Harmless to people.',
     like: 'Its legs would cover a bank card, but its body is smaller than a pea.',
+    act: 'whirl', does: 'If something touches its web, it whirls round and round so fast that it turns into a blur.',
     model: { body: 8, span: 7, ceph: [0.36, 0.34, 0.16], abd: [0.64, 0.28, 0.28], legs: [1, 0.72, 0.58, 0.74], thick: 0.018, lift: 72, eyes: 'eight', chel: 0.8, palp: 0.25, hair: 0, shine: 0.3, clear: 0.55, look: { base: '#d8c8a6', dark: '#8a8070', leg: '#76674f', knee: '#f4ecd8', pattern: 'plain', cara: 'spot' } },
   },
   {
@@ -209,6 +222,7 @@ export const SPIDERS = [
     ],
     bite: 'One of the most dangerous spiders in the world. A bite needs emergency help straight away.',
     like: 'It would cover a bank card.',
+    act: 'rear', does: 'Threatened, it rears up and shows its big fangs, often with drops of venom on the tips.',
     model: { body: 34, span: 6.5, ceph: [0.44, 0.38, 0.18], abd: [0.56, 0.44, 0.36], legs: [0.95, 0.92, 0.88, 1], thick: 0.062, lift: 42, eyes: 'tarantula', chel: 1.6, palp: 0.36, hair: 0.2, shine: 0.75, spinners: 0.16, look: { base: '#141216', dark: '#0c0a0e', leg: '#18161a', abd: '#2a1e26', hairCol: '#3a2e34', pattern: 'velvet', cara: 'glossy' } },
   },
   {
@@ -223,6 +237,7 @@ export const SPIDERS = [
     ],
     bite: 'It rarely bites. If it did, it would hurt about like a bee sting.',
     like: 'Its legs would cover the palm of your hand.',
+    act: 'tap', does: 'It rests its front legs on the water to feel the ripples of a struggling insect, then runs out across the water to grab it.',
     model: { body: 20, span: 6.1, ceph: [0.45, 0.38, 0.15], abd: [0.55, 0.36, 0.26], legs: [1, 1, 0.9, 1.05], thick: 0.042, lift: 32, eyes: 'eight', eyeTint: '#3a3a2c', chel: 1, palp: 0.36, hair: 0.6, shine: 0.1, look: { base: '#5a4632', dark: '#2e2218', leg: '#6a5440', bands: '#3a2a1c', hairCol: '#a89880', pattern: 'pairspots', cara: 'rim', rim: '#e6dcc4' } },
   },
   {
@@ -237,6 +252,7 @@ export const SPIDERS = [
     ],
     bite: 'Harmless to people. It lives far away in the desert.',
     like: 'Its legs would cover a cookie.',
+    act: 'wheel', does: 'Chased by a wasp, it flips on its side and cartwheels away down the dune. It’s slowed down here: really it spins up to 44 times a second.',
     model: { body: 18, span: 5.1, ceph: [0.46, 0.44, 0.15], abd: [0.54, 0.42, 0.32], legs: [1, 1, 0.92, 0.95], thick: 0.042, lift: 28, crab: true, eyes: 'eight', chel: 1, palp: 0.36, hair: 0.5, shine: 0.1, look: { base: '#d8a850', dark: '#8a6428', leg: '#e0b868', hairCol: '#f0d8a0', pattern: 'sand', cara: 'sand' } },
   },
   {
@@ -251,6 +267,7 @@ export const SPIDERS = [
     ],
     bite: 'Its bite hurts, about like a bee sting, but it isn’t dangerous. It hardly ever leaves its burrow.',
     like: 'Its legs would cover a cookie.',
+    act: 'strike', does: 'It waits behind its hidden door, then bursts out to grab insects walking past and drags them back inside.',
     model: { body: 25, span: 5.05, ceph: [0.44, 0.4, 0.2], abd: [0.56, 0.46, 0.4], legs: [0.85, 0.8, 0.8, 1], thick: 0.075, lift: 30, eyes: 'tarantula', chel: 1.5, palp: 0.42, hair: 0.25, shine: 0.6, look: { base: '#3a2416', dark: '#1a0e08', leg: '#3e2818', abd: '#6a5040', hairCol: '#7a6450', pattern: 'plain', cara: 'glossy' } },
   },
   {
@@ -265,6 +282,7 @@ export const SPIDERS = [
     ],
     bite: 'Its venom is very strong, but it’s shy, and bites almost never happen.',
     like: 'Its legs would cover a golf ball.',
+    act: 'bury', does: 'It flicks sand over its back until it’s hidden, then lies in wait for prey to walk past.',
     model: { body: 15, span: 5, ceph: [0.46, 0.5, 0.11], abd: [0.54, 0.5, 0.14], legs: [1, 1.04, 0.96, 0.92], thick: 0.04, lift: 22, crab: true, eyes: 'six', chel: 0.9, palp: 0.34, hair: 0.35, shine: 0.05, clear: 0.06, look: { base: '#b07c52', dark: '#7a5236', leg: '#a8744c', hairCol: '#d8b48a', pattern: 'sand', cara: 'sand' } },
   },
   {
@@ -279,6 +297,7 @@ export const SPIDERS = [
     ],
     bite: 'Harmless to people.',
     like: 'Its legs would cover a cookie.',
+    act: 'dead', does: 'A male plays dead if a female turns on him, then comes back to life when it’s safe.',
     model: { body: 13, span: 4.9, ceph: [0.44, 0.36, 0.15], abd: [0.56, 0.3, 0.24], legs: [1, 1, 0.88, 1.05], thick: 0.03, lift: 34, eyes: 'eight', chel: 1, palp: 0.34, hair: 0.6, shine: 0.1, look: { base: '#7a6450', dark: '#3e2e22', leg: '#8a7460', hairCol: '#c8b8a0', rim: '#d8ccb4', pattern: 'heart', cara: 'stripe' } },
   },
   {
@@ -293,6 +312,7 @@ export const SPIDERS = [
     ],
     bite: 'It rarely bites. A bite hurts about like a bee sting, and its squirted venom can sting your eyes.',
     like: 'Its legs would cover a golf ball.',
+    act: 'hop', does: 'It hunts on plants in the daytime, leaping onto insects instead of catching them in a web.',
     model: { body: 16, span: 4.5, ceph: [0.44, 0.38, 0.22], abd: [0.56, 0.34, 0.3], legs: [1, 0.95, 0.82, 0.9], thick: 0.03, lift: 44, eyes: 'eight', chel: 1, palp: 0.32, hair: 0.35, shine: 0.3, legSpines: 16, look: { base: '#5cbc48', dark: '#2e7a26', leg: '#8cd06a', abd: '#4cb03c', hairCol: '#e8f0d8', spines: '#141414', pattern: 'chevrons', cara: 'plain' } },
   },
   {
@@ -307,6 +327,7 @@ export const SPIDERS = [
     ],
     bite: 'Harmless to people. It almost never bites.',
     like: 'Its legs would cover a golf ball.',
+    act: 'shake', does: 'If something disturbs its web, it shakes it so hard that it turns into a blur.',
     model: { body: 15, span: 4.2, ceph: [0.32, 0.3, 0.12], abd: [0.68, 0.5, 0.42], legs: [1, 0.92, 0.55, 0.85], thick: 0.03, lift: 52, eyes: 'eight', chel: 0.8, palp: 0.28, hair: 0.25, shine: 0.3, look: { base: '#ecd040', dark: '#2a2214', leg: '#d8b868', bands: '#1a1612', abd: '#f2d63c', hairCol: '#e8e2c8', pattern: 'wasp', cara: 'silver' } },
   },
   {
@@ -321,6 +342,7 @@ export const SPIDERS = [
     ],
     bite: 'Harmless to people. Very few people have ever seen one.',
     like: 'Its legs would cover a golf ball.',
+    act: 'feel', does: 'With no eyes at all, it creeps through the dark cave, feeling its way with its legs.',
     model: { body: 16, span: 4.1, ceph: [0.46, 0.36, 0.16], abd: [0.54, 0.36, 0.3], legs: [1, 0.94, 0.9, 1.1], thick: 0.04, lift: 36, eyes: 'none', chel: 1.1, palp: 0.36, hair: 0.4, shine: 0.25, look: { base: '#8a3c1e', dark: '#4a1c0c', leg: '#e07a2a', abd: '#d8c8b0', hairCol: '#e8c8a0', pattern: 'plain', cara: 'plain' } },
   },
   {
@@ -335,6 +357,7 @@ export const SPIDERS = [
     ],
     bite: 'A bite can be serious and needs a doctor, though most bites turn out to be mild.',
     like: 'Its legs would cover a golf ball.',
+    act: 'rear', does: 'Threatened, it rears up and opens its big fangs wide to warn you off.',
     model: { body: 14, span: 4, ceph: [0.46, 0.42, 0.26], abd: [0.54, 0.42, 0.34], legs: [0.9, 0.85, 0.85, 1], thick: 0.06, lift: 36, eyes: 'mouse', chel: 1.7, chelCol: '#b8231a', palp: 0.4, hair: 0.15, shine: 0.7, look: { base: '#b8231a', dark: '#4a0c08', leg: '#161416', abd: '#1c2850', hairCol: '#2a2428', pattern: 'plain', cara: 'glossy' } },
   },
   {
@@ -349,6 +372,7 @@ export const SPIDERS = [
     ],
     bite: 'Harmless to people.',
     like: 'Its legs would cover a golf ball.',
+    act: 'stretch', does: 'Scared, it stretches out along a stem, front legs straight forward and back legs straight back, so it looks like a bit of grass.',
     model: { body: 9, span: 3.9, ceph: [0.28, 0.24, 0.12], abd: [0.72, 0.22, 0.2], legs: [1.3, 0.95, 0.5, 1.05], thick: 0.022, lift: 40, eyes: 'eight', chel: 1.1, chelLen: 2.6, chelTilt: 70, palp: 0.3, hair: 0.1, shine: 0.45, longAbd: true, look: { base: '#b08a50', dark: '#6a4e28', leg: '#c8a46a', abd: '#c4c09c', pattern: 'mottled', cara: 'plain' } },
   },
   {
@@ -363,6 +387,7 @@ export const SPIDERS = [
     ],
     bite: 'Her bite can make a person very sick and needs a doctor, but deaths are very rare today.',
     like: 'Her legs would cover a golf ball.',
+    act: 'hang', does: 'It hangs upside down in its web, so the red hourglass on its belly shows: a warning to stay away.',
     model: { body: 13, span: 3.8, ceph: [0.36, 0.26, 0.14], abd: [0.64, 0.6, 0.56], legs: [1, 0.72, 0.6, 0.9], thick: 0.024, lift: 55, eyes: 'eight', chel: 0.8, palp: 0.3, hair: 0, shine: 0.95, look: { base: '#0e0c10', dark: '#08070a', leg: '#141216', red: '#d81a14', pattern: 'hourglass', cara: 'glossy' } },
   },
   {
@@ -377,6 +402,7 @@ export const SPIDERS = [
     ],
     bite: 'Harmless. It would rather run away.',
     like: 'Its legs would cover a big coin.',
+    act: 'shake', does: 'If something bothers it, it shakes its web hard to scare it off.',
     model: { body: 17, span: 3.5, ceph: [0.36, 0.28, 0.15], abd: [0.64, 0.56, 0.48], legs: [1, 0.95, 0.7, 0.86], thick: 0.034, lift: 50, eyes: 'eight', chel: 0.9, palp: 0.3, hair: 0.35, shine: 0.15, look: { base: '#b87a40', dark: '#6a3e1c', leg: '#b88a58', bands: '#5a3a20', hairCol: '#d8b890', pattern: 'cross', cara: 'stripe' } },
   },
   {
@@ -391,6 +417,7 @@ export const SPIDERS = [
     ],
     bite: 'Its big fangs can give a painful bite, about like a bee sting, but it isn’t dangerous.',
     like: 'Its legs would cover a large coin.',
+    act: 'strike', does: 'It grabs woodlice and stabs through their armour with its huge fangs: one fang goes over the shell and one underneath.',
     model: { body: 14, span: 3.25, ceph: [0.42, 0.34, 0.16], abd: [0.58, 0.34, 0.3], legs: [0.95, 0.9, 0.85, 1], thick: 0.036, lift: 38, eyes: 'six', chel: 1.9, chelCol: '#a8341a', palp: 0.34, hair: 0.05, shine: 0.6, look: { base: '#a8341c', dark: '#5a1a0c', leg: '#c45a2e', abd: '#dcd0b4', pattern: 'plain', cara: 'glossy' } },
   },
   {
@@ -405,6 +432,7 @@ export const SPIDERS = [
     ],
     bite: 'Its bite is painful but not dangerous.',
     like: 'Its legs would cover a big coin.',
+    act: 'bubble', does: 'It lives underwater in a bubble of air held in a silk diving bell, and fetches fresh air from the surface on the hairs of its belly.',
     model: { body: 15, span: 3.1, ceph: [0.44, 0.34, 0.17], abd: [0.56, 0.4, 0.34], legs: [1, 0.95, 0.86, 1.02], thick: 0.034, lift: 44, eyes: 'eight', chel: 1.1, palp: 0.34, hair: 0.45, shine: 0.45, look: { base: '#5a3e2c', dark: '#3a281c', leg: '#6a4c36', silver: '#d2dae2', hairCol: '#8a7a6c', pattern: 'bubble', cara: 'glossy' } },
   },
   {
@@ -419,6 +447,7 @@ export const SPIDERS = [
     ],
     bite: 'Harmless and curious. It often turns to watch people.',
     like: 'Its legs would cover a big coin.',
+    act: 'hop', does: 'It ties on a silk safety line, then jumps to pounce on its prey. If it misses, the line catches it.',
     model: { body: 20, span: 3, ceph: [0.48, 0.42, 0.27], abd: [0.52, 0.42, 0.32], legs: [1, 0.78, 0.74, 0.86], thick: 0.055, lift: 32, eyes: 'jumper', chel: 1.2, chelCol: '#2a9a8a', palp: 0.3, hair: 0.75, shine: 0.25, look: { base: '#1a1818', dark: '#121010', leg: '#222020', bands: '#e8e4dc', hairCol: '#e8e4dc', pattern: 'jumpspots', cara: 'plain' } },
   },
   {
@@ -433,6 +462,7 @@ export const SPIDERS = [
     ],
     bite: 'Harmless to people.',
     like: 'Its body is about the size of a hazelnut.',
+    act: 'bolas', does: 'At night it swings a sticky ball on a silk line at moths. It even smells like a female moth, to lure the males in.',
     model: { body: 15, span: 2.55, ceph: [0.36, 0.4, 0.22], abd: [0.64, 0.76, 0.6], legs: [1, 0.9, 0.6, 0.75], thick: 0.055, lift: 40, eyes: 'eight', chel: 0.9, palp: 0.26, hair: 0.15, shine: 0.25, humps: [[0.5, 0.45, 0.11]], look: { base: '#c8b89a', dark: '#5a4a36', leg: '#b8a488', abd: '#ece4d4', hairCol: '#f0e8d8', pattern: 'mottled', cara: 'plain' } },
   },
   {
@@ -447,6 +477,7 @@ export const SPIDERS = [
     ],
     bite: 'Its bite can cause a sore that heals slowly, so it needs a doctor, though most bites heal well.',
     like: 'Its legs would cover a coin.',
+    act: 'run', does: 'It’s shy: it hides in quiet, dark places and runs away if it’s disturbed.',
     model: { body: 10, span: 2.5, ceph: [0.45, 0.36, 0.15], abd: [0.55, 0.38, 0.32], legs: [1, 0.9, 0.8, 1], thick: 0.026, lift: 46, eyes: 'six', chel: 0.9, palp: 0.32, hair: 0.12, shine: 0.12, look: { base: '#b08a5e', dark: '#4a3420', leg: '#b8946a', abd: '#9a7650', hairCol: '#c8a880', pattern: 'plain', cara: 'violin' } },
   },
   {
@@ -461,6 +492,7 @@ export const SPIDERS = [
     ],
     bite: 'Harmless to people. You’d be lucky even to see one.',
     like: 'Its legs would cover a small coin.',
+    act: 'run', does: 'On sunny spring days, the bright red males wander about looking for females in their burrows.',
     model: { body: 10, span: 2.25, ceph: [0.44, 0.4, 0.28], abd: [0.56, 0.5, 0.42], legs: [0.9, 0.8, 0.78, 1], thick: 0.05, lift: 34, eyes: 'eight', chel: 1.1, palp: 0.3, hair: 0.6, shine: 0.15, look: { base: '#161416', dark: '#0a090a', leg: '#161416', bands: '#ece6dc', abd: '#d42818', hairCol: '#3a3434', abdHair: '#e8503a', pattern: 'ladybird', cara: 'plain' } },
   },
   {
@@ -475,6 +507,7 @@ export const SPIDERS = [
     ],
     bite: 'Harmless to people.',
     like: 'Its legs would cover a small coin.',
+    act: 'grab', does: 'It sits very still on a flower and grabs visiting insects with its long front legs. It can change from white to yellow to match the flower (really this takes days).',
     model: { body: 10, span: 2.1, ceph: [0.4, 0.4, 0.18], abd: [0.6, 0.58, 0.38], legs: [1, 1, 0.52, 0.56], thick: 0.04, lift: 26, crab: true, eyes: 'eight', chel: 0.7, palp: 0.24, hair: 0.1, shine: 0.2, look: { base: '#f2e27a', dark: '#c8b44a', leg: '#f0e08a', red: '#d8402a', pattern: 'redsides', cara: 'plain' } },
   },
   {
@@ -489,6 +522,7 @@ export const SPIDERS = [
     ],
     bite: 'Harmless to people. It only hunts spiders.',
     like: 'Its body is about the size of a coffee bean.',
+    act: 'peck', does: 'It hunts other spiders, spearing them from a safe distance with the fangs at the tips of its long jaws.',
     model: { body: 9, span: 2, ceph: [0.42, 0.3, 0.2], abd: [0.58, 0.5, 0.5], legs: [1, 0.85, 0.7, 0.85], thick: 0.03, lift: 44, eyes: 'eight', neck: 0.55, chel: 0.7, chelLen: 3.6, chelTilt: 38, palp: 0.25, hair: 0.05, shine: 0.35, look: { base: '#6a3a22', dark: '#3a1e10', leg: '#a8744a', abd: '#7a5034', pattern: 'mottled', cara: 'plain' } },
   },
   {
@@ -503,6 +537,7 @@ export const SPIDERS = [
     ],
     bite: 'Harmless to people.',
     like: 'Its body is about the size of a fingernail.',
+    act: 'shake', does: 'If something bumps its web, it shakes it. Its hard, spiny shell makes it a tough meal for a bird.',
     model: { body: 9, span: 1.8, ceph: [0.34, 0.36, 0.2], abd: [0.62, 1.35, 0.34], legs: [1, 0.95, 0.72, 0.8], thick: 0.04, lift: 26, eyes: 'eight', chel: 0.8, palp: 0.25, hair: 0, shine: 0.45, spines: '#c41e16', look: { base: '#1a1614', dark: '#0e0c0a', leg: '#1e1a18', abd: '#f4efe0', pattern: 'spiny', cara: 'glossy' } },
   },
   {
@@ -517,6 +552,7 @@ export const SPIDERS = [
     ],
     bite: 'Harmless to people.',
     like: 'Its legs would cover a fingernail.',
+    act: 'spit', does: 'It spits two lines of sticky, venomous glue in a zigzag over its prey, pinning it down in a split second.',
     model: { body: 5.5, span: 1.55, ceph: [0.48, 0.38, 0.32], abd: [0.52, 0.4, 0.34], legs: [1, 0.86, 0.7, 0.96], thick: 0.018, lift: 52, eyes: 'six', chel: 0.7, palp: 0.26, hair: 0.05, shine: 0.2, look: { base: '#e8d496', dark: '#1e1612', leg: '#e0cc90', bands: '#2a2018', pattern: 'leopard', cara: 'leopard' } },
   },
   {
@@ -531,6 +567,7 @@ export const SPIDERS = [
     ],
     bite: 'Totally harmless: it has no venom.',
     like: 'It’s about as long as a grain of rice.',
+    act: 'wrap', does: 'It has no venom, so it wraps its prey in lots and lots of silk, turning it round and round.',
     model: { body: 5, span: 1.5, ceph: [0.36, 0.32, 0.15], abd: [0.64, 0.4, 0.38], legs: [1.25, 0.8, 0.6, 0.85], thick: 0.04, lift: 42, eyes: 'eight', chel: 0.8, palp: 0.26, hair: 0.4, shine: 0.1, humps: [[0.4, 0.3, 0.11]], tuftLegs: [0], look: { base: '#8a6a4a', dark: '#4a3420', leg: '#a8885e', bands: '#5a4028', tufts: '#5a4028', abd: '#9a7a56', hairCol: '#d0bc9c', pattern: 'mottled', cara: 'stripe' } },
   },
   {
@@ -545,6 +582,7 @@ export const SPIDERS = [
     ],
     bite: 'Harmless to people.',
     like: 'It’s about the size of a lentil.',
+    act: 'hang', does: 'It lives on the undersides of leaves, hanging upside down on its silk.',
     model: { body: 5, span: 1.45, ceph: [0.36, 0.3, 0.16], abd: [0.64, 0.56, 0.5], legs: [1, 0.75, 0.55, 0.8], thick: 0.022, lift: 56, eyes: 'eight', chel: 0.8, palp: 0.26, hair: 0, shine: 0.6, look: { base: '#f0e08a', dark: '#b8a848', leg: '#f2e6a0', abd: '#f2d84a', red: '#c0281e', pattern: 'smiley', cara: 'plain' } },
   },
   {
@@ -559,6 +597,7 @@ export const SPIDERS = [
     ],
     bite: 'Harmless to people.',
     like: 'It’s about as long as a grain of rice.',
+    act: 'hop', does: 'It leaps around acacia plants, dodging the ants that guard them, to steal the plant’s food.',
     model: { body: 5.5, span: 1.3, ceph: [0.5, 0.4, 0.26], abd: [0.5, 0.34, 0.26], legs: [1, 0.78, 0.78, 0.92], thick: 0.04, lift: 34, eyes: 'jumper', chel: 1, palp: 0.26, hair: 0.3, shine: 0.45, look: { base: '#3a1e14', dark: '#1a0c08', leg: '#c08048', abd: '#8a4a26', hairCol: '#d8a068', ring: '#e8c890', pattern: 'mottled', cara: 'glossy' } },
   },
   {
@@ -573,6 +612,7 @@ export const SPIDERS = [
     ],
     bite: 'Harmless to people.',
     like: 'Its legs would cover a fingernail.',
+    act: 'hop', does: 'It creeps up on its prey like a cat, then pounces, tied on with a silk safety line.',
     model: { body: 7, span: 1.2, ceph: [0.46, 0.4, 0.24], abd: [0.54, 0.4, 0.3], legs: [1, 0.8, 0.8, 0.95], thick: 0.04, lift: 34, eyes: 'jumper', chel: 0.9, palp: 0.28, hair: 0.55, shine: 0.2, look: { base: '#161414', dark: '#0e0c0c', leg: '#2a2622', bands: '#e8e4da', hairCol: '#f0ece4', pattern: 'zebra', cara: 'zebra' } },
   },
   {
@@ -587,6 +627,7 @@ export const SPIDERS = [
     ],
     bite: 'Harmless to people.',
     like: 'It’s about the size of a lentil.',
+    act: 'shake', does: 'When something comes near, it shakes its web, making itself and its fake spider jiggle.',
     model: { body: 5, span: 1.05, ceph: [0.34, 0.3, 0.15], abd: [0.66, 0.4, 0.4], legs: [1, 0.85, 0.6, 0.85], thick: 0.035, lift: 44, eyes: 'eight', chel: 0.8, palp: 0.26, hair: 0.1, shine: 0.2, humps: [[-0.55, 0, 0.13]], look: { base: '#6a6058', dark: '#2e2a26', leg: '#8a8070', abd: '#a09888', pattern: 'mottled', cara: 'plain' } },
   },
   {
@@ -601,6 +642,7 @@ export const SPIDERS = [
     ],
     bite: 'Harmless to people.',
     like: 'It’s about as long as a grain of rice.',
+    act: 'ant', does: 'It walks in zigzags like an ant, waving its front legs like an ant’s feelers. Many hunters leave ants alone, so they leave it alone too.',
     model: { body: 6, span: 1, ceph: [0.5, 0.26, 0.2], abd: [0.5, 0.26, 0.24], legs: [0.9, 0.82, 0.82, 1], thick: 0.026, lift: 40, raise: [0], eyes: 'jumper', chel: 0.9, palp: 0.22, hair: 0.05, shine: 0.6, ant: true, look: { base: '#2a1a12', dark: '#140c08', leg: '#5a3a22', pattern: 'plain', cara: 'glossy' } },
   },
   {
@@ -615,6 +657,7 @@ export const SPIDERS = [
     ],
     bite: 'Harmless to people.',
     like: 'It’s about as big as a peppercorn.',
+    act: 'hang', does: 'It hangs on its silk under leaves. Its silver patches are made of shiny crystals, and they can shrink when it’s scared.',
     model: { body: 3.5, span: 0.97, ceph: [0.34, 0.3, 0.16], abd: [0.66, 0.56, 0.5], legs: [1, 0.8, 0.6, 0.85], thick: 0.03, lift: 50, eyes: 'eight', chel: 0.8, palp: 0.26, hair: 0, shine: 0.5, look: { base: '#7a6a3a', dark: '#3a2e18', leg: '#b8a060', abd: '#d8dde2', pattern: 'mirror', cara: 'plain' } },
   },
   {
@@ -629,6 +672,7 @@ export const SPIDERS = [
     ],
     bite: 'Harmless to people.',
     like: 'It’s about the size of a grain of rice.',
+    act: 'dance', does: 'To impress a female, the male lifts his bright flap and dances, waving his legs and shuffling from side to side.',
     model: { body: 5, span: 0.95, ceph: [0.48, 0.4, 0.25], abd: [0.52, 0.38, 0.2], legs: [0.82, 0.76, 1, 0.8], thick: 0.038, lift: 34, raise: [2], eyes: 'jumper', chel: 0.8, palp: 0.26, hair: 0.45, shine: 0.25, fan: true, look: { base: '#3a2a20', dark: '#1e1410', leg: '#4a3628', bands: '#f2eee6', hairCol: '#c8b8a0', pattern: 'plain', cara: 'peacock' } },
   },
   {
@@ -643,6 +687,7 @@ export const SPIDERS = [
     ],
     bite: 'Harmless. It’s much too small to bite you.',
     like: 'It’s about the size of a sesame seed.',
+    act: 'balloon', does: 'It stands on tiptoe, lets out threads of silk and floats away on the air. This is called ballooning.',
     model: { body: 2.5, span: 0.48, ceph: [0.42, 0.34, 0.2], abd: [0.58, 0.46, 0.42], legs: [1, 0.94, 0.84, 1], thick: 0.034, lift: 44, eyes: 'eight', chel: 0.9, palp: 0.28, hair: 0.1, shine: 0.85, look: { base: '#141216', dark: '#0c0a0c', leg: '#8a5030', pattern: 'plain', cara: 'glossy' } },
   },
   {
@@ -657,6 +702,7 @@ export const SPIDERS = [
     ],
     bite: 'Totally harmless: far too tiny to bite you.',
     like: 'It’s about the size of a grain of salt.',
+    act: 'web', does: 'It spins a tiny, flat orb web and waits in the middle for even tinier insects.',
     model: { body: 0.37, span: 0.06, ceph: [0.42, 0.38, 0.26], abd: [0.58, 0.55, 0.55], legs: [1, 0.9, 0.8, 0.9], thick: 0.04, lift: 40, eyes: 'eight', chel: 0.8, palp: 0.26, hair: 0, shine: 0.35, look: { base: '#c89c6a', dark: '#8a6440', leg: '#d4ac7c', abd: '#b8885a', pattern: 'mottled', cara: 'plain' } },
   },
 ];
