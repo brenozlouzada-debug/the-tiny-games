@@ -1,12 +1,14 @@
 // koi.js — Koi Pond
 // A quiet pond. Tap the water to scatter food and the koi glide over to eat it. Every bite makes a koi bigger, and
 // every koi earns coins each second (bigger koi earn a lot more), even while you're away. Feed a pond enough and a
-// baby koi appears. Spend coins in the shop on each pond: clearer water, tasty food, an auto feeder, a mini waterfall,
-// a fountain, a stone lantern, a red bridge and toys the koi push around. Dig up to five ponds, each with its own
-// look, and switch between them with the buttons at the bottom.
-// The koi swim like real ones: a few tail beats and then a long glide, slow curving turns, resting (and dozing) in
-// the shade, trailing after each other, playing with the toys, rising to gulp at the surface and sinking deeper.
-// Swish your finger quickly through the water and they dart away and dive.
+// baby koi appears: there are 25 real kinds of koi (Kohaku, Showa, Asagi, Ogon, Kumonryu and more, some born with
+// long butterfly fins or sparkling Gin Rin scales) to collect in the koi book. Spend coins in the shop on each pond:
+// clearer water, tasty food, an auto feeder, a mini waterfall, a fountain, a stone lantern, a red bridge, toys the
+// koi push around and young koi. Dig up to five ponds, each with its own look, and switch between them at the bottom.
+// The koi look and swim like real ones: scales, see-through fins, eyes on the sides of the head and barbels; a few
+// tail beats and then a long glide, slow curving turns, resting in the shade, trailing after each other, playing
+// with the toys, rising to gulp at the surface and sinking deeper. Swish your finger quickly through the water and
+// they dart away and dive.
 import { Game, TAU, clamp, lerp, rand, pick, seeded } from './kit.js';
 import { short, shopCard, ago } from './sim.js';
 
@@ -20,43 +22,109 @@ const DARK = '#202028';
 const BRIDGE_Y = 250;
 const FOUNT = { x: 180, y: 330 };
 
-// The kinds of koi a baby can be. Each makes a colour and a list of patches; u is how far down the body a patch sits
-// (0 the nose, 1 the tail), v how far to one side (-1 to 1), r its size. Fish saved before these kinds existed
-// keep their own colours and patches.
+// The kinds of koi, all real varieties. Each one makes a koi's colour and patches: u is how far down the body a
+// patch sits (0 the nose, 1 the tail), v how far to one side (-1 to 1; past that it wraps over the side), r its size.
+// net: a dark net of scales; pine: a dark centre in every scale (Matsuba); doitsu: no scales except a row of big ones
+// down the back; moto: black where the front fins join the body; side: the colour where they join; metal: a shining
+// skin. w is how likely a baby is to be that kind (the rare ones are low).
+const SHIRO = '#f6f3ec';
+const SUMI = '#18181e';
+const count = (a, b) => Math.floor(rand(a, b + 1));
 const patch = (u0, u1, v, r0, r1, c) => ({ u: rand(u0, u1), v: rand(-v, v), r: rand(r0, r1), c });
+// a few big patches stepping down the back, like a Kohaku's
+const steps = (c, a, b, u0 = 0.05, u1 = 0.68) => {
+  const n = count(a, b);
+  return Array.from({ length: n }, (_, i) => ({ u: lerp(u0, u1, n > 1 ? i / (n - 1) : 0.4) + rand(-0.04, 0.04), v: rand(-0.35, 0.35), r: rand(0.5, 0.75), c }));
+};
+// small spots along the back (never on the head)
+const dots = (c, a, b) => Array.from({ length: count(a, b) }, () => patch(0.28, 0.85, 0.55, 0.14, 0.26, c));
+// big patches anywhere, wrapping round the body
+const wraps = (c, a, b) => Array.from({ length: count(a, b) }, () => patch(0.04, 0.88, 0.8, 0.5, 0.75, c));
+// colour down both sides of the belly
+const flanks = (c, u0, u1, n) => Array.from({ length: n }, (_, i) => [1, -1].map((s) => ({ u: lerp(u0, u1, i / (n - 1)), v: s * 1.15, r: 0.42, c }))).flat();
+const ORANGE = '#f07a30';
 const KINDS = [
-  // white with big red patches along the back
-  () => ({ base: '#fbf6ee', spots: Array.from({ length: Math.floor(rand(3, 6)) }, () => patch(0.1, 0.72, 0.45, 0.4, 0.62, RED)) }),
-  // white, red patches and small black spots
-  () => ({ base: '#fbf6ee', spots: [...Array.from({ length: Math.floor(rand(2, 5)) }, () => patch(0.1, 0.7, 0.45, 0.38, 0.58, RED)), ...Array.from({ length: Math.floor(rand(3, 6)) }, () => patch(0.2, 0.85, 0.75, 0.16, 0.28, INK))] }),
-  // black, with red and white patches
-  () => ({ base: DARK, spots: [...Array.from({ length: Math.floor(rand(2, 4)) }, () => patch(0.08, 0.7, 0.55, 0.36, 0.56, RED)), ...Array.from({ length: Math.floor(rand(2, 4)) }, () => patch(0.15, 0.8, 0.7, 0.3, 0.5, '#f6f2ea'))] }),
-  // shining gold, all over
-  () => ({ base: '#f7b62a', spots: [], metal: true }),
-  // shining platinum
-  () => ({ base: '#e6ebef', spots: [], metal: true }),
-  // blue-grey on top with orange down the sides
-  () => ({ base: '#7f9bb4', spots: [...Array.from({ length: 4 }, (_, i) => ({ u: 0.2 + i * 0.16, v: 0.95, r: 0.42, c: '#ff8a3a' })), ...Array.from({ length: 4 }, (_, i) => ({ u: 0.2 + i * 0.16, v: -0.95, r: 0.42, c: '#ff8a3a' }))] }),
-  // white with one round red spot on the head
-  () => ({ base: '#fbf6ee', spots: [{ u: 0.1, v: 0, r: 0.5, c: RED, round: true }] }),
-  // all orange, with a few pale patches
-  () => ({ base: '#ff7a2a', spots: Array.from({ length: Math.floor(rand(1, 4)) }, () => patch(0.15, 0.8, 0.6, 0.3, 0.5, '#ffd9a8')) }),
-  // warm brown, friendly and plain
-  () => ({ base: '#b27a46', spots: [], metal: false }),
+  { id: 'kohaku', name: 'Kohaku', desc: 'White with red patches', w: 10, base: SHIRO, spots: () => steps(RED, 2, 4) },
+  { id: 'sanke', name: 'Taisho Sanke', desc: 'White, red and little black spots', w: 10, base: SHIRO, spots: () => [...steps(RED, 2, 3), ...dots(SUMI, 3, 6)] },
+  { id: 'showa', name: 'Showa', desc: 'Black with red and white', w: 9, base: SUMI, moto: true, spots: () => [...steps(RED, 2, 3, 0.04, 0.6), ...wraps(SHIRO, 2, 3)] },
+  { id: 'shiroutsuri', name: 'Shiro Utsuri', desc: 'Black and white', w: 5, base: SUMI, moto: true, spots: () => wraps(SHIRO, 3, 4) },
+  { id: 'hiutsuri', name: 'Hi Utsuri', desc: 'Black and fiery orange', w: 4, base: SUMI, moto: true, spots: () => wraps('#ec5a1e', 3, 4) },
+  { id: 'kiutsuri', name: 'Ki Utsuri', desc: 'Black and yellow', w: 3, base: SUMI, moto: true, spots: () => wraps('#efcb3a', 3, 4) },
+  { id: 'bekko', name: 'Shiro Bekko', desc: 'White with little black spots', w: 7, base: SHIRO, spots: () => dots(SUMI, 4, 7) },
+  { id: 'asagi', name: 'Asagi', desc: 'A blue net of scales and orange sides', w: 5, base: '#8ea8c0', net: '#34495e', side: ORANGE, spots: () => [...flanks(ORANGE, 0.14, 0.8, 5), { u: 0.08, v: 1.05, r: 0.38, c: ORANGE }, { u: 0.08, v: -1.05, r: 0.38, c: ORANGE }] },
+  { id: 'shusui', name: 'Shusui', desc: 'No scales, just a blue row down its back', w: 4, base: '#b3c9da', doitsu: '#2f527e', side: '#ec6a2a', spots: () => flanks('#ec6a2a', 0.15, 0.85, 5) },
+  { id: 'goshiki', name: 'Goshiki', desc: 'Red patches over a dark blue net', w: 2, base: '#7a8696', net: '#1c2634', spots: () => steps(RED, 2, 4) },
+  { id: 'kujaku', name: 'Kujaku', desc: 'Shining white with orange and a gold net', w: 2, base: '#eef0ee', metal: true, net: '#c08a3a', spots: () => steps('#f08a34', 2, 4) },
+  { id: 'tancho', name: 'Tancho', desc: 'White with one red circle on its head', w: 2, base: SHIRO, spots: () => [{ u: 0.1, v: 0, r: 0.5, c: RED, round: true }] },
+  { id: 'kigoi', name: 'Kigoi', desc: 'Lemon yellow all over', w: 6, base: '#f2d24a', spots: () => [] },
+  { id: 'soragoi', name: 'Soragoi', desc: 'Soft blue-grey, like the sky', w: 7, base: '#93a2b0', net: '#5c6c7c', spots: () => [] },
+  { id: 'ochiba', name: 'Ochiba', desc: 'Blue-grey with brown, like autumn leaves', w: 4, base: '#9eabb6', net: '#64707c', spots: () => steps('#a8723c', 2, 4) },
+  { id: 'benigoi', name: 'Benigoi', desc: 'Deep red all over', w: 6, base: '#d8481e', spots: () => [] },
+  { id: 'karasu', name: 'Karasugoi', desc: 'Black as a crow', w: 4, base: '#1b1b21', spots: () => [] },
+  { id: 'chagoi', name: 'Chagoi', desc: 'Brown, big and very friendly', w: 8, base: '#a9763f', net: '#6e4822', spots: () => [] },
+  { id: 'ogon', name: 'Yamabuki Ogon', desc: 'Shining gold', w: 5, base: '#f4b42a', metal: true, spots: () => [] },
+  { id: 'platinum', name: 'Platinum Ogon', desc: 'Shining silver-white', w: 5, base: '#e8ecef', metal: true, spots: () => [] },
+  { id: 'orenji', name: 'Orenji Ogon', desc: 'Shining orange', w: 4, base: '#f6862c', metal: true, spots: () => [] },
+  { id: 'kinmatsuba', name: 'Kin Matsuba', desc: 'Gold with dark pine-cone scales', w: 2, base: '#f0b232', metal: true, pine: '#5a3810', spots: () => [] },
+  { id: 'akamatsuba', name: 'Aka Matsuba', desc: 'Red with dark pine-cone scales', w: 2, base: '#d4552a', pine: '#3a1206', spots: () => [] },
+  { id: 'hariwake', name: 'Hariwake', desc: 'Silver with gold patches', w: 2, base: '#e6eaec', metal: true, spots: () => steps('#f2b63a', 2, 4) },
+  { id: 'kumonryu', name: 'Kumonryu', desc: 'Black and white swirls, and no scales', w: 2, base: SUMI, doitsu: '#08080c', spots: () => wraps(SHIRO, 4, 6) },
 ];
+const KIND = Object.fromEntries(KINDS.map((k) => [k.id, k]));
+// two things a koi of any kind can be born with
+const EXTRAS = [
+  { id: 'butterfly', name: 'Butterfly fins', desc: 'Long, flowing fins. Any kind can have them' },
+  { id: 'ginrin', name: 'Gin Rin', desc: 'Sparkling scales. Any kind can have them' },
+];
+const pickKind = () => {
+  let r = rand(0, KINDS.reduce((a, k) => a + k.w, 0));
+  for (const k of KINDS) if ((r -= k.w) < 0) return k;
+  return KINDS[0];
+};
+const newKoi = (size, K = pickKind()) => ({ size, fed: 0, kind: K.id, base: K.base, spots: K.spots(), long: Math.random() < 0.1, gin: !K.doitsu && Math.random() < 0.12 });
+const koiName = (k) => `${k.gin ? 'Gin Rin ' : ''}${k.long ? 'Butterfly ' : ''}${(KIND[k.kind] || KINDS[0]).name}`;
+// koi saved before there were named kinds: work out which kind each one is from its colours
+function guessKind(k) {
+  const s = k.spots || [];
+  const by = { [DARK]: 'showa', '#f7b62a': 'ogon', '#e6ebef': 'platinum', '#7f9bb4': 'asagi', '#ff7a2a': 'benigoi', '#b27a46': 'chagoi' };
+  if (by[k.base]) return by[k.base];
+  if (s.some((p) => p.round)) return 'tancho';
+  return s.some((p) => p.c === INK) ? 'sanke' : 'kohaku';
+}
+const rgbOf = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const lighten = (h, t) => rgbOf(h).map((v) => Math.round(v + (255 - v) * t)).join(',');
+const isDark = (h) => {
+  const [r, g, b] = rgbOf(h);
+  return r * 0.3 + g * 0.59 + b * 0.11 < 70;
+};
 
-const newKoi = (size) => Object.assign({ size, fed: 0 }, pick(KINDS)());
-
-// 1 for a baby, 0 for a big fish: babies are rounder, with bigger eyes, and a little quicker
+// 1 for a baby, 0 for a big fish (babies are a little chubbier and quicker)
 const baby = (k) => clamp((46 - k.size) / 24, 0, 1);
-const bodyLen = (k) => k.size * 1.25;
-const bodyW = (k) => bodyLen(k) * (0.19 + 0.04 * baby(k));
+const bodyLen = (k) => k.size * 1.3;
+// half the body's width, where it is widest
+const bodyW = (k) => bodyLen(k) * (0.135 + 0.015 * baby(k));
 // coins a second: bigger koi earn a lot more (a 46 cm koi about 1, a 92 cm one about 4)
 const koiRate = (k) => (k.size * k.size) / 2000;
 
-// how wide the body is along its length: a big round head, a plump middle, then a short slim tail
-const prof = (t) => (t < 0.26 ? 0.74 + 0.26 * Math.sin((t / 0.26) * (Math.PI / 2)) : 1 - Math.pow((t - 0.26) / 0.74, 1.6) * 0.8);
+// how wide the body is along its length: a rounded snout, widest at the shoulders just behind the head, then a long
+// smooth taper to the slim stalk of the tail
+const prof = (t) => (t < 0.3 ? 0.56 + 0.44 * Math.sin((t / 0.3) * (Math.PI / 2)) : 1 - 0.84 * Math.pow((t - 0.3) / 0.7, 1.7));
 const N = 22;
+// each patch's slightly wobbly outline, worked out once from the patch itself (so it is the same every time)
+const OUTLINES = new WeakMap();
+const outline = (s) => {
+  let o = OUTLINES.get(s);
+  if (!o) {
+    const r = seeded(Math.abs(Math.floor(s.u * 9973 + s.v * 7919 + s.r * 104729)) + 7);
+    const ph = [r() * TAU, r() * TAU, r() * TAU];
+    o = Array.from({ length: 14 }, (_, k) => {
+      const a = (k / 14) * TAU;
+      return s.round ? 1 : 1 + 0.16 * Math.sin(2 * a + ph[0]) + 0.1 * Math.sin(3 * a + ph[1]) + 0.07 * Math.sin(5 * a + ph[2]);
+    });
+    OUTLINES.set(s, o);
+  }
+  return o;
+};
 
 // how far a point is from the pond's rounded edge (less than 0 is outside), and which way is back into the water
 function edge(x, y) {
@@ -132,6 +200,7 @@ const TOYS = ['duck', 'ball', 'boat'];
 const TOY_R = { duck: 10, ball: 9, boat: 11 };
 const FEED_EVERY = [0, 6, 3.5, 2];
 const POND_COST = [2000, 12000, 60000, 250000];
+const KOI_COST = 300;
 const priceFor = (base, pond) => Math.round((base * Math.pow(2.5, pond)) / 10) * 10;
 const bonusOf = (p) => 1 + Object.keys(UPS).reduce((a, id) => a + (UPS[id].bonus || 0) * ((p.up && p.up[id]) || 0), 0);
 const pondRate = (p) => p.koi.reduce((a, k) => a + koiRate(k), 0) * bonusOf(p);
@@ -144,10 +213,19 @@ export default class KoiGame extends Game {
     else {
       // (from before there could be more than one pond: that pond becomes the first)
       const old = this.load('pond', null);
-      const first = old && Array.isArray(old.koi) && old.koi.length ? old : { koi: [newKoi(46), newKoi(38), newKoi(30)], eaten: 0, toBaby: 0 };
+      const first = old && Array.isArray(old.koi) && old.koi.length ? old : { koi: [newKoi(46, KIND.kohaku), newKoi(38), newKoi(30)], eaten: 0, toBaby: 0 };
       this.ponds = { cur: 0, coins: 0, list: [first] };
     }
     for (const p of this.ponds.list) p.up = p.up || {};
+    // every koi has a kind (older ones are worked out from their colours), and the koi book lists the kinds found
+    this.ponds.found = this.ponds.found || [];
+    for (const p of this.ponds.list) {
+      for (const k of p.koi) {
+        k.kind = k.kind || guessKind(k);
+        this.discover(k);
+      }
+    }
+    this.icons = {};
     this.ponds.coins = this.ponds.coins || 0;
     this.runs = []; // the swimming fish of each pond visited this time
     this.caustic = Array.from({ length: 16 }, () => ({ x: rand(0, 360), y: rand(0, 640), r: rand(30, 70), ph: rand(0, TAU) }));
@@ -185,7 +263,7 @@ export default class KoiGame extends Game {
       beating: true, beatT: rand(0.3, 1.5),
       depth: rand(0.2, 0.7), depthGoal: rand(0.2, 0.7),
       react: rand(0.15, 0.6), flee: 0, fleeA: 0,
-      blink: 0, blinkT: rand(1, 5), gulp: 0, happy: 0, sleep: 0, rest: 0, look: 0, seed: rand(0, 100),
+      gulp: 0, sleep: 0, rest: 0, seed: rand(0, 100),
     };
   }
 
@@ -204,8 +282,8 @@ export default class KoiGame extends Game {
       title: 'Koi Pond',
       steps: [
         '<b>Tap the water</b> to scatter food. The koi swim over to eat.',
-        'Every bite makes a koi bigger, and <b>bigger koi earn more coins</b> every second, even while you’re away. Feed a pond enough and a baby koi appears.',
-        'Spend coins in the <b>shop</b>: clearer water, a mini waterfall, toys, a bridge and more. Dig new ponds too: there are five, each with its own look.',
+        'Every bite makes a koi bigger, and <b>bigger koi earn more coins</b> every second, even while you’re away. Feed a pond enough and a baby koi appears: there are <b>25 real kinds</b> to find for your koi book.',
+        'Spend coins in the <b>shop</b>: clearer water, a mini waterfall, toys, a bridge, young koi and more. Dig new ponds too: there are five, each with its own look.',
         'Swish your finger fast and they dart away. Your ponds are saved.',
       ],
       play: 'Visit the pond',
@@ -233,7 +311,7 @@ export default class KoiGame extends Game {
     this.fish = this.runs[i];
     this.food = [];
     this.ripples = [];
-    this.hearts = [];
+    this.bubbles = [];
     this.scare = null;
     this.last = null;
     this.floaters = this.makeFloaters();
@@ -283,7 +361,9 @@ export default class KoiGame extends Game {
     if (i >= THEMES.length) return;
     this.env.overlay.hide();
     this.persist();
-    this.ponds.list.push({ koi: [newKoi(34), newKoi(28), newKoi(24)], eaten: 0, toBaby: 0, up: {} });
+    const koi = [newKoi(34), newKoi(28), newKoi(24)];
+    for (const k of koi) this.discover(k);
+    this.ponds.list.push({ koi, eaten: 0, toBaby: 0, up: {} });
     this.enter(i);
     this.rateNow = this.rate();
     this.persist();
@@ -316,14 +396,26 @@ export default class KoiGame extends Game {
     const dig = next < THEMES.length
       ? { id: 'dig', icon: '🪏', name: `Dig the ${THEMES[next].name}`, desc: 'A new pond with three young koi, and its own look', price: POND_COST[next - 1], can: coins >= POND_COST[next - 1] }
       : { id: 'dig', icon: '🪏', name: 'All five ponds', desc: 'You have dug every pond there is', status: 'max' };
+    const full = this.fish.length >= MAX_KOI;
+    const kp = priceFor(KOI_COST, pi);
+    const young = full
+      ? { id: 'swap', icon: this.koiIcon('kohaku'), name: 'Swap a koi', desc: 'One of your most common koi goes to live in a friend’s pond, and a young koi of a random kind moves in', price: kp, can: coins >= kp }
+      : { id: 'koi', icon: this.koiIcon('kohaku'), name: 'A young koi', desc: 'A young koi of a random kind moves in. Maybe one you haven’t found yet!', price: kp, can: coins >= kp };
+    const F = this.ponds.found;
+    const book = [...KINDS, ...EXTRAS].map((K) => {
+      const got = F.includes(K.id);
+      return { id: `book-${K.id}`, icon: this.koiIcon(K.id, !got), name: K.name, desc: K.desc, status: got ? 'owned' : 'locked', tag: got ? 'Found' : '' };
+    });
     shopCard(this, {
       kicker: `🪙 ${short(coins)}  ·  +🪙${rateText(this.rateNow)}/s`,
       title: 'Pond shop',
       text: 'Bigger koi earn more coins every second, even while you’re away.',
       sections: [
         { title: this.theme.name, note: `its koi earn +🪙${rateText(pondRate(d))}/s`, items: POND_UPS.map(row) },
+        { title: 'Koi', note: `${this.fish.length} of ${MAX_KOI} in this pond`, items: [young] },
         { title: 'Toys', note: 'the koi play with them', items: TOYS.map(row) },
         { title: 'Ponds', note: `you have ${next} of ${THEMES.length}`, items: [dig] },
+        { title: 'Koi book', note: `found ${F.filter((id) => KIND[id]).length} of ${KINDS.length} kinds`, items: book },
       ],
       onBuy: (id) => this.buy(id),
       onClose: () => {},
@@ -349,6 +441,21 @@ export default class KoiGame extends Game {
       if (next < THEMES.length && pay(POND_COST[next - 1])) {
         this.dig();
         return;
+      }
+    } else if (id === 'koi' || id === 'swap') {
+      if (pay(priceFor(KOI_COST, P.cur))) {
+        if (this.fish.length >= MAX_KOI) {
+          // (one of the most common kind moves out to make room: the smallest of them, never a rare one first)
+          const many = (k) => this.fish.filter((o) => o.k.kind === k.kind).length;
+          const keep = (k) => many(k) * 100 + ((KIND[k.kind] || {}).w || 5) - (k.long ? 40 : 0) - (k.gin ? 40 : 0) - k.size * 0.01;
+          const out = this.fish.reduce((a, b) => (keep(b.k) > keep(a.k) ? b : a));
+          this.fish.splice(this.fish.indexOf(out), 1);
+          for (const o of this.fish) if (o.lead === out) o.modeT = 0;
+        }
+        const s = spot();
+        const b = this.addKoi(newKoi(26), s.x, s.y, rand(0, TAU));
+        const fresh = this.discover(b.k);
+        this.env.toast(`A young ${koiName(b.k)} moved in!${fresh ? ' It’s new in your koi book.' : ''}`);
       }
     } else if (UPS[id]) {
       const u = UPS[id];
@@ -435,7 +542,6 @@ export default class KoiGame extends Game {
           f.dest = spot();
           f.modeT = rand(4, 8);
           f.sleep = 0;
-          f.blink = 1;
         }
       }
       if (Math.random() < 0.3) this.sfx.splash();
@@ -481,12 +587,11 @@ export default class KoiGame extends Game {
       r.a -= dt * 0.35;
     }
     this.ripples = this.ripples.filter((r) => r.a > 0);
-    for (const h of this.hearts) {
-      h.t += dt;
-      h.y -= dt * 16;
-      h.x += Math.sin(h.t * 4 + h.s) * dt * 6;
+    for (const b of this.bubbles) {
+      b.t += dt;
+      b.x += Math.sin(b.t * 5 + b.s) * dt * 3;
     }
-    this.hearts = this.hearts.filter((h) => h.t < 1.4);
+    this.bubbles = this.bubbles.filter((b) => b.t < b.life);
     for (const c of this.caustic) c.ph += dt * 0.6;
     this.fade = Math.max(0, this.fade - dt * 2.5);
     this.hop = Math.max(0, this.hop - dt * 3);
@@ -653,15 +758,8 @@ export default class KoiGame extends Game {
     const reach = w * prof(0) * 0.8;
     const mouthX = f.x + Math.cos(f.a) * reach;
     const mouthY = f.y + Math.sin(f.a) * reach;
-    // little things: blinking, the mouth closing after a gulp, the happy glow fading
-    f.blinkT -= dt;
-    if (f.blinkT <= 0) {
-      f.blink = 1;
-      f.blinkT = rand(2.5, 6);
-    }
-    f.blink = Math.max(0, f.blink - dt * 7);
+    // the mouth closes again after a gulp
     f.gulp = Math.max(0, f.gulp - dt * 2.4);
-    f.happy = Math.max(0, f.happy - dt * 0.6);
     f.modeT -= dt;
 
     // food: the nearest pellet it has noticed (one further away takes a moment longer to notice)
@@ -818,8 +916,6 @@ export default class KoiGame extends Game {
       f.x += e.nx * (10 - e.d);
       f.y += e.ny * (10 - e.d);
     }
-    // its eyes look at the food it wants, otherwise straight ahead
-    f.look = want ? clamp(angleTo(f.a, Math.atan2(want.y - f.y, want.x - f.x)), -1.2, 1.2) : lerp(f.look, 0, Math.min(1, dt * 2));
     // the body follows the head, but each joint only bends so far, so a fish turns instead of curling up in a ball
     const seg = bodyLen(k) / 9;
     const sp = f.spine;
@@ -846,30 +942,49 @@ export default class KoiGame extends Game {
     this.data.eaten = (this.data.eaten || 0) + 1;
     this.data.toBaby = (this.data.toBaby || 0) + 1;
     f.gulp = 1;
-    f.happy = 1;
     this.sfx.slurp();
+    // a ring on the water and a few bubbles where it took the food
     this.ripples.push({ x: mx, y: my, r: 3, a: 0.45 });
-    if (Math.random() < 0.6) this.hearts.push({ x: mx + rand(-4, 4), y: my - 4, t: 0, s: rand(0, TAU), z: rand(4.5, 6.5) });
+    for (let i = 0; i < 3; i++) this.bubbles.push({ x: mx + rand(-3, 3), y: my + rand(-3, 3), r: rand(0.8, 2), t: 0, life: rand(0.6, 1.2), s: rand(0, TAU) });
     if (this.data.toBaby >= BABY_EVERY && this.fish.length < MAX_KOI) {
       this.data.toBaby = 0;
-      const b = this.spawn(newKoi(22));
-      const seg = bodyLen(b.k) / 9;
-      b.x = f.x;
-      b.y = f.y;
-      b.a = (f.a + Math.PI * 0.6) % TAU;
-      b.happy = 1;
-      b.spine.forEach((s, i) => {
-        s.x = f.x - Math.cos(b.a) * seg * i;
-        s.y = f.y - Math.sin(b.a) * seg * i;
-      });
-      this.fish.push(b);
-      this.env.toast(this.fish.length >= MAX_KOI ? 'A baby koi appeared! This pond is full now.' : 'A baby koi appeared!');
+      const b = this.addKoi(newKoi(22), f.x, f.y, (f.a + Math.PI * 0.6) % TAU);
+      const fresh = this.discover(b.k);
+      this.env.toast(`A baby ${koiName(b.k)} appeared!${fresh ? ' It’s new in your koi book.' : ''}${this.fish.length >= MAX_KOI ? ' This pond is full now.' : ''}`);
       this.sfx.cheer();
       this.fx.burst(f.x, f.y, { count: 20, colors: ['#ffffff', '#ffd88a', '#ff9a5a'], speed: 120, life: 0.8, size: 3 });
     }
     this.rateNow = this.rate();
     this.dirty = true;
     this.sync();
+  }
+
+  // a koi joins this pond at x, y, facing a
+  addKoi(k, x, y, a) {
+    const b = this.spawn(k);
+    const seg = bodyLen(k) / 9;
+    b.x = x;
+    b.y = y;
+    b.a = a;
+    b.spine.forEach((s, i) => {
+      s.x = x - Math.cos(a) * seg * i;
+      s.y = y - Math.sin(a) * seg * i;
+    });
+    this.fish.push(b);
+    return b;
+  }
+
+  // puts a koi's kind (and its fins and scales) in the koi book; true if any of it is new
+  discover(k) {
+    const F = this.ponds.found;
+    let fresh = false;
+    for (const id of [k.kind, k.long && 'butterfly', k.gin && 'ginrin']) {
+      if (id && !F.includes(id)) {
+        F.push(id);
+        fresh = true;
+      }
+    }
+    return fresh;
   }
 
   /* ---------- drawing the koi ---------- */
@@ -889,7 +1004,7 @@ export default class KoiGame extends Game {
       const a0 = sp[i0];
       const a1 = sp[i0 + 1];
       const dir = Math.atan2(a0.y - a1.y, a0.x - a1.x);
-      const sway = Math.sin(f.wig - t * 3.3) * t * t * w * (0.3 + 0.6 * f.amp);
+      const sway = Math.sin(f.wig - t * 3.3) * t * t * len * (0.04 + 0.08 * f.amp);
       pts.push({ x: a0.x + (a1.x - a0.x) * k - Math.sin(dir) * sway, y: a0.y + (a1.y - a0.y) * k + Math.cos(dir) * sway, t });
     }
     for (let j = 0; j <= N; j++) {
@@ -904,13 +1019,33 @@ export default class KoiGame extends Game {
     return { pts, w, len };
   }
 
-  // the outline of the body: round nose, down one side, across the tail end, back up the other side
+  // a point on the body: u along it (0 the nose, 1 the tail), v across it (-1 to 1, edge to edge), and px more pixels
+  // across. It bends with the body, so patterns and scales swim along with the fish
+  at(pts, len, u, v, px = 0) {
+    const fi = clamp(u, 0, 1) * N;
+    const i = Math.min(N - 1, Math.floor(fi));
+    const t = fi - i;
+    const A = pts[i];
+    const B = pts[i + 1];
+    const nx = lerp(A.nx, B.nx, t);
+    const ny = lerp(A.ny, B.ny, t);
+    const off = v * lerp(A.hw, B.hw, t) + px;
+    let x = lerp(A.x, B.x, t) + nx * off;
+    let y = lerp(A.y, B.y, t) + ny * off;
+    if (u < 0) {
+      x += ny * -u * len;
+      y -= nx * -u * len;
+    }
+    return [x, y];
+  }
+
+  // the outline of the body: rounded snout, down one side, across the tail end, back up the other side
   bodyPath(ctx, pts, dx = 0, dy = 0) {
     const L = pts.map((p) => [p.x + p.nx * p.hw + dx, p.y + p.ny * p.hw + dy]);
     const R = pts.map((p) => [p.x - p.nx * p.hw + dx, p.y - p.ny * p.hw + dy]);
     const h = pts[0];
     ctx.beginPath();
-    ctx.arc(h.x + dx, h.y + dy, h.hw, h.a - Math.PI / 2, h.a + Math.PI / 2, false);
+    ctx.ellipse(h.x + dx, h.y + dy, h.hw * 0.9, h.hw, h.a, -Math.PI / 2, Math.PI / 2, false);
     for (let j = 1; j < N; j++) ctx.quadraticCurveTo(L[j][0], L[j][1], (L[j][0] + L[j + 1][0]) / 2, (L[j][1] + L[j + 1][1]) / 2);
     ctx.lineTo(L[N][0], L[N][1]);
     ctx.lineTo(R[N][0], R[N][1]);
@@ -918,56 +1053,82 @@ export default class KoiGame extends Game {
     ctx.closePath();
   }
 
-  // a soft see-through fin: a rounded paddle from the body, with thin ribs (side mirrors it for the other side)
-  fin(ctx, x, y, ang, len, wide, col, side) {
+  // a see-through fin: narrow where it joins the body, fanning out to a rounded edge, with thin rays and a stronger
+  // front edge. side mirrors it for the other side; root is the colour where it joins the body (or none); wave
+  // ripples the edge of long butterfly fins
+  fin(ctx, x, y, ang, len, wide, col, side, root, wave = 0) {
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(ang);
     ctx.scale(1, side);
     ctx.beginPath();
-    ctx.moveTo(0, -wide * 0.3);
-    ctx.bezierCurveTo(len * 0.45, -wide * 0.95, len * 1.1, -wide * 0.55, len, wide * 0.05);
-    ctx.bezierCurveTo(len * 0.92, wide * 0.6, len * 0.35, wide * 0.55, 0, wide * 0.3);
+    ctx.moveTo(0, -wide * 0.16);
+    ctx.quadraticCurveTo(len * 0.5, -wide * 0.42, len, -wide * 0.22);
+    ctx.bezierCurveTo(len * 1.08, wide * 0.18 + wave, len * 0.82, wide * 0.72 + wave, len * 0.45, wide * 0.66 + wave * 0.6);
+    ctx.quadraticCurveTo(len * 0.15, wide * 0.42, 0, wide * 0.16);
     ctx.closePath();
-    ctx.fillStyle = col;
+    if (root) {
+      const g = ctx.createLinearGradient(0, 0, len, 0);
+      g.addColorStop(0, root);
+      g.addColorStop(0.36, root);
+      g.addColorStop(0.62, col);
+      g.addColorStop(1, col);
+      ctx.fillStyle = g;
+    } else ctx.fillStyle = col;
     ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
-    ctx.lineWidth = Math.max(0.5, len * 0.03);
-    for (let k = -2; k <= 2; k++) {
-      ctx.beginPath();
-      ctx.moveTo(0, k * wide * 0.07);
-      ctx.lineTo(len * 0.85, k * wide * 0.15 - wide * 0.05);
-      ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+    ctx.lineWidth = Math.max(0.4, wide * 0.035);
+    ctx.beginPath();
+    for (let r = 1; r <= 5; r++) {
+      const q = r / 6;
+      ctx.moveTo(len * 0.05, lerp(-wide * 0.12, wide * 0.12, q));
+      ctx.lineTo(len * lerp(0.98, 0.5, q * q), lerp(-wide * 0.2, wide * 0.62, q) + wave * q);
     }
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.32)';
+    ctx.lineWidth = Math.max(0.6, wide * 0.08);
+    ctx.beginPath();
+    ctx.moveTo(0, -wide * 0.16);
+    ctx.quadraticCurveTo(len * 0.5, -wide * 0.42, len, -wide * 0.22);
+    ctx.stroke();
     ctx.restore();
   }
 
-  drawKoi(ctx, f) {
-    const { pts, w } = this.shape(f);
+  drawKoi(ctx, f, icon = false) {
+    const { pts, w, len } = this.shape(f);
     const k = f.k;
-    const dark = k.base === DARK;
-    const deep = f.depth;
-    const finCol = dark ? 'rgba(70,70,86,0.62)' : k.metal ? 'rgba(255,240,200,0.55)' : 'rgba(255,250,242,0.55)';
+    const K = KIND[k.kind] || {};
+    const dark = isDark(k.base);
+    const metal = K.metal ?? k.metal;
+    const deep = icon ? 0 : f.depth;
+    const fc = dark ? '58,58,70' : lighten(k.base, 0.45);
+    const finCol = `rgba(${fc},${dark ? 0.62 : 0.5})`;
+    const root = K.moto ? 'rgba(22,22,28,0.88)' : K.side ? `rgba(${rgbOf(K.side).join(',')},0.75)` : null;
+    const slow = 1 - clamp(f.cur / 30, 0, 1);
+    const long = !!k.long;
     // its shadow on the pond floor: further off and fainter when the fish swims near the surface
-    const so = 3 + (1 - deep) * 8;
-    ctx.fillStyle = `rgba(0,20,24,${0.12 + deep * 0.12})`;
-    this.bodyPath(ctx, pts, so * 0.6, so);
-    ctx.fill();
-    // the tail: two soft round lobes that sway behind, more when it is beating
+    if (!icon) {
+      const so = 3 + (1 - deep) * 8;
+      ctx.fillStyle = `rgba(0,20,24,${0.12 + deep * 0.12})`;
+      this.bodyPath(ctx, pts, so * 0.6, so);
+      ctx.fill();
+    }
+    // the tail fin: two pointed lobes with a fork between them, swaying behind (long and flowing on a butterfly koi)
     const T = pts[N];
-    const back = T.a + Math.PI + Math.sin(f.wig - 3.6) * (0.14 + 0.3 * f.amp);
-    const tl = w * 1.85;
-    const spread = 0.72;
+    const back = T.a + Math.PI + Math.sin(f.wig - 3.6) * (0.12 + 0.28 * f.amp);
+    const tl = len * (long ? 0.5 : 0.3);
+    const spread = long ? 0.62 : 0.52;
+    const flow = long ? Math.sin(f.wig * 0.8 + 1) * 0.15 : 0;
     const at = (a, r) => [T.x + Math.cos(a) * r, T.y + Math.sin(a) * r];
-    const tip1 = at(back + spread, tl);
-    const tip2 = at(back - spread, tl);
-    const notch = at(back, tl * 0.55);
-    const c1 = at(back + spread * 1.35, tl * 0.6);
-    const c2 = at(back - spread * 1.35, tl * 0.6);
-    const m1 = at(back + spread * 0.55, tl * 1.08);
-    const m2 = at(back - spread * 0.55, tl * 1.08);
+    const tip1 = at(back + spread + flow, tl);
+    const tip2 = at(back - spread + flow, tl);
+    const notch = at(back + flow * 0.5, tl * 0.58);
+    const c1 = at(back + spread * 1.4, tl * 0.55);
+    const c2 = at(back - spread * 1.4, tl * 0.55);
+    const m1 = at(back + spread * 0.5 + flow, tl * 0.95);
+    const m2 = at(back - spread * 0.5 + flow, tl * 0.95);
     const tg = ctx.createLinearGradient(T.x, T.y, notch[0], notch[1]);
-    tg.addColorStop(0, dark ? 'rgba(40,40,50,0.9)' : k.base);
+    tg.addColorStop(0, `rgba(${dark ? '40,40,50' : rgbOf(k.base).join(',')},0.9)`);
     tg.addColorStop(1, finCol);
     ctx.beginPath();
     ctx.moveTo(T.x + T.nx * T.hw * 0.9, T.y + T.ny * T.hw * 0.9);
@@ -978,57 +1139,54 @@ export default class KoiGame extends Game {
     ctx.closePath();
     ctx.fillStyle = tg;
     ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.16)';
-    ctx.lineWidth = Math.max(0.5, w * 0.05);
-    for (let r = -3; r <= 3; r++) {
-      const e = at(back + r * spread * 0.3, tl * (0.6 + Math.abs(r) * 0.12));
-      ctx.beginPath();
+    ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+    ctx.lineWidth = Math.max(0.4, len * 0.006);
+    ctx.beginPath();
+    for (let r = -4; r <= 4; r++) {
+      const e = at(back + r * spread * 0.24 + flow * 0.7, tl * (0.62 + Math.abs(r) * 0.08));
       ctx.moveTo(T.x, T.y);
       ctx.lineTo(e[0], e[1]);
-      ctx.stroke();
     }
-    // two big front fins and two small back fins. They paddle in turn, most when the fish is hanging still
-    const slow = 1 - clamp(f.cur / 30, 0, 1);
+    ctx.stroke();
+    // two small fins at the belly and two big ones just behind the head. They paddle in turn, most when the fish
+    // hangs still, and fold back along the body when it swims fast
+    const fl = long ? 1.75 : 1;
     for (const side of [-1, 1]) {
-      const flap = Math.sin(f.finPh + (side > 0 ? 0 : 2.5)) * (0.1 + slow * 0.32);
-      const P = pts[4];
+      const flap = Math.sin(f.finPh + (side > 0 ? 0 : 2.5)) * (0.08 + slow * 0.3);
+      const wave = long ? Math.sin(f.wig * 0.9 + side) * len * 0.02 : 0;
       const Q = pts[12];
-      this.fin(ctx, P.x + P.nx * P.hw * 0.75 * side, P.y + P.ny * P.hw * 0.75 * side, P.a + Math.PI - side * (1.05 + flap), w * 1.35, w * 1.05, finCol, side);
-      this.fin(ctx, Q.x + Q.nx * Q.hw * 0.7 * side, Q.y + Q.ny * Q.hw * 0.7 * side, Q.a + Math.PI - side * (0.8 + flap * 0.4), w * 0.7, w * 0.55, finCol, side);
+      this.fin(ctx, Q.x + Q.nx * Q.hw * 0.6 * side, Q.y + Q.ny * Q.hw * 0.6 * side, Q.a + Math.PI - side * (0.5 + slow * 0.25 + flap * 0.4), len * 0.11 * fl, len * 0.08 * fl, finCol, side, null, wave * 0.5);
+      const P = pts[5];
+      this.fin(ctx, P.x + P.nx * P.hw * 0.72 * side, P.y + P.ny * P.hw * 0.72 * side, P.a + Math.PI - side * (0.55 + slow * 0.6 + flap), len * 0.2 * fl, len * 0.14 * fl, finCol, side, root, wave);
     }
-    // the body, with its own pattern
+    // the body, with its own pattern and scales
     ctx.save();
     this.bodyPath(ctx, pts);
-    if (k.metal) {
-      const h = pts[4];
-      const mg = ctx.createRadialGradient(h.x, h.y, 0, h.x, h.y, w * 6);
+    if (metal) {
+      const h = pts[5];
+      const mg = ctx.createRadialGradient(h.x - w * 0.3, h.y - w * 0.3, 0, h.x, h.y, len * 0.75);
       mg.addColorStop(0, '#ffffff');
-      mg.addColorStop(0.25, k.base);
-      mg.addColorStop(1, k.base);
+      mg.addColorStop(0.22, k.base);
+      mg.addColorStop(1, mix(k.base, '#000000', 0.18));
       ctx.fillStyle = mg;
     } else ctx.fillStyle = k.base;
     ctx.fill();
     ctx.clip();
-    for (const s of k.spots) {
-      const p = pts[Math.round(clamp(s.u, 0, 1) * N)];
-      const cx = p.x + p.nx * s.v * p.hw;
-      const cy = p.y + p.ny * s.v * p.hw;
-      ctx.fillStyle = s.c;
-      ctx.beginPath();
-      if (s.round) ctx.arc(cx, cy, s.r * w, 0, TAU);
-      else ctx.ellipse(cx, cy, s.r * w * 1.9, s.r * w * 1.2, p.a, 0, TAU);
-      ctx.fill();
-    }
-    // round shading at the edges and a soft shine along the back
+    for (const s of k.spots) this.blob(ctx, pts, len, w, s);
+    this.scales(ctx, pts, len, w, f, K, dark, metal);
+    // the body is round: darker down both sides, with soft light along the back
     this.bodyPath(ctx, pts);
     ctx.strokeStyle = 'rgba(0,0,0,0.16)';
-    ctx.lineWidth = w * 0.6;
+    ctx.lineWidth = w * 0.7;
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(0,0,0,0.06)';
+    ctx.lineWidth = w * 1.2;
     ctx.stroke();
     ctx.lineCap = 'round';
-    ctx.strokeStyle = k.metal ? 'rgba(255,255,255,0.5)' : 'rgba(255,255,255,0.3)';
-    ctx.lineWidth = w * 0.45;
+    ctx.strokeStyle = metal ? 'rgba(255,255,255,0.42)' : dark ? 'rgba(255,255,255,0.07)' : 'rgba(255,255,255,0.16)';
+    ctx.lineWidth = w * 0.4;
     ctx.beginPath();
-    for (let j = 3; j <= 14; j++) (j === 3 ? ctx.moveTo : ctx.lineTo).call(ctx, pts[j].x - pts[j].nx * w * 0.2, pts[j].y - pts[j].ny * w * 0.2);
+    for (let j = 2; j <= 15; j++) (j === 2 ? ctx.moveTo : ctx.lineTo).call(ctx, pts[j].x - pts[j].nx * w * 0.18, pts[j].y - pts[j].ny * w * 0.18);
     ctx.stroke();
     ctx.lineCap = 'butt';
     // the deeper it swims, the more it takes on the colour of the water (more so in cloudy water)
@@ -1040,81 +1198,214 @@ export default class KoiGame extends Game {
     ctx.restore();
     // a soft outline
     this.bodyPath(ctx, pts);
-    ctx.strokeStyle = dark ? 'rgba(0,0,0,0.4)' : 'rgba(70,35,25,0.22)';
-    ctx.lineWidth = Math.max(0.8, w * 0.07);
+    ctx.strokeStyle = dark ? 'rgba(0,0,0,0.45)' : 'rgba(60,35,25,0.22)';
+    ctx.lineWidth = Math.max(0.6, w * 0.07);
     ctx.stroke();
-    this.drawFace(ctx, f, pts, w, dark);
+    this.dorsal(ctx, pts, w, f, finCol, dark);
+    this.head(ctx, f, pts, w, len, dark);
   }
 
-  // a cute face, drawn turned with the head: x points forward (the nose end is the top of the face), y to the side
-  drawFace(ctx, f, pts, w, dark) {
-    const h = pts[2];
-    const er = w * (0.3 + 0.08 * baby(f.k));
-    const ex = w * 0.14;
-    const ey = h.hw * 0.52;
-    const ink = dark ? '#f4efe6' : '#2a2430';
-    const ca = Math.cos(h.a);
-    const sa = Math.sin(h.a);
+  // one patch of colour with a slightly wobbly edge, wrapped onto the body so it bends as the fish swims
+  blob(ctx, pts, len, w, s) {
+    const o = outline(s);
+    const n = o.length;
+    const ap = s.round ? s.r * w * 0.95 : s.r * len * 0.16;
+    const au = s.round ? ap / len : s.r * 0.25;
+    const P = o.map((m, k) => {
+      const a = (k / n) * TAU;
+      return this.at(pts, len, s.u + Math.cos(a) * m * au, s.v, Math.sin(a) * m * ap);
+    });
+    ctx.fillStyle = s.c;
+    ctx.beginPath();
+    ctx.moveTo((P[n - 1][0] + P[0][0]) / 2, (P[n - 1][1] + P[0][1]) / 2);
+    for (let k = 0; k < n; k++) {
+      const q = P[(k + 1) % n];
+      ctx.quadraticCurveTo(P[k][0], P[k][1], (P[k][0] + q[0]) / 2, (P[k][1] + q[1]) / 2);
+    }
+    ctx.fill();
+  }
+
+  // the scales: rows of small curved edges, overlapping from head to tail. Some kinds have a strong dark net, Matsuba
+  // a dark centre in each scale, shining koi bright edges and Gin Rin koi sparkles; scaleless koi only have a row of
+  // big scales down the back
+  scales(ctx, pts, len, w, f, K, dark, metal) {
+    const gap = len / N;
+    const step = Math.max(1, Math.round(3.4 / gap));
+    const r = gap * step * 0.62;
+    if (r < 1.1) return;
+    if (K.doitsu) {
+      ctx.fillStyle = `rgba(${rgbOf(K.doitsu).join(',')},0.85)`;
+      ctx.beginPath();
+      for (let j = 4; j <= N - 4; j += step) {
+        const [x, y] = this.at(pts, len, j / N, 0);
+        ctx.moveTo(x + r * 1.15, y);
+        ctx.ellipse(x, y, r * 1.15, w * 0.2, pts[j].a, 0, TAU);
+      }
+      ctx.fill();
+      return;
+    }
+    const rows = [-0.82, -0.5, -0.17, 0.17, 0.5, 0.82];
+    const centres = [];
+    ctx.beginPath();
+    for (let j = 3; j <= N - 2; j += step) {
+      const a = pts[j].a + Math.PI;
+      rows.forEach((v, i) => {
+        const [x, y] = this.at(pts, len, (j + (i % 2 ? step * 0.5 : 0)) / N, v);
+        ctx.moveTo(x + Math.cos(a - 1.15) * r, y + Math.sin(a - 1.15) * r);
+        ctx.arc(x, y, r, a - 1.15, a + 1.15);
+        centres.push(x, y, j * 7 + i, a);
+      });
+    }
+    ctx.strokeStyle = K.net ? `rgba(${rgbOf(K.net).join(',')},0.6)` : metal ? 'rgba(255,255,255,0.32)' : dark ? 'rgba(255,255,255,0.07)' : 'rgba(90,55,35,0.11)';
+    ctx.lineWidth = r * (K.net ? 0.42 : 0.2);
+    ctx.stroke();
+    if (K.pine) {
+      ctx.fillStyle = `rgba(${rgbOf(K.pine).join(',')},0.5)`;
+      ctx.beginPath();
+      for (let i = 0; i < centres.length; i += 4) {
+        ctx.moveTo(centres[i] + r * 0.45, centres[i + 1]);
+        ctx.arc(centres[i], centres[i + 1], r * 0.45, 0, TAU);
+      }
+      ctx.fill();
+    }
+    if (f.k.gin) {
+      // (each sparkling scale glints along its edge now and then)
+      ctx.lineWidth = r * 0.32;
+      ctx.lineCap = 'round';
+      for (let i = 0; i < centres.length; i += 4) {
+        const h = (centres[i + 2] * 0.618034 + (f.seed || 1) * 0.37) % 1;
+        if (h > 0.45) continue;
+        const a = 0.25 + 0.75 * Math.max(0, Math.sin(this.t * 1.6 + h * 40));
+        const d = centres[i + 3];
+        ctx.strokeStyle = `rgba(255,255,255,${a * 0.8})`;
+        ctx.beginPath();
+        ctx.arc(centres[i], centres[i + 1], r * 0.8, d - 0.55, d + 0.55);
+        ctx.stroke();
+      }
+      ctx.lineCap = 'butt';
+    }
+  }
+
+  // the fin along the back, seen from above: a thin fin that leans over as the fish turns and sways
+  dorsal(ctx, pts, w, f, finCol, dark) {
+    const lean = clamp(-(f.av || 0) * 0.4 + Math.sin(f.wig - 1.4) * 0.3 * f.amp, -0.9, 0.9);
+    const j0 = 7;
+    const j1 = 15;
+    ctx.beginPath();
+    for (let j = j0; j <= j1; j++) (j === j0 ? ctx.moveTo : ctx.lineTo).call(ctx, pts[j].x, pts[j].y);
+    for (let j = j1; j >= j0; j--) {
+      const h = w * 0.95 * Math.pow(1 - (j - j0) / (j1 - j0 + 1), 0.6) * lean;
+      ctx.lineTo(pts[j].x + pts[j].nx * h, pts[j].y + pts[j].ny * h);
+    }
+    ctx.closePath();
+    ctx.fillStyle = finCol;
+    ctx.fill();
+    // where it joins the back: a darker line down the middle
+    ctx.strokeStyle = dark ? 'rgba(0,0,0,0.55)' : 'rgba(40,25,20,0.2)';
+    ctx.lineWidth = Math.max(0.6, w * 0.13);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (let j = j0 - 1; j <= j1; j++) (j === j0 - 1 ? ctx.moveTo : ctx.lineTo).call(ctx, pts[j].x, pts[j].y);
+    ctx.stroke();
+    ctx.lineCap = 'butt';
+  }
+
+  // the head: the edges of the gill covers, nostrils, eyes on the sides, the mouth and two pairs of barbels
+  head(ctx, f, pts, w, len, dark) {
+    ctx.strokeStyle = dark ? 'rgba(255,255,255,0.1)' : 'rgba(60,30,20,0.16)';
+    ctx.lineWidth = Math.max(0.5, w * 0.07);
+    ctx.beginPath();
+    for (const s of [-1, 1]) {
+      const a = this.at(pts, len, 0.17, s * 0.98);
+      const c = this.at(pts, len, 0.235, s * 0.78);
+      const b = this.at(pts, len, 0.215, s * 0.32);
+      ctx.moveTo(a[0], a[1]);
+      ctx.quadraticCurveTo(c[0], c[1], b[0], b[1]);
+    }
+    ctx.stroke();
+    for (const s of [-1, 1]) {
+      const [x, y] = this.at(pts, len, 0.03, s * 0.42);
+      this.circle(x, y, Math.max(0.4, w * 0.055), dark ? 'rgba(255,255,255,0.12)' : 'rgba(40,20,15,0.3)');
+    }
+    // the eyes bulge a little from the sides of the head (the shine stays lit from the top left of the screen)
+    const er = Math.max(0.8, w * 0.14);
+    for (const s of [-1, 1]) {
+      const [x, y] = this.at(pts, len, 0.085, s * 0.9);
+      this.circle(x, y, er * 1.18, 'rgba(0,0,0,0.28)');
+      this.circle(x, y, er, dark ? '#5e5244' : '#b89c66');
+      this.circle(x, y, er * 0.66, '#0e0e12');
+      this.circle(x - er * 0.3, y - er * 0.3, er * 0.26, 'rgba(255,255,255,0.85)');
+    }
+    // the mouth at the tip of the snout (a round O when it gulps) and the barbels at its corners
+    const h = pts[0];
     ctx.save();
     ctx.translate(h.x, h.y);
     ctx.rotate(h.a);
-    ctx.lineCap = 'round';
-    // rosy cheeks just behind the eyes, pinker when it is happy
-    ctx.fillStyle = `rgba(255,110,140,${(dark ? 0.45 : 0.3) + f.happy * 0.25})`;
-    for (const s of [-1, 1]) {
-      ctx.beginPath();
-      ctx.ellipse(ex - er * 0.85, s * (ey + er * 0.45), er * 0.55, er * 0.4, 0, 0, TAU);
-      ctx.fill();
-    }
-    // big shiny eyes. Happy ones squeeze shut like ^ ^, and closed or sleeping ones curve the other way
-    const happy = f.happy > 0.6;
-    const shut = f.blink > 0.3 || f.sleep > 0.5;
-    for (const s of [-1, 1]) {
-      const cy = s * ey;
-      if (happy || shut) {
-        ctx.strokeStyle = ink;
-        ctx.lineWidth = Math.max(0.9, er * 0.34);
-        ctx.beginPath();
-        if (happy) ctx.arc(ex - er * 0.35, cy, er * 0.75, -1.1, 1.1);
-        else ctx.arc(ex + er * 0.35, cy, er * 0.75, Math.PI - 1.1, Math.PI + 1.1);
-        ctx.stroke();
-      } else {
-        this.circle(ex, cy, er, '#ffffff', dark ? null : 'rgba(0,0,0,0.25)', Math.max(0.5, er * 0.12));
-        const px = ex + Math.cos(f.look) * er * 0.22;
-        const py = cy + Math.sin(f.look) * er * 0.3;
-        this.circle(px, py, er * 0.66, '#1d1a26');
-        // the shine stays lit from the top left of the screen, whichever way the fish turns
-        const ox = -0.36 * er;
-        const oy = -0.36 * er;
-        const lx = ox * ca + oy * sa;
-        const ly = -ox * sa + oy * ca;
-        this.circle(px + lx, py + ly, er * 0.28, '#ffffff');
-        this.circle(px - lx * 0.6, py - ly * 0.6, er * 0.12, 'rgba(255,255,255,0.85)');
-      }
-    }
-    // the mouth at the tip of the nose: a round O when it gulps
-    const n = pts[0];
-    const mx = (n.x - h.x) * ca + (n.y - h.y) * sa + n.hw * 0.82;
+    const mx = h.hw * 0.85;
     if (f.gulp > 0.08) {
-      const r = w * 0.17 * (0.5 + f.gulp * 0.5);
-      ctx.fillStyle = dark ? '#0a0a10' : '#6a2030';
+      const r = w * 0.2 * (0.5 + f.gulp * 0.5);
+      ctx.fillStyle = dark ? '#060608' : '#4a1c20';
       ctx.beginPath();
-      ctx.ellipse(mx - r * 0.4, 0, r * 0.75, r, 0, 0, TAU);
+      ctx.ellipse(mx - r * 0.2, 0, r * 0.8, r, 0, 0, TAU);
       ctx.fill();
-    }
-    // two tiny whiskers
-    ctx.strokeStyle = dark ? 'rgba(210,210,220,0.55)' : 'rgba(130,75,45,0.5)';
-    ctx.lineWidth = Math.max(0.5, w * 0.05);
-    for (const s of [-1, 1]) {
-      const wig = Math.sin(f.wig * 0.7 + s) * 0.12;
-      const bx = mx - w * 0.12;
-      const by = s * w * 0.3;
-      ctx.beginPath();
-      ctx.moveTo(bx, by);
-      ctx.quadraticCurveTo(bx + w * 0.05, by + s * w * 0.25, bx - w * (0.18 + wig), by + s * w * 0.42);
+      ctx.strokeStyle = dark ? 'rgba(200,200,210,0.4)' : 'rgba(255,225,205,0.7)';
+      ctx.lineWidth = Math.max(0.5, r * 0.3);
       ctx.stroke();
     }
+    ctx.strokeStyle = dark ? 'rgba(200,200,210,0.5)' : `rgba(${lighten(f.k.base, 0.2)},0.75)`;
+    ctx.lineCap = 'round';
+    for (const s of [-1, 1]) {
+      const wig = Math.sin(f.wig * 0.7 + s) * 0.1;
+      for (const [bx, by, l] of [[mx - w * 0.1, w * 0.3, w * 0.38], [mx - w * 0.3, w * 0.42, w * 0.55]]) {
+        ctx.lineWidth = Math.max(0.4, w * 0.055);
+        ctx.beginPath();
+        ctx.moveTo(bx, s * by);
+        ctx.quadraticCurveTo(bx + l * 0.2, s * (by + l * 0.55), bx - l * (0.45 + wig), s * (by + l * 0.85));
+        ctx.stroke();
+      }
+    }
+    ctx.lineCap = 'butt';
     ctx.restore();
+  }
+
+  // a little picture of a koi of a kind, for the shop and the koi book (just a faint shape if it isn't found yet)
+  koiIcon(id, hidden = false) {
+    const key = `${id}${hidden ? '-' : ''}`;
+    if (this.icons[key]) return this.icons[key];
+    const K = KIND[id] || (id === 'ginrin' ? KIND.showa : KIND.kohaku);
+    const k = { size: 36, fed: 0, kind: K.id, base: K.base, spots: K.spots(), long: id === 'butterfly', gin: id === 'ginrin' };
+    const c = document.createElement('canvas');
+    c.width = 128;
+    c.height = 128;
+    const x = c.getContext('2d');
+    x.scale(2, 2);
+    // swimming up and to the left, with a gentle bend
+    const len = bodyLen(k);
+    const a = -Math.PI * 0.75;
+    const seg = len / 9;
+    const hx = 32 + Math.cos(a) * len * (k.long ? 0.62 : 0.55);
+    const hy = 32 + Math.sin(a) * len * (k.long ? 0.62 : 0.55);
+    const spine = [{ x: hx, y: hy }];
+    for (let i = 1; i < 10; i++) {
+      const p = spine[i - 1];
+      const d = a + i * 0.035;
+      spine.push({ x: p.x - Math.cos(d) * seg, y: p.y - Math.sin(d) * seg });
+    }
+    const f = { k, x: hx, y: hy, a, spine, wig: 1.2, amp: 0.3, finPh: 1, depth: 0, cur: 10, av: 0, gulp: 0, seed: 1 };
+    const keep = this.ctx;
+    this.ctx = x;
+    try {
+      this.drawKoi(x, f, true);
+    } finally {
+      this.ctx = keep;
+    }
+    if (hidden) {
+      x.globalCompositeOperation = 'source-in';
+      x.fillStyle = 'rgba(255,255,255,0.2)';
+      x.fillRect(0, 0, 64, 64);
+    }
+    this.icons[key] = `<img src="${c.toDataURL()}" alt="" style="width:100%;height:auto;display:block;transform:scale(1.5)">`;
+    return this.icons[key];
   }
 
   /* ---------- drawing the pond ---------- */
@@ -1122,16 +1413,6 @@ export default class KoiGame extends Game {
   // how cloudy the water is: clearer water upgrades take it away
   murk() {
     return [0.28, 0.14, 0, 0][this.data.up.water || 0];
-  }
-
-  // a small drawn heart
-  heart(ctx, x, y, s, col) {
-    ctx.fillStyle = col;
-    ctx.beginPath();
-    ctx.moveTo(x, y + s * 0.35);
-    ctx.bezierCurveTo(x - s * 0.95, y - s * 0.2, x - s * 0.45, y - s * 0.95, x, y - s * 0.4);
-    ctx.bezierCurveTo(x + s * 0.45, y - s * 0.95, x + s * 0.95, y - s * 0.2, x, y + s * 0.35);
-    ctx.fill();
   }
 
   glow(ctx, x, y, r, rgb, a) {
@@ -1612,9 +1893,10 @@ export default class KoiGame extends Game {
         if (a > 0.6) this.circle(30 + ((i * 97) % 300), 40 + ((i * 173) % 520), 1.4 * a, `rgba(255,255,255,${(a - 0.6) * 2})`);
       }
     }
-    for (const h of this.hearts) {
-      const a = h.t < 0.2 ? h.t / 0.2 : Math.max(0, 1 - (h.t - 0.2) / 1.2);
-      this.heart(ctx, h.x, h.y, h.z * (0.8 + Math.min(1, h.t * 4) * 0.2), `rgba(255,120,160,${a})`);
+    for (const b of this.bubbles) {
+      const a = 1 - b.t / b.life;
+      this.circle(b.x, b.y, b.r * (1 + b.t), null, `rgba(255,255,255,${0.7 * a})`, 0.8);
+      this.circle(b.x - b.r * 0.35, b.y - b.r * 0.35, b.r * 0.3, `rgba(255,255,255,${0.8 * a})`);
     }
     ctx.restore();
     // things on the bank and over the water
