@@ -58,6 +58,7 @@ import BooGame from './boo.js';
 import FryGame from './fries.js';
 import PaintBotGame from './paintbot.js';
 import PyQuestGame from './pyquest.js';
+import SpidersGame from './spiders.js';
 // /new games
 
 const $ = (sel) => document.querySelector(sel);
@@ -300,6 +301,10 @@ const GAMES = {
   pyquest: {
     Game: PyQuestGame,
     best: (b) => (b && b.lessons ? `${b.lessons}/${b.total} lessons · ${b.stars} ★` : 'No lessons done yet'),
+  },
+  spiders: {
+    Game: SpidersGame,
+    best: (b) => (b && b.seen ? `${b.seen}/${b.total} spiders met` : 'Meet 22 real spiders'),
   },
   // /new games
 };
@@ -553,7 +558,7 @@ const KIND = {
   snow: 'tactics', ants: 'tactics', lanes: 'tactics', guard: 'tactics', musicbox: 'create', spin: 'create',
   kaleido: 'create', sand: 'create', fireworks: 'create', domino: 'create', orbit: 'arcade', kick: 'sports',
   arrow: 'sports', colorsnap: 'brain', koi: 'relax', wrap: 'relax', chess: 'tactics', egg: 'arcade', boo: 'reflex',
-  fries: 'brain', paintbot: 'brain', pyquest: 'brain',
+  fries: 'brain', paintbot: 'brain', pyquest: 'brain', spiders: 'brain',
 };
 function setFilter(cat, animate) {
   if (!document.querySelector(`.hub-tab[data-cat="${cat}"]`)) cat = 'all';

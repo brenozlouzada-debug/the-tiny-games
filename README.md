@@ -1,6 +1,6 @@
 # The Tiny Games
 
-Fifty-six pocket-sized games in one tiny web app. It's plain HTML, CSS and JavaScript, with no build step and no dependencies.
+Fifty-seven pocket-sized games in one tiny web app. It's plain HTML, CSS and JavaScript, with no build step and no dependencies.
 
 The menu sorts the games into nine topics: **Arcade**, **Puzzle**, **Sports**, **Brain**, **Relax**, **Music**, **Tactics**, **Reflex** and **Create** (tap **All** to see everything).
 
@@ -56,6 +56,7 @@ The menu sorts the games into nine topics: **Arcade**, **Puzzle**, **Sports**, *
 | **Fry Night** | Brain. Run a fry shop for five days and nights, walking around it yourself. Dig potatoes from the massive potato mountain out the back door, carry them to the peeler, swipe off every spot, fry them and serve the cars that pull up to your drive-through window. Sell more than fries: buy a soda fountain, an onion ring fryer and a milkshake mixer, and customers start ordering mixes like two fries and a soda. An AI helper works alongside you like another player: they dig, peel, fry, pour, serve, fix the power and shout when they spot a not-human, but they aren't always sure. Hire one more, and buy a bucket, sack and wheelbarrow, an auto peeler, an auto cooker, bigger fryers, potato robots and a fries shooter. At night some drivers aren't human (glowing eyes, a third eye, mirror writing, a far-too-wide smile and more), so hit the emergency button on them. Fix the power at the box out back, shoo the rat from your potatoes, and don't stay out in the dark too long. Survive five nights. Somewhere in the potato pile is a key to the hatch in the kitchen floor: below it is a basement with a cold store of potatoes that refills every morning, a backup generator for power cuts, an old safe whose code is split across three notes, and a tunnel that is a way out for good. |
 | **Paint Bot** | Brain. A programming game: build a program from blocks (Move, Hop, Left, Right and Loop), press Run, and a robot paints every square it moves onto. Make the painting match the picture exactly. Loops repeat the blocks inside them, and from level 8 a loop can go inside another loop. Programs short enough to need loops earn 3 stars. 12 levels. |
 | **Py Quest** | Brain. Learn Python, a real programming language, in ten tiny lessons: print, variables, math, strings, if/else, lists, for loops, while loops, functions and dictionaries. Each lesson starts with a short explanation and example code, then six challenges done with taps only: guess what the code prints, fill in the blank, tap the line with the bug, or put the lines in order. A wrong answer costs one of three hearts and comes back at the end of the lesson, with an explanation and what the program really prints. Fewer mistakes earn more stars. |
+| **Spider Desk** | Brain. Meet 22 real spiders in 3D, each at its true size, standing side by side on a long desk in a living room from the biggest leg span to the smallest: from the giant huntsman (30 cm across) and the Goliath birdeater down to jumping spiders, the dancing peacock spider and Patu digua, about 0.37 mm long. Drag to look around, pinch or scroll to zoom (right in, close enough to see eyes and hairs), and tap a spider to fly to it. Its card gives its size in millimetres and centimetres, where it lives, how it survives, fun facts and how dangerous it is. A tape measure along the desk shows centimetres and millimetres. Tap a spider again to see what it does, and try **Life size** to see it at its real size on your screen (check the size with a bank card). |
 | **Music Box** | Create. A 16-step loop sequencer: tap or drag to place notes (they always sound nice together) and drums. Change the instrument and speed, try **Surprise**, and keep three songs. |
 | **Spin Art** | Create. Hold your finger over a spinning card to drip paint and watch it fling into streaks. Pick colours or the rainbow, change the spin, and save favourites to a gallery. |
 | **Kaleido** | Create. Draw once and every line is mirrored into 4, 6, 8 or 12 slices. Change brush and colour, undo strokes, and save to a gallery. |
@@ -138,6 +139,9 @@ boo.js                Boo Street
 fries.js              Fry Night
 paintbot.js           Paint Bot
 pyquest.js            Py Quest
+spiders.js            Spider Desk
+spider3d.js           Spider Desk: its 3D engine, room and spider models
+spiderdata.js         Spider Desk: the 22 spiders and their facts
 musicbox.js           Music Box
 spin.js               Spin Art
 kaleido.js            Kaleido
