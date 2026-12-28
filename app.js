@@ -271,7 +271,7 @@ const GAMES = {
   },
   koi: {
     Game: KoiGame,
-    best: (b) => (b ? `${b.koi} koi · biggest ${b.big} cm` : 'The koi are waiting'),
+    best: (b) => (b ? `${b.koi} koi${b.ponds > 1 ? ` in ${b.ponds} ponds` : ''} · ${b.rate ? `🪙 ${b.rate}/s` : `biggest ${b.big} cm`}` : 'The koi are waiting'),
   },
   wrap: {
     Game: WrapGame,
