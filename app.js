@@ -60,6 +60,9 @@ import PaintBotGame from './paintbot.js';
 import PyQuestGame from './pyquest.js';
 import SpidersGame from './spiders.js';
 import PupsGame from './pups.js';
+import CurlGame from './curl.js';
+import SkipGame from './skip.js';
+import PipesGame from './pipes.js';
 // /new games
 
 const $ = (sel) => document.querySelector(sel);
@@ -310,6 +313,18 @@ const GAMES = {
   pups: {
     Game: PupsGame,
     best: (b) => (b && b.levels ? `${b.levels}/${b.total} boxes · ${b.stars} ★` : 'No pups tucked in yet'),
+  },
+  curl: {
+    Game: CurlGame,
+    best: (b) => (b && b.played ? `${b.wins} win${b.wins === 1 ? '' : 's'} in ${b.played} game${b.played === 1 ? '' : 's'}` : 'No stones thrown yet'),
+  },
+  skip: {
+    Game: SkipGame,
+    best: (b) => (b ? `Best: ${b.skips} skip${b.skips === 1 ? '' : 's'} · ${b.far} m` : 'No stones skipped yet'),
+  },
+  pipes: {
+    Game: PipesGame,
+    best: (b) => (b && b.levels ? `${b.levels}/${b.total} gardens · ${b.stars} ★` : 'No gardens watered yet'),
   },
   // /new games
 };
@@ -564,6 +579,7 @@ const KIND = {
   kaleido: 'create', sand: 'create', fireworks: 'create', domino: 'create', orbit: 'arcade', kick: 'sports',
   arrow: 'sports', colorsnap: 'brain', koi: 'relax', wrap: 'relax', chess: 'tactics', egg: 'arcade', boo: 'reflex',
   fries: 'brain', paintbot: 'brain', pyquest: 'brain', spiders: 'brain', pups: 'puzzle',
+  curl: 'sports', skip: 'relax', pipes: 'puzzle',
 };
 function setFilter(cat, animate) {
   if (!document.querySelector(`.hub-tab[data-cat="${cat}"]`)) cat = 'all';

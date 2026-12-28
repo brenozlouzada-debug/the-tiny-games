@@ -1,6 +1,6 @@
 # The Tiny Games
 
-Fifty-eight pocket-sized games in one tiny web app. It's plain HTML, CSS and JavaScript, with no build step and no dependencies.
+Sixty-one pocket-sized games in one tiny web app. It's plain HTML, CSS and JavaScript, with no build step and no dependencies.
 
 The menu sorts the games into nine topics: **Arcade**, **Puzzle**, **Sports**, **Brain**, **Relax**, **Music**, **Tactics**, **Reflex** and **Create** (tap **All** to see everything).
 
@@ -58,6 +58,9 @@ The menu sorts the games into nine topics: **Arcade**, **Puzzle**, **Sports**, *
 | **Py Quest** | Brain. Learn Python, a real programming language, in ten tiny lessons: print, variables, math, strings, if/else, lists, for loops, while loops, functions and dictionaries. Each lesson starts with a short explanation and example code, then six challenges done with taps only: guess what the code prints, fill in the blank, tap the line with the bug, or put the lines in order. A wrong answer costs one of three hearts and comes back at the end of the lesson, with an explanation and what the program really prints. Fewer mistakes earn more stars. |
 | **Spider Desk** | Brain. Meet 55 real spiders in 3D, each at its true size, standing side by side on a long desk in a living room from the biggest leg span to the smallest: from the giant huntsman (30 cm across) and the Goliath birdeater down to jumping spiders, the dancing peacock spider and Patu digua, about 0.37 mm long. Among them are the metallic greenbottle blue tarantula, the ogre-faced spider with its giant night eyes, the happy face spider, the spiny orb-weaver, the silver mirror spider, the pink-toed tarantula, Darwin’s bark spider (the biggest webs in the world), the cartwheeling golden wheel spider, the eyeless Kauaʻi cave wolf spider, the long-necked pelican spider, the blue-legged cobalt blue tarantula, the redback, the bird-dropping spider, the clever Portia jumping spider and the silver dewdrop spider. Their eyes are glassy domes like real spiders’ eyes: black and shiny, with the room reflected in them, and what’s inside shifts as you move round them. Drag to look around, pinch or scroll to zoom (right in, close enough to see eyes and hairs), and tap a spider to fly to it. Its card gives its size in millimetres and centimetres, where it lives, how it survives, fun facts and how dangerous it is. A tape measure along the desk shows centimetres and millimetres. Tap a spider again to watch what it really does: the jumping spiders leap on a safety line, the ant-mimic walks in zigzags like an ant, the golden wheel spider cartwheels, the ogre-faced spider throws its net, the black widow hangs upside down, the scorpion-tailed spider curls its tail up like a scorpion, the St Andrew’s cross spider lines its legs up along a silk X and most of the tarantulas flick their itchy hairs. Try **Life size** to see it at its real size on your screen (check the size with a bank card). |
 | **Snug Pups** | Puzzle. A packing puzzle with sleepy dogs. Every breed is its own shape: a pug curled into a square, a long dachshund, a beagle lying in an L with its head up, a husky, a Dalmatian with its legs stretched out, a Bernese mountain dog sprawled out flat, a schnauzer with its back legs splayed, a Great Dane and more (25 breeds). Drag the dogs from their bed into the cardboard box and tap one to turn it. Every dog has to fit, with no gaps left on the blanket, and toys already in the box get in the way. 30 boxes, from 2 by 3 up to 8 by 8, with new breeds joining as you go. Each box is built from a real answer, so it can always be done. **Hint** puts one dog in its spot but costs a star. |
+| **Stone Slide** | Sports. Curling against the computer. Drag on the ice to put the broom where you aim, pick which way the stone curls, set the weight (guard, draw or takeout) and throw. Nobody throws perfectly, so while the stone slides you rub the screen to sweep: a swept stone goes farther and curls less, and a dotted ring shows where it would stop. Four stones each per end, three ends; only the stones nearest the middle score, and the team that scores gives up the hammer. The computer tries hundreds of throws in its head and sweeps its own stones. Real curling facts between ends. |
+| **Skip Stones** | Relax. Drag back and let go to skip a flat stone across a calm lake. Keep it low, fast and flat, and let go when the tilt dial shows about 20°, the angle scientists found gives the most skips. Count the skips and the metres, beat your record, and watch the sky turn from morning to night as you throw. |
+| **Garden Pipes** | Puzzle. Tap the pipe pieces to turn them until water from the tap reaches every flower pot; the flowers open as the water arrives. Thirty gardens from 3 by 3 up to 7 by 8, each a tree of pipes so there's always a way. Finish close to par for 3 stars. |
 | **Music Box** | Create. A 16-step loop sequencer: tap or drag to place notes (they always sound nice together) and drums. Change the instrument and speed, try **Surprise**, and keep three songs. |
 | **Spin Art** | Create. Hold your finger over a spinning card to drip paint and watch it fling into streaks. Pick colours or the rainbow, change the spin, and save favourites to a gallery. |
 | **Kaleido** | Create. Draw once and every line is mirrored into 4, 6, 8 or 12 slices. Change brush and colour, undo strokes, and save to a gallery. |
@@ -142,8 +145,11 @@ paintbot.js           Paint Bot
 pyquest.js            Py Quest
 spiders.js            Spider Desk
 spider3d.js           Spider Desk: its 3D engine, room and spider models
-spiderdata.js         Spider Desk: the 45 spiders and their facts
+spiderdata.js         Spider Desk: the 55 spiders and their facts
 pups.js               Snug Pups
+curl.js               Stone Slide
+skip.js               Skip Stones
+pipes.js              Garden Pipes
 musicbox.js           Music Box
 spin.js               Spin Art
 kaleido.js            Kaleido

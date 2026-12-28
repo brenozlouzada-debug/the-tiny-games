@@ -846,16 +846,16 @@ export default class PupsGame extends Game {
         ctx.scale(k, k);
         ctx.fillStyle = 'rgba(58,34,14,0.25)';
         ctx.beginPath();
-        roundRectPath(ctx, -96, -22, 196, 52, 18);
+        roundRectPath(ctx, -121, -22, 246, 52, 18);
         ctx.fill();
         ctx.fillStyle = '#fff6e6';
         ctx.strokeStyle = '#c4843a';
         ctx.lineWidth = 3;
         ctx.beginPath();
-        roundRectPath(ctx, -100, -28, 200, 52, 18);
+        roundRectPath(ctx, -125, -28, 250, 52, 18);
         ctx.fill();
         ctx.stroke();
-        this.text('All snug!', 0, -1, { size: 26, color: '#8a4614' });
+        this.text('Snug as a bug!', 0, -1, { size: 26, color: '#8a4614' });
         ctx.restore();
       }
     }
