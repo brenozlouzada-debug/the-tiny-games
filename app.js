@@ -56,6 +56,8 @@ import ChessGame from './chess.js';
 import EggGame from './egg.js';
 import BooGame from './boo.js';
 import FryGame from './fries.js';
+import PaintBotGame from './paintbot.js';
+import PyQuestGame from './pyquest.js';
 // /new games
 
 const $ = (sel) => document.querySelector(sel);
@@ -289,7 +291,15 @@ const GAMES = {
   },
   fries: {
     Game: FryGame,
-    best: (b) => { if (!b) return 'Open the shop… if you dare'; if (b.escaped) return `Escaped on night ${b.nights + 1} · ${fmt(b.coins)} coins`; if (b.won) return `Survived all 5 nights · ${fmt(b.coins)} coins`; if (b.nights !== undefined) return `Best: ${b.nights} of 5 nights · ${fmt(b.coins)} coins`; return `Best: night ${b.night + 1} of 5`; },
+    best: (b) => { if (!b) return 'Open the shop… if you dare'; if (b.escaped) return `Escaped after ${b.nights} night${b.nights === 1 ? '' : 's'} · ${fmt(b.coins)} coins`; if (b.won) return `Survived all 5 nights · ${fmt(b.coins)} coins`; if (b.nights !== undefined) return `Best: ${b.nights} of 5 nights · ${fmt(b.coins)} coins`; return `Best: night ${b.night + 1} of 5`; },
+  },
+  paintbot: {
+    Game: PaintBotGame,
+    best: (b) => (b && b.levels ? `${b.levels}/${b.total} pictures · ${b.stars} ★` : 'No pictures painted yet'),
+  },
+  pyquest: {
+    Game: PyQuestGame,
+    best: (b) => (b && b.lessons ? `${b.lessons}/${b.total} lessons · ${b.stars} ★` : 'No lessons done yet'),
   },
   // /new games
 };
@@ -331,6 +341,49 @@ const hud = {
   },
 };
 
+/* ---------- saved progress ---------- */
+// Everything a game saves starts with its name (best.golf, golf.save, ...), so one game can be wiped on its own.
+// Settings and the menu's chosen tab are not progress, so they stay.
+const KEEP = new Set(['settings', 'hubFilter']);
+function savedKeys(id) {
+  const out = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || !k.startsWith('tinygames.')) continue;
+      const rest = k.slice('tinygames.'.length);
+      if (id ? rest === `best.${id}` || rest.startsWith(`${id}.`) : !KEEP.has(rest)) out.push(k);
+    }
+  } catch { /* storage blocked: nothing saved */ }
+  return out;
+}
+function clearSaved(id) {
+  for (const k of savedKeys(id)) {
+    try { localStorage.removeItem(k); } catch { /* ignore */ }
+  }
+}
+const titleOf = (id) => {
+  const el = document.querySelector(`.game-card[data-game="${id}"] .card-title`);
+  return el ? el.textContent : id;
+};
+// the first card a game shows when it opens gets a "Reset progress" link, if there's anything saved to reset
+let introFor = null;
+function addResetLink(card, id) {
+  if (!savedKeys(id).length) return;
+  const name = titleOf(id);
+  const b = document.createElement('button');
+  b.className = 'text-btn ov-reset';
+  b.textContent = `Reset ${name} progress`;
+  b.addEventListener('click', () => {
+    if (!confirm(`Start ${name} over from the beginning? Your best score and everything saved in ${name} will be wiped. This can\u2019t be undone.`)) return;
+    clearSaved(id);
+    sfx.back();
+    restartGame(id);
+    toast(`Fresh start! Your ${name} progress was reset.`);
+  });
+  card.appendChild(b);
+}
+
 function showOverlay({ kicker = '', title = '', text = '', steps = null, html = '', stats = null, badge = '', buttons = [] }) {
   overlayEl.innerHTML = `
     <div class="ov-card scrollable" role="dialog" aria-modal="true" aria-label="${title.replace(/<[^>]+>/g, '')}">
@@ -355,6 +408,10 @@ function showOverlay({ kicker = '', title = '', text = '', steps = null, html = 
       if (b.action) b.action();
     });
     actions.appendChild(el);
+  }
+  if (introFor && current) {
+    addResetLink(overlayEl.querySelector('.ov-card'), introFor);
+    introFor = null;
   }
   overlayEl.hidden = false;
   requestAnimationFrame(() => overlayEl.classList.add('show'));
@@ -423,8 +480,24 @@ function openGame(id) {
   hubEl.classList.remove('active');
   playEl.classList.add('active');
   current = new def.Game(env);
+  introFor = id;
   current.start();
+  introFor = null;
   history.pushState({ game: id }, '');
+}
+
+// open a game again from scratch (after its progress was reset), without leaving the game screen
+function restartGame(id) {
+  const def = GAMES[id];
+  if (!def || !current) return;
+  current.destroy();
+  hudEl.innerHTML = '';
+  controlsEl.innerHTML = '';
+  controlsEl.hidden = true;
+  toastsEl.innerHTML = '';
+  hideOverlay();
+  current = new def.Game(env);
+  current.start();
 }
 
 function closeGame(fromHistory = false) {
@@ -480,7 +553,7 @@ const KIND = {
   snow: 'tactics', ants: 'tactics', lanes: 'tactics', guard: 'tactics', musicbox: 'create', spin: 'create',
   kaleido: 'create', sand: 'create', fireworks: 'create', domino: 'create', orbit: 'arcade', kick: 'sports',
   arrow: 'sports', colorsnap: 'brain', koi: 'relax', wrap: 'relax', chess: 'tactics', egg: 'arcade', boo: 'reflex',
-  fries: 'brain',
+  fries: 'brain', paintbot: 'brain', pyquest: 'brain',
 };
 function setFilter(cat, animate) {
   if (!document.querySelector(`.hub-tab[data-cat="${cat}"]`)) cat = 'all';
@@ -543,45 +616,8 @@ bindToggle($('#soundToggle'), 'sound');
 bindToggle($('#hapticToggle'), 'haptics');
 
 $('#resetScores').addEventListener('click', () => {
-  if (!confirm('Reset all high scores and saved progress, including your Dirt Rich yard, Candy Works factory, fish journal and the stars you\u2019ve earned?')) return;
-  for (const id of Object.keys(GAMES)) store.remove(`best.${id}`);
-  store.remove('ink.progress');
-  store.remove('shot.progress');
-  store.remove('dirt.save');
-  store.remove('candy.save');
-  store.remove('speed.save');
-  store.remove('blocks.save');
-  store.remove('fish.save');
-  store.remove('words.progress');
-  store.remove('words.last');
-  store.remove('pairs.progress');
-  // new progress
-  store.remove('bottle.progress');
-  store.remove('mend.progress');
-  store.remove('chime.progress');
-  store.remove('robo.progress');
-  store.remove('duel.ladder');
-  store.remove('snow.progress');
-  store.remove('ants.progress');
-  store.remove('musicbox.songs');
-  store.remove('musicbox.slot');
-  store.remove('spin.gallery');
-  store.remove('kaleido.gallery');
-  store.remove('sand.grains');
-  store.remove('fireworks.show');
-  store.remove('fireworks.total');
-  store.remove('domino.progress');
-  store.remove('koi.pond');
-  store.remove('wrap.total');
-  store.remove('wrap.sheets');
-  store.remove('wrap.fast');
-  store.remove('chess.progress');
-  store.remove('chess.stats');
-  store.remove('chess.game');
-  store.remove('egg.world');
-  store.remove('egg.seen');
-  store.remove('boo.town');
-  // /new progress
+  if (!confirm('Reset ALL your progress in every game? Every best score, saved yard, factory, pond, town, chess game, star and level will be wiped, so every game starts fresh. This can\u2019t be undone.')) return;
+  clearSaved(null);
   renderBests();
   sfx.back();
 });

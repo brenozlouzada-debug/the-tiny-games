@@ -346,6 +346,8 @@ svg { display: block; }
 #play[data-theme="traffic"] { --accent: #4af08a; --accent-hi: #c4fbd8; --accent-ink: #04261a; }
 #play[data-theme="sort"] { --accent: #ffb86b; --accent-hi: #ffe0bd; --accent-ink: #2b1500; }
 #play[data-theme="robo"] { --accent: #5ab8ff; --accent-hi: #c8e6ff; --accent-ink: #04183a; }
+#play[data-theme="paintbot"] { --accent: #ff6b9a; --accent-hi: #ffc8da; --accent-ink: #2a0614; }
+#play[data-theme="pyquest"] { --accent: #7af0b0; --accent-hi: #c8ffe2; --accent-ink: #04261a; }
 #play[data-theme="duel"] { --accent: #7af0b0; --accent-hi: #c8fbe0; --accent-ink: #04261a; }
 #play[data-theme="snow"] { --accent: #8fd0ff; --accent-hi: #e0f2ff; --accent-ink: #04183a; }
 #play[data-theme="ants"] { --accent: #ffa64a; --accent-hi: #ffe0b8; --accent-ink: #2b1500; }
@@ -976,6 +978,18 @@ svg { display: block; }
 .egg-cells.five .egg-cell { font-size: 21px; padding: 7px 2px 6px; border-radius: 10px; }
 .egg-cells.five .egg-cell small { font-size: 9px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+/* the "Reset ... progress" link under a game's first card */
+.ov-reset { display: block; margin: 14px auto 0; font-size: 12px; opacity: 0.75; }
+/* Py Quest: the example code on a lesson card */
+.py-code { margin: 12px 0 0; padding: 10px 12px; border-radius: 12px; background: #12162a; border: 1px solid rgba(255, 255, 255, 0.1); color: #e8ecf4; font: 600 12.5px/1.55 ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace; text-align: left; white-space: pre; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.py-code .py-k { color: #ff7ab8; }
+.py-code .py-s { color: #a8e66a; }
+.py-code .py-n { color: #ffc94a; }
+.py-code .py-b { color: #6ad0ff; }
+.py-code .py-c { color: #7a8aa0; }
+.py-code .py-o { color: #c8d0e0; }
+.py-note { margin: 8px 0 0; color: var(--muted); font-size: 12px; font-weight: 600; line-height: 1.4; }
+
 /* ---------- Apple Watch (and any screen under 260px wide) ----------
    Open the site on the watch from a link in Messages or Mail. index.html's disabled-adaptations tag makes the
    watch use its real width (about 162px on 40mm, 184px on 44mm) instead of shrinking the phone page. */
@@ -1013,6 +1027,8 @@ svg { display: block; }
   .toggle[aria-pressed="true"] .switch::after { transform: translateX(12px); }
   .install-hint, .install-hint:not([hidden]) { display: none; }
   .text-btn { margin-top: 8px; padding: 4px 6px; font-size: 10px; }
+  .ov-reset { margin-top: 8px; font-size: 10px; }
+  .py-code { padding: 7px 8px; font-size: 10px; }
 
   /* the game screen: a thin bar on top so the game gets as much of the screen as it can */
   .topbar { gap: 4px; padding: 3px 4px; }

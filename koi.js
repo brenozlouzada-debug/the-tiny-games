@@ -6,15 +6,40 @@ import { Game, TAU, clamp, lerp, rand, pick } from './kit.js';
 
 const MAX_KOI = 9;
 const BABY_EVERY = 12;
-const BASES = ['#fbf4ea', '#ff7a2a', '#ffb43a', '#f6efe0', '#ff5a3a', '#2a2a32', '#ffd88a'];
-const SPOTS = ['#ff5a2a', '#e8401a', '#1a1a22', '#ffffff', '#ffb43a', '#c82a1a'];
 const POND = { x: 10, y: 20, w: 340, h: 596 };
+const RED = '#e2401c';
+const INK = '#17171d';
 
-const newKoi = (size) => {
-  const base = pick(BASES);
-  const spots = Array.from({ length: Math.floor(rand(2, 6)) }, () => ({ u: rand(0.1, 0.85), v: rand(-0.7, 0.7), r: rand(0.25, 0.55), c: pick(SPOTS.filter((c) => c !== base)) }));
-  return { size, base, spots, fed: 0 };
-};
+// The kinds of koi a baby can be. Each makes a colour and a list of patches; u is how far down the body a patch sits
+// (0 the nose, 1 the tail), v how far to one side (-1 to 1), r its size. Fish saved before these kinds existed
+// keep their own colours and patches.
+const patch = (u0, u1, v, r0, r1, c) => ({ u: rand(u0, u1), v: rand(-v, v), r: rand(r0, r1), c });
+const KINDS = [
+  // white with big red patches along the back
+  () => ({ base: '#fbf6ee', spots: Array.from({ length: Math.floor(rand(3, 6)) }, () => patch(0.1, 0.72, 0.45, 0.4, 0.62, RED)) }),
+  // white, red patches and small black spots
+  () => ({ base: '#fbf6ee', spots: [...Array.from({ length: Math.floor(rand(2, 5)) }, () => patch(0.1, 0.7, 0.45, 0.38, 0.58, RED)), ...Array.from({ length: Math.floor(rand(3, 6)) }, () => patch(0.2, 0.85, 0.75, 0.16, 0.28, INK))] }),
+  // black, with red and white patches
+  () => ({ base: '#202028', spots: [...Array.from({ length: Math.floor(rand(2, 4)) }, () => patch(0.08, 0.7, 0.55, 0.36, 0.56, RED)), ...Array.from({ length: Math.floor(rand(2, 4)) }, () => patch(0.15, 0.8, 0.7, 0.3, 0.5, '#f6f2ea'))] }),
+  // shining gold, all over
+  () => ({ base: '#f7b62a', spots: [], metal: true }),
+  // shining platinum
+  () => ({ base: '#e6ebef', spots: [], metal: true }),
+  // blue-grey on top with orange down the sides
+  () => ({ base: '#7f9bb4', spots: [...Array.from({ length: 4 }, (_, i) => ({ u: 0.2 + i * 0.16, v: 0.95, r: 0.42, c: '#ff8a3a' })), ...Array.from({ length: 4 }, (_, i) => ({ u: 0.2 + i * 0.16, v: -0.95, r: 0.42, c: '#ff8a3a' }))] }),
+  // white with one round red spot on the head
+  () => ({ base: '#fbf6ee', spots: [{ u: 0.1, v: 0, r: 0.5, c: RED, round: true }] }),
+  // all orange, with a few pale patches
+  () => ({ base: '#ff7a2a', spots: Array.from({ length: Math.floor(rand(1, 4)) }, () => patch(0.15, 0.8, 0.6, 0.3, 0.5, '#ffd9a8')) }),
+  // warm brown, friendly and plain
+  () => ({ base: '#b27a46', spots: [], metal: false }),
+];
+
+const newKoi = (size) => Object.assign({ size, fed: 0 }, pick(KINDS)());
+
+// how wide the body is along its length: a rounded head, broad shoulders, then a slim tail
+const prof = (t) => (t < 0.3 ? 0.56 + 0.44 * Math.sin((t / 0.3) * (Math.PI / 2)) : 1 - Math.pow((t - 0.3) / 0.7, 1.45) * 0.83);
+const N = 22;
 
 export default class KoiGame extends Game {
   constructor(env) {
@@ -36,7 +61,10 @@ export default class KoiGame extends Game {
     const x = rand(80, 280);
     const y = rand(120, 520);
     const a = rand(0, TAU);
-    return { k, x, y, a, v: rand(18, 28), turn: 0, wig: rand(0, TAU), spine: Array.from({ length: 10 }, () => ({ x, y })), flee: 0, target: null, wander: rand(0, TAU) };
+    // (the body starts stretched out behind the head, not crumpled into one spot)
+    const seg = (k.size * 1.25) / 9;
+    const spine = Array.from({ length: 10 }, (_, i) => ({ x: x - Math.cos(a) * seg * i, y: y - Math.sin(a) * seg * i }));
+    return { k, x, y, a, v: rand(18, 28), turn: 0, wig: rand(0, TAU), spine, flee: 0, target: null, wander: rand(0, TAU) };
   }
 
   init() {
@@ -188,16 +216,22 @@ export default class KoiGame extends Game {
     f.x = clamp(f.x, POND.x + 8, POND.x + POND.w - 8);
     f.y = clamp(f.y, POND.y + 8, POND.y + POND.h - 8);
     f.wig += dt * (3 + f.cur / 18);
-    // the body follows the head
+    // the body follows the head, but each joint only bends so far, so a fish turns instead of curling up in a ball
     const seg = len / 9;
-    f.spine[0].x = f.x;
-    f.spine[0].y = f.y;
-    for (let i = 1; i < f.spine.length; i++) {
-      const a = f.spine[i - 1];
-      const b = f.spine[i];
-      const d = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-      b.x = a.x + ((b.x - a.x) / d) * seg;
-      b.y = a.y + ((b.y - a.y) / d) * seg;
+    const sp = f.spine;
+    sp[0].x = f.x;
+    sp[0].y = f.y;
+    let prev = f.a;
+    for (let i = 1; i < sp.length; i++) {
+      const a = sp[i - 1];
+      const b = sp[i];
+      let ang = Math.atan2(a.y - b.y, a.x - b.x);
+      const bend = ((ang - prev + Math.PI * 3) % TAU) - Math.PI;
+      if (bend > 0.2) ang = prev + 0.2;
+      else if (bend < -0.2) ang = prev - 0.2;
+      b.x = a.x - Math.cos(ang) * seg;
+      b.y = a.y - Math.sin(ang) * seg;
+      prev = ang;
     }
   }
 
@@ -211,12 +245,14 @@ export default class KoiGame extends Game {
     if (this.data.toBaby >= BABY_EVERY && this.fish.length < MAX_KOI) {
       this.data.toBaby = 0;
       const baby = this.spawn(newKoi(22));
+      const seg = (22 * 1.25) / 9;
       baby.x = f.x;
       baby.y = f.y;
-      for (const s of baby.spine) {
-        s.x = f.x;
-        s.y = f.y;
-      }
+      baby.a = f.a + Math.PI * 0.6;
+      baby.spine.forEach((s, i) => {
+        s.x = f.x - Math.cos(baby.a) * seg * i;
+        s.y = f.y - Math.sin(baby.a) * seg * i;
+      });
       this.fish.push(baby);
       this.env.toast('A baby koi appeared!');
       this.sfx.cheer();
@@ -226,72 +262,205 @@ export default class KoiGame extends Game {
     this.sync();
   }
 
-  drawKoi(ctx, f) {
+  // the smooth middle line of a fish, with its swimming sway (more towards the tail), and both edges of its body
+  shape(f) {
     const sp = f.spine;
+    const n = sp.length;
     const len = f.k.size * 1.25;
-    const w = len * 0.2;
-    const pts = sp.map((p, i) => {
-      const t = i / (sp.length - 1);
-      const sway = Math.sin(f.wig - t * 3) * t * w * 0.5;
-      const a = i === 0 ? f.a : Math.atan2(sp[i - 1].y - p.y, sp[i - 1].x - p.x);
-      return { x: p.x - Math.sin(a) * sway, y: p.y + Math.cos(a) * sway, a, t };
-    });
-    const width = (t) => w * (t < 0.25 ? 0.75 + t : 1 - (t - 0.25) * 1.15);
-    // shadow on the pond floor
-    ctx.save();
-    ctx.translate(6, 8);
-    ctx.fillStyle = 'rgba(0,0,0,0.18)';
-    ctx.beginPath();
-    pts.forEach((p) => ctx.lineTo(p.x - Math.sin(p.a) * width(p.t), p.y + Math.cos(p.a) * width(p.t)));
-    for (let i = pts.length - 1; i >= 0; i--) ctx.lineTo(pts[i].x + Math.sin(pts[i].a) * width(pts[i].t), pts[i].y - Math.cos(pts[i].a) * width(pts[i].t));
-    ctx.fill();
-    ctx.restore();
-    // fins
-    const head = pts[1];
-    const fin = Math.sin(f.wig * 1.3) * 0.4;
-    for (const side of [-1, 1]) {
-      ctx.fillStyle = 'rgba(255,255,255,0.45)';
-      ctx.beginPath();
-      const fx = head.x - Math.sin(head.a) * w * 0.8 * side;
-      const fy = head.y + Math.cos(head.a) * w * 0.8 * side;
-      ctx.ellipse(fx, fy, w * 0.9, w * 0.4, head.a + side * (1.9 + fin), 0, TAU);
-      ctx.fill();
+    const w = len * 0.16;
+    const pts = [];
+    for (let j = 0; j <= N; j++) {
+      const t = j / N;
+      const fi = t * (n - 1);
+      const i0 = Math.min(n - 2, Math.floor(fi));
+      const k = fi - i0;
+      const a0 = sp[i0];
+      const a1 = sp[i0 + 1];
+      const dir = Math.atan2(a0.y - a1.y, a0.x - a1.x);
+      const sway = Math.sin(f.wig - t * 3.3) * t * t * w * 0.85;
+      pts.push({ x: a0.x + (a1.x - a0.x) * k - Math.sin(dir) * sway, y: a0.y + (a1.y - a0.y) * k + Math.cos(dir) * sway, t });
     }
-    const tail = pts[pts.length - 1];
-    ctx.fillStyle = 'rgba(255,255,255,0.4)';
+    for (let j = 0; j <= N; j++) {
+      const a = pts[Math.max(0, j - 1)];
+      const b = pts[Math.min(N, j + 1)];
+      const p = pts[j];
+      p.a = j === 0 ? f.a : Math.atan2(a.y - b.y, a.x - b.x);
+      p.hw = w * prof(p.t);
+      p.nx = -Math.sin(p.a);
+      p.ny = Math.cos(p.a);
+    }
+    return { pts, w, len };
+  }
+
+  // the outline of the body: round nose, down one side, across the tail end, back up the other side
+  bodyPath(ctx, pts, dx = 0, dy = 0) {
+    const L = pts.map((p) => [p.x + p.nx * p.hw + dx, p.y + p.ny * p.hw + dy]);
+    const R = pts.map((p) => [p.x - p.nx * p.hw + dx, p.y - p.ny * p.hw + dy]);
+    const h = pts[0];
     ctx.beginPath();
-    ctx.moveTo(tail.x, tail.y);
-    const ta = tail.a + Math.PI;
-    const tw = Math.sin(f.wig) * 0.5;
-    ctx.lineTo(tail.x + Math.cos(ta + 0.5 + tw) * w * 1.6, tail.y + Math.sin(ta + 0.5 + tw) * w * 1.6);
-    ctx.lineTo(tail.x + Math.cos(ta + tw) * w * 1.1, tail.y + Math.sin(ta + tw) * w * 1.1);
-    ctx.lineTo(tail.x + Math.cos(ta - 0.5 + tw) * w * 1.6, tail.y + Math.sin(ta - 0.5 + tw) * w * 1.6);
-    ctx.fill();
-    // body
-    ctx.save();
-    ctx.beginPath();
-    pts.forEach((p) => ctx.lineTo(p.x - Math.sin(p.a) * width(p.t), p.y + Math.cos(p.a) * width(p.t)));
-    for (let i = pts.length - 1; i >= 0; i--) ctx.lineTo(pts[i].x + Math.sin(pts[i].a) * width(pts[i].t), pts[i].y - Math.cos(pts[i].a) * width(pts[i].t));
+    ctx.arc(h.x + dx, h.y + dy, h.hw, h.a - Math.PI / 2, h.a + Math.PI / 2, false);
+    for (let j = 1; j < N; j++) ctx.quadraticCurveTo(L[j][0], L[j][1], (L[j][0] + L[j + 1][0]) / 2, (L[j][1] + L[j + 1][1]) / 2);
+    ctx.lineTo(L[N][0], L[N][1]);
+    ctx.lineTo(R[N][0], R[N][1]);
+    for (let j = N - 1; j >= 1; j--) ctx.quadraticCurveTo(R[j][0], R[j][1], (R[j][0] + R[j - 1][0]) / 2, (R[j][1] + R[j - 1][1]) / 2);
     ctx.closePath();
-    ctx.fillStyle = f.k.base;
+  }
+
+  // a see-through fin: a rounded fan from the body, with thin ribs
+  fin(ctx, x, y, ang, len, wide, col) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(ang);
+    ctx.beginPath();
+    ctx.moveTo(0, -wide * 0.35);
+    ctx.quadraticCurveTo(len * 0.55, -wide * 0.95, len, -wide * 0.15);
+    ctx.quadraticCurveTo(len * 1.05, wide * 0.45, len * 0.7, wide * 0.55);
+    ctx.quadraticCurveTo(len * 0.3, wide * 0.5, 0, wide * 0.3);
+    ctx.closePath();
+    ctx.fillStyle = col;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+    ctx.lineWidth = Math.max(0.5, len * 0.035);
+    for (let k = -2; k <= 2; k++) {
+      ctx.beginPath();
+      ctx.moveTo(0, k * wide * 0.08);
+      ctx.lineTo(len * 0.88, k * wide * 0.17 - wide * 0.05);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  drawKoi(ctx, f) {
+    const { pts, w } = this.shape(f);
+    const k = f.k;
+    const finCol = k.base === '#202028' ? 'rgba(60,60,72,0.62)' : k.metal ? 'rgba(255,240,200,0.5)' : 'rgba(255,250,240,0.48)';
+    // its shadow on the pond floor
+    ctx.fillStyle = 'rgba(0,20,24,0.22)';
+    this.bodyPath(ctx, pts, 5, 8);
+    ctx.fill();
+    // the tail: two soft lobes that trail behind and sway the most
+    const T = pts[N];
+    const back = T.a + Math.PI + Math.sin(f.wig - 3.6) * 0.32;
+    const tl = w * 1.75;
+    const spread = 0.62;
+    const at = (a, r) => [T.x + Math.cos(a) * r, T.y + Math.sin(a) * r];
+    const tip1 = at(back + spread, tl);
+    const tip2 = at(back - spread, tl);
+    const notch = at(back, tl * 0.58);
+    const c1 = at(back + spread * 1.25, tl * 0.55);
+    const c2 = at(back - spread * 1.25, tl * 0.55);
+    const m1 = at(back + spread * 0.45, tl * 0.95);
+    const m2 = at(back - spread * 0.45, tl * 0.95);
+    const tg = ctx.createLinearGradient(T.x, T.y, notch[0], notch[1]);
+    tg.addColorStop(0, k.base === '#202028' ? 'rgba(40,40,50,0.9)' : k.base);
+    tg.addColorStop(1, finCol);
+    ctx.beginPath();
+    ctx.moveTo(T.x + T.nx * T.hw * 0.9, T.y + T.ny * T.hw * 0.9);
+    ctx.quadraticCurveTo(c1[0], c1[1], tip1[0], tip1[1]);
+    ctx.quadraticCurveTo(m1[0], m1[1], notch[0], notch[1]);
+    ctx.quadraticCurveTo(m2[0], m2[1], tip2[0], tip2[1]);
+    ctx.quadraticCurveTo(c2[0], c2[1], T.x - T.nx * T.hw * 0.9, T.y - T.ny * T.hw * 0.9);
+    ctx.closePath();
+    ctx.fillStyle = tg;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.lineWidth = Math.max(0.5, w * 0.06);
+    for (let r = -3; r <= 3; r++) {
+      const e = at(back + r * spread * 0.3, tl * (0.62 + Math.abs(r) * 0.11));
+      ctx.beginPath();
+      ctx.moveTo(T.x, T.y);
+      ctx.lineTo(e[0], e[1]);
+      ctx.stroke();
+    }
+    // the two big front fins and two small back fins, paddling
+    const flap = Math.sin(f.wig * 1.25) * 0.28;
+    for (const side of [-1, 1]) {
+      const P = pts[5];
+      const Q = pts[12];
+      this.fin(ctx, P.x + P.nx * P.hw * 0.8 * side, P.y + P.ny * P.hw * 0.8 * side, P.a + Math.PI - side * (1.05 + flap * side), w * 1.25, w * 0.95, finCol);
+      this.fin(ctx, Q.x + Q.nx * Q.hw * 0.75 * side, Q.y + Q.ny * Q.hw * 0.75 * side, Q.a + Math.PI - side * (0.8 - flap * 0.5 * side), w * 0.7, w * 0.55, finCol);
+    }
+    // the body, with its own pattern
+    ctx.save();
+    this.bodyPath(ctx, pts);
+    if (k.metal) {
+      const h = pts[4];
+      const mg = ctx.createRadialGradient(h.x, h.y, 0, h.x, h.y, w * 6);
+      mg.addColorStop(0, '#ffffff');
+      mg.addColorStop(0.25, k.base);
+      mg.addColorStop(1, k.base);
+      ctx.fillStyle = mg;
+    } else ctx.fillStyle = k.base;
     ctx.fill();
     ctx.clip();
-    // its own pattern
-    for (const s of f.k.spots) {
-      const i = Math.min(pts.length - 1, Math.round(s.u * (pts.length - 1)));
-      const p = pts[i];
-      this.circle(p.x - Math.sin(p.a) * s.v * w, p.y + Math.cos(p.a) * s.v * w, s.r * w * 1.6, s.c);
+    for (const s of k.spots) {
+      const p = pts[Math.round(clamp(s.u, 0, 1) * N)];
+      const cx = p.x + p.nx * s.v * p.hw;
+      const cy = p.y + p.ny * s.v * p.hw;
+      ctx.fillStyle = s.c;
+      ctx.beginPath();
+      if (s.round) ctx.arc(cx, cy, s.r * w, 0, TAU);
+      else ctx.ellipse(cx, cy, s.r * w * 1.9, s.r * w * 1.2, p.a, 0, TAU);
+      ctx.fill();
     }
-    // a sheen along the back
-    ctx.strokeStyle = 'rgba(255,255,255,0.25)';
-    ctx.lineWidth = w * 0.4;
-    ctx.beginPath();
-    pts.slice(0, 7).forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+    // faint scales down the back
+    ctx.strokeStyle = k.base === '#202028' ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.07)';
+    ctx.lineWidth = Math.max(0.5, w * 0.06);
+    for (let j = 5; j < N - 3; j += 2) {
+      const p = pts[j];
+      for (const v of [-0.5, 0, 0.5]) {
+        const x = p.x + p.nx * v * p.hw;
+        const y = p.y + p.ny * v * p.hw;
+        ctx.beginPath();
+        ctx.arc(x, y, w * 0.2, p.a + Math.PI * 0.55, p.a + Math.PI * 1.45);
+        ctx.stroke();
+      }
+    }
+    // round shading at the edges, a shine along the back, and the ridge of the back fin
+    this.bodyPath(ctx, pts);
+    ctx.strokeStyle = 'rgba(0,0,0,0.2)';
+    ctx.lineWidth = w * 0.7;
     ctx.stroke();
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = k.metal ? 'rgba(255,255,255,0.45)' : 'rgba(255,255,255,0.26)';
+    ctx.lineWidth = w * 0.5;
+    ctx.beginPath();
+    for (let j = 2; j <= 15; j++) (j === 2 ? ctx.moveTo : ctx.lineTo).call(ctx, pts[j].x - pts[j].nx * w * 0.12, pts[j].y - pts[j].ny * w * 0.12);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(0,0,0,0.12)';
+    ctx.lineWidth = w * 0.16;
+    ctx.beginPath();
+    for (let j = 7; j <= 14; j++) (j === 7 ? ctx.moveTo : ctx.lineTo).call(ctx, pts[j].x, pts[j].y);
+    ctx.stroke();
+    ctx.lineCap = 'butt';
     ctx.restore();
-    // eyes
-    const e = pts[0];
-    for (const side of [-1, 1]) this.circle(e.x - Math.sin(e.a) * w * 0.5 * side + Math.cos(e.a) * -1, e.y + Math.cos(e.a) * w * 0.5 * side + Math.sin(e.a) * -1, Math.max(1.2, w * 0.13), '#141414');
+    // the head: two eyes on the sides, nostrils, and little whiskers
+    const h = pts[1];
+    const er = Math.max(1.1, w * 0.17);
+    for (const side of [-1, 1]) {
+      const ex = h.x + h.nx * h.hw * 0.72 * side;
+      const ey = h.y + h.ny * h.hw * 0.72 * side;
+      this.circle(ex, ey, er, '#f2ead8');
+      this.circle(ex + Math.cos(h.a) * er * 0.25, ey + Math.sin(h.a) * er * 0.25, er * 0.62, '#141418');
+      if (w > 6) this.circle(ex + Math.cos(h.a) * er * 0.4 - h.nx * er * 0.2, ey + Math.sin(h.a) * er * 0.4 - h.ny * er * 0.2, er * 0.22, 'rgba(255,255,255,0.8)');
+    }
+    const nose = pts[0];
+    const tipX = nose.x + Math.cos(nose.a) * nose.hw * 0.92;
+    const tipY = nose.y + Math.sin(nose.a) * nose.hw * 0.92;
+    ctx.strokeStyle = k.base === '#202028' ? 'rgba(200,200,210,0.6)' : 'rgba(120,70,40,0.55)';
+    ctx.lineWidth = Math.max(0.6, w * 0.07);
+    ctx.lineCap = 'round';
+    for (const side of [-1, 1]) {
+      const sx = tipX + nose.nx * nose.hw * 0.4 * side;
+      const sy = tipY + nose.ny * nose.hw * 0.4 * side;
+      const wig = Math.sin(f.wig * 0.7 + side) * 0.15;
+      const ba = nose.a + side * (1.25 + wig);
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.quadraticCurveTo(sx + Math.cos(nose.a) * w * 0.18, sy + Math.sin(nose.a) * w * 0.18, sx + Math.cos(ba) * w * 0.3, sy + Math.sin(ba) * w * 0.3);
+      ctx.stroke();
+    }
+    ctx.lineCap = 'butt';
   }
 
   draw(ctx) {

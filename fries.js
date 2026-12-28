@@ -7,7 +7,9 @@
 // night some customers aren't human: glowing eyes, a third eye, a smile far too wide.
 // Look closely at the window and hit the red emergency button on them before they climb in. The power goes out and has
 // to be fixed at the box out back, something eats your potatoes, and something waits in the dark behind the shop.
-// Survive five nights, or find the key hidden in the potato mountain and escape through the basement hatch.
+// Survive five nights. A key hidden in the potato mountain opens the hatch in the kitchen floor: down there is a basement
+// with a cold store of potatoes that refills every morning, a backup generator for power cuts, an old safe whose code is
+// split across three notes, and a tunnel that is a way out for good.
 import { Game, TAU, clamp, lerp, rand, pick, dist, shuffle, roundRectPath, seeded } from './kit.js';
 import { short, Stick, keyVec, slide, shopCard } from './sim.js';
 import { RINGS, SHAKE } from './art-food.js';
@@ -149,6 +151,19 @@ const WORDS = ['One', 'Two', 'Three', 'Four'];
 const WIRES = ['#ff4a4a', '#4a8aff', '#ffd84a', '#4ae07a'];
 const PEEL = { x: 24, y: 150, w: 312, h: 330 };
 const PUZ = { x: 30, y: 160, w: 300, h: 310 };
+// the basement under the kitchen hatch: its own room, drawn on its own screen
+const BB = { x: -100, y: -100, w: 560, h: 840 }; // the part of it painted once into a picture
+const B_LADDER = { x: 180, y: 140 }; // where you stand at the foot of the ladder
+const B_BINS = { x: 16, y: 138, w: 66, h: 156 };
+const B_SAFE = { x: 284, y: 128, w: 58, h: 64 };
+const B_GEN = { x: 270, y: 300, w: 72, h: 58 };
+const B_TUN = { x: -6, y: 422, w: 44, h: 86 };
+const B_BARREL = { x: 287, y: 452, w: 34, h: 34 };
+const B_BULB = { x: 180, y: 300 };
+const B_NOTES = [{ x: 122, y: 72, sx: 122, sy: 138, wall: true, rot: -0.07 }, { x: 112, y: 326, rot: 0.35 }, { x: 132, y: 436, rot: -0.4 }];
+const B_SOLIDS = [B_BINS, B_SAFE, B_GEN, B_BARREL, { x: 164, y: 40, w: 32, h: 86 }];
+const SAFEP = { x: 34, y: 150, w: 292, h: 330 };
+const DIM = 'rgba(60,40,30,0.85)';
 
 const IRIS = ['#6a4022', '#3a6ab0', '#4a8a4a', '#8a6a2a', '#3a2a20', '#5a7a8a'];
 
@@ -284,6 +299,19 @@ export default class FryGame extends Game {
     this.digs = 0;
     this.hasKey = false;
     this.keyPity = 0;
+    this.hatchOpen = false;
+    this.below = false;
+    this.bp = null;
+    this.cold = 40; // potatoes in the basement's cold store
+    this.code = [0, 1, 2].map(() => Math.floor(Math.random() * 10)); // the old safe's numbers
+    this.notes = [false, false, false]; // which of the three notes you've read
+    this.safeOpen = false;
+    this.dial = null;
+    this.dialLast = null;
+    this.genNight = 0; // the night the generator was last used (it has fuel for one start a night)
+    this.pulls = 0;
+    this.pullT = 0;
+    this.genRun = 0;
     this.peelT = 0;
     this.act = null;
     this.banner = null;
@@ -341,7 +369,7 @@ export default class FryGame extends Game {
       kicker: 'Brain',
       title: 'Fry Night',
       steps: [
-        '<b>Drag anywhere</b> to walk. Go out the back door and dig potatoes from the <b>potato mountain</b>, then carry them to the <b>peeler</b>.',
+        '<b>Drag anywhere</b> to walk. Go out the back door and dig potatoes from the <b>potato mountain</b>, then carry them to the <b>peeler</b>. Somewhere in the pile is a <b>key</b> to the hatch in the kitchen floor…',
         'Peel off every spot, fry them, and serve the cars at the <b>drive-through window</b>. Spend coins at the shop board: an auto peeler, an auto cooker, robots and more.',
         'At night <b>some customers aren’t human</b>. Check every driver at the window and hit the red <b>emergency button</b> on them. Fix the power when it goes out, and don’t stay out back in the dark for long…',
         'Buy a <b>soda fountain</b>, an <b>onion ring fryer</b> and a <b>milkshake mixer</b> to sell more. Then customers order mixes, like fries and a soda.',
@@ -484,7 +512,9 @@ export default class FryGame extends Game {
     this.sfx.warn();
     const fresh = NEW_SIGNS[this.n - 1];
     const titles = ['Your first night', 'Night two', 'Night three', 'Night four', 'The last night'];
-    const extra = this.n >= 3 ? ' Some say a <b>key</b> is buried deep in the potato mountain…' : '';
+    const extra = !this.hatchOpen && !this.hasKey && this.n >= 2
+      ? ' Some say a <b>key</b> is hidden in the potato mountain. It opens the hatch in the kitchen floor…'
+      : this.hatchOpen && !this.safeOpen ? ' Down in the basement, the old safe is still locked…' : '';
     this.env.overlay.show({
       kicker: `Night ${this.n} of ${NIGHTS} · 8:00 PM`,
       title: titles[this.n - 1],
@@ -504,7 +534,10 @@ export default class FryGame extends Game {
     this.keys.clear();
     this.power = true;
     this.wires = null;
+    this.dial = null;
     this.muncher = null;
+    this.pulls = 0;
+    this.cold = Math.min(60, this.cold + 12); // somebody refills the basement's bins every morning
     for (const r of this.robots) r.stuck = false;
     // the night's strange customers are gone with the dark
     this.queue = this.queue.filter((c) => !c.tell);
@@ -528,7 +561,8 @@ export default class FryGame extends Game {
     this.phase = 'day';
     this.phaseT = 0;
     this.hudSet();
-    this.banner = { title: `Day ${this.n}`, sub: 'The sun’s up. Back to work!', t: 2.6 };
+    const psst = this.n === 2 && !this.hasKey && !this.hatchOpen;
+    this.banner = { title: `Day ${this.n}`, sub: psst ? 'Psst… something is hidden in the potato pile' : 'The sun’s up. Back to work!', t: psst ? 3.4 : 2.6 };
     this.state = 'play';
   }
 
@@ -537,17 +571,19 @@ export default class FryGame extends Game {
     this.state = 'over';
     this.peel = null;
     this.wires = null;
+    this.dial = null;
     const won = kind !== 'lost';
     const nights = kind === 'survived' ? NIGHTS : this.n - 1;
     const rec = { nights, coins: this.earned, won, escaped: kind === 'escaped' };
-    // (surviving all five nights beats escaping early; more nights beat fewer; then coins)
-    const score = (r) => (r.won ? 1e9 : 0) + (r.nights ?? r.night ?? 0) * 1e7 + (r.coins || 0);
+    // (surviving all five nights beats everything; then more nights beat fewer, escaping beats losing on the same night,
+    // then coins)
+    const score = (r) => (r.won && !r.escaped ? 1e9 : 0) + (r.nights ?? r.night ?? 0) * 1e7 + (r.escaped ? 5e6 : 0) + (r.coins || 0);
     const isBest = this.saveBest(rec, (o, nw) => score(nw) > score(o));
     if (won) {
       this.sfx.win();
       this.fx.burst(180, 260, { count: 60, colors: ['#ffd84a', '#ff9a4a', '#ffffff'], speed: 280, life: 1.2, size: 4 });
     } else this.sfx.lose();
-    const titles = { survived: 'You made it through five nights', escaped: 'You escaped through the basement!', lost: 'The shop is closed for good' };
+    const titles = { survived: 'You made it through five nights', escaped: 'You escaped through the tunnel!', lost: 'The shop is closed for good' };
     this.gameOver({
       kicker: kind === 'survived' ? 'Sunrise!' : kind === 'escaped' ? 'The secret way out' : `${this.phase === 'night' ? 'Night' : 'Day'} ${this.n}`,
       title: titles[kind],
@@ -573,19 +609,23 @@ export default class FryGame extends Game {
       this.wireDown(q);
       return;
     }
+    if (this.dial) {
+      this.dialDown(q);
+      return;
+    }
     const m = this.muncher;
-    if (m && dist(q.x, q.y + this.camY, m.x, m.y) < 30) {
+    if (!this.below && m && dist(q.x, q.y + this.camY, m.x, m.y) < 30) {
       this.shoo();
       return;
     }
-    if (this.nearMountain() && this.p.carry < this.cap()) this.dig();
+    if (!this.below && this.nearMountain() && this.p.carry < this.cap()) this.dig();
     this.stick.down(q);
   }
 
   move(q) {
     if (this.peel) this.peelMove(q);
     else if (this.wires) this.wires.at = q;
-    else this.stick.move(q);
+    else if (!this.dial) this.stick.move(q);
   }
 
   up(q) {
@@ -595,10 +635,11 @@ export default class FryGame extends Game {
   }
 
   key(e) {
-    if (e.code === 'Space' && this.act && this.act.fn && !this.peel && !this.wires) this.act.fn();
+    if (e.code === 'Space' && this.act && this.act.fn && !this.peel && !this.wires && !this.dial) this.act.fn();
     if (e.code === 'Escape') {
       this.peel = null;
       this.wires = null;
+      this.dial = null;
     }
   }
 
@@ -622,6 +663,9 @@ export default class FryGame extends Game {
     }
     for (const f of this.fly) f.t += dt * 2.2;
     this.fly = this.fly.filter((f) => f.t < 1);
+    this.genRun = Math.max(0, this.genRun - dt);
+    this.pullT = Math.max(0, this.pullT - dt);
+    if (this.dial) this.dial.bad = Math.max(0, this.dial.bad - dt);
     this.updatePeelPanel(dt);
     if (this.state !== 'play') {
       this.follow(dt);
@@ -650,10 +694,12 @@ export default class FryGame extends Game {
         }
       }
     }
-    if (this.peel || this.wires) {
+    if (this.peel || this.wires || this.dial) {
       this.p.moving = false;
+      if (this.bp) this.bp.moving = false;
       this.stick.up();
-    } else this.movePlayer(dt);
+    } else if (this.below) this.moveBelow(dt);
+    else this.movePlayer(dt);
     this.updateQueue(dt);
     this.updateKitchen(dt);
     this.updateRobots(dt);
@@ -667,7 +713,7 @@ export default class FryGame extends Game {
   }
 
   showButtons() {
-    const play = this.state === 'play' && !this.peel && !this.wires;
+    const play = this.state === 'play' && !this.peel && !this.wires && !this.dial;
     const a = this.btn('act');
     a.hidden = !(play && this.act);
     if (this.act) {
@@ -760,15 +806,15 @@ export default class FryGame extends Game {
     this.lastDig = this.t;
     this.digs++;
     this.burstAt(p.x, p.y + 16, { count: 6, colors: ['#b8864a', '#7a5a34', '#d8a868'], speed: 90, life: 0.4, size: 3 });
-    if (!this.hasKey && this.n >= 3 && this.phase === 'night') {
+    if (!this.hasKey && !this.hatchOpen && this.n >= 2) {
       this.keyPity++;
-      if (Math.random() < 0.03 || this.keyPity >= 45) {
+      if (Math.random() < 0.04 || this.keyPity >= 35) {
         this.hasKey = true;
         this.sfx.unlock();
         this.env.haptic('success');
         this.float(p.x, p.y - 50, '🗝️ A KEY!', '#ffe070', 18);
         this.burstAt(p.x, p.y, { count: 30, colors: ['#ffd84a', '#ffffff'], speed: 200, life: 0.8, size: 3.5 });
-        this.env.toast('There was a key inside a potato! It must open the basement hatch in the kitchen.');
+        this.env.toast('There was a key inside the potato pile! It must open the hatch in the kitchen floor.');
         return;
       }
     }
@@ -788,6 +834,10 @@ export default class FryGame extends Game {
 
   // what the big button at the bottom does right now
   findAct() {
+    if (this.below) {
+      this.findActBelow();
+      return;
+    }
     const p = this.p;
     const set = (label, fn, color) => {
       this.act = { label, fn, color };
@@ -832,8 +882,9 @@ export default class FryGame extends Game {
     }
     if (dist(p.x, p.y, 282, 443) < 32) return set('🛒 Shop', () => this.openShop(), '#c8843a');
     if (dist(p.x, p.y, HATCH.x + HATCH.w / 2, HATCH.y + HATCH.h / 2) < 30) {
-      if (this.hasKey) return set('🗝️ Unlock hatch', () => this.escape(), '#c8a030');
-      return set('🔒 Locked hatch', () => this.env.toast('It’s locked tight. Maybe the key is buried somewhere…'), 'rgba(60,40,30,0.85)');
+      if (this.hatchOpen) return set('⬇ Climb down', () => this.goDown(), '#8a5e34');
+      if (this.hasKey) return set('🗝️ Unlock the hatch', () => this.unlockHatch(), '#c8a030');
+      return set('🔒 Locked hatch', () => this.env.toast('It’s locked tight. Maybe a key is hidden in the potato pile out back…'), DIM);
     }
     if (!this.power && dist(p.x, p.y, POWER.x + 13, POWER.y + 48) < 36) return set('🔧 Fix the power', () => this.openWires(), '#d8a020');
     for (const r of this.robots) if (r.stuck && dist(p.x, p.y, r.x, r.y) < 44) return set('🔧 Fix the robot', () => this.fixRobot(r), '#d8a020');
@@ -1153,11 +1204,216 @@ export default class FryGame extends Game {
   }
 
   escape() {
-    if (!this.hasKey || this.state !== 'play') return;
+    if (this.state === 'over') return;
     this.sfx.unlock();
     this.env.haptic('success');
-    this.burstAt(HATCH.x + 23, HATCH.y + 17, { count: 40, colors: ['#ffd84a', '#ffffff', '#c8843a'], speed: 220, life: 1, size: 4 });
+    this.fx.burst(B_TUN.x + 30, B_TUN.y + 44, { count: 40, colors: ['#ffd84a', '#ffffff', '#c8843a'], speed: 220, life: 1, size: 4 });
     this.finish('escaped');
+  }
+
+  /* ---------- the basement ---------- */
+
+  unlockHatch() {
+    if (!this.hasKey || this.state !== 'play') return;
+    this.hasKey = false;
+    this.hatchOpen = true;
+    this.sfx.unlock();
+    this.env.haptic('success');
+    this.burstAt(HATCH.x + 23, HATCH.y + 17, { count: 30, colors: ['#ffd84a', '#ffffff', '#c8843a'], speed: 200, life: 0.9, size: 3.5 });
+    this.float(HATCH.x + 23, HATCH.y - 24, 'Unlocked!', '#ffe070', 15);
+    this.env.toast('The hatch is open! A ladder goes down into a basement.');
+  }
+
+  goDown() {
+    if (!this.hatchOpen || this.state !== 'play') return;
+    this.below = true;
+    this.p.moving = false;
+    this.bp = { x: B_LADDER.x, y: B_LADDER.y, face: this.p.face, bob: 0, moving: false, stun: 0, carry: this.p.carry };
+    this.stick.up();
+    this.sfx.scoop();
+    if (!this.told.basement) {
+      this.told.basement = true;
+      this.banner = { title: 'The basement', sub: 'Cold potatoes, an old safe and three notes…', t: 3.4 };
+    }
+  }
+
+  goUp() {
+    this.below = false;
+    this.dial = null;
+    this.stick.up();
+    this.camY = clamp(this.p.y - 360, 0, WH - 640);
+    this.sfx.scoop();
+  }
+
+  moveBelow(dt) {
+    const b = this.bp;
+    const v = this.stick.vec() || keyVec(this.keys);
+    b.moving = !!v;
+    const spd = v ? this.speed() * v.mag : 0;
+    const nx = clamp(b.x + (v ? v.x * spd * dt : 0), 26, 334);
+    const ny = clamp(b.y + (v ? v.y * spd * dt : 0), 134, 548);
+    slide(b, nx, ny, 11, B_SOLIDS);
+    if (v) {
+      if (Math.abs(v.x) > 0.25) b.face = v.x > 0 ? 1 : -1;
+      b.bob += dt * (6 + spd / 28);
+    }
+  }
+
+  findActBelow() {
+    const b = this.bp;
+    const set = (label, fn, color) => {
+      this.act = { label, fn, color };
+    };
+    this.act = null;
+    const near = (x, y, r) => dist(b.x, b.y, x, y) < r;
+    if (near(B_LADDER.x, B_LADDER.y, 30)) return set('⬆ Climb up', () => this.goUp(), '#8a5e34');
+    for (let i = 0; i < 3; i++) {
+      const n = B_NOTES[i];
+      if (near(n.sx ?? n.x, n.sy ?? n.y, 26)) return set(this.notes[i] ? '📜 Read the note again' : '📜 Read the note', () => this.readNote(i), '#9a7440');
+    }
+    if (near(108, 216, 36)) {
+      if (this.cold <= 0) return set('The bins are empty', null, DIM);
+      if (this.p.carry >= this.cap()) return set('Your hands are full', null, DIM);
+      return set(`🥔 Grab potatoes (${this.cold})`, () => this.grab(), '#a8743a');
+    }
+    if (near(260, 166, 34)) {
+      if (this.safeOpen) return set('The safe is empty', null, DIM);
+      return set('🔒 Try the old safe', () => this.openDial(), '#5a6e6a');
+    }
+    if (near(246, 330, 36)) {
+      if (this.power) return set('Generator: for power cuts', null, DIM);
+      if (this.genNight === this.n) return set('No fuel left tonight', null, DIM);
+      return set(`⚙️ Pull the cord (${this.pulls}/3)`, () => this.pullCord(), '#d8a020');
+    }
+    if (near(58, 464, 34)) return set('🚪 Crawl into the tunnel', () => this.askTunnel(), '#5a4a6a');
+  }
+
+  // a floating word in the basement (the shop's own floats stay upstairs)
+  bfloat(x, y, txt, color = '#ffe070', size = 13) {
+    this.floats.push({ x, y, txt, color, size, t: 1.1, scr: false, under: true });
+  }
+
+  grab() {
+    const take = Math.min(this.cold, this.cap() - this.p.carry);
+    if (take <= 0) return;
+    this.cold -= take;
+    this.p.carry += take;
+    this.sfx.dig(this.digs++);
+    this.env.haptic('light');
+    this.bfloat(this.bp.x, this.bp.y - 56, `+${take} 🥔`, '#ffe8b0', 14);
+    this.tell('cold', 'Carry them up the ladder to the peeler. The bins fill up again every morning.');
+  }
+
+  codeText() {
+    return this.code.map((d, i) => (this.notes[i] ? d : '?')).join(' ');
+  }
+
+  readNote(i) {
+    if (this.state !== 'play') return;
+    this.notes[i] = true;
+    this.state = 'brief';
+    this.stick.up();
+    this.sfx.scribble();
+    const d = this.code[i];
+    const note = [
+      { kicker: 'A note pinned by the ladder', title: 'To whoever finds my key', text: `The basement is yours now. Keep the bins full and the lights on, and don’t trust a smile that’s too wide. My savings are in the safe. Its <b>first number is ${d}</b>.` },
+      { kicker: 'A note by the potato bins', title: 'They fill up by themselves', text: `Every morning these bins are full again, and I have never once seen who fills them. I stopped asking. The safe’s <b>second number is ${d}</b>.` },
+      { kicker: 'A note by the tunnel', title: 'For the worst night', text: `I dug this tunnel for the night I couldn’t take it any more. It comes out far past the mountain. Crawl in and you won’t come back to the shop. The safe’s <b>last number is ${d}</b>.` },
+    ][i];
+    this.env.overlay.show({
+      ...note,
+      stats: [['Safe code so far', this.codeText()]],
+      buttons: [{ label: 'Put it back', primary: true, action: () => this.go() }],
+    });
+  }
+
+  openDial() {
+    if (this.safeOpen || this.state !== 'play') return;
+    this.dial = { d: this.dialLast ? this.dialLast.slice() : [0, 0, 0], bad: 0 };
+    this.stick.up();
+    this.sfx.ui();
+  }
+
+  dialDown(q) {
+    const P = SAFEP;
+    const dl = this.dial;
+    if (q.x > P.x + P.w - 52 && q.y < P.y + 44 && q.y > P.y) {
+      this.dialLast = dl.d.slice();
+      this.dial = null;
+      this.sfx.back();
+      return;
+    }
+    // the arrow above a number (or the number itself) counts up, the arrow below counts down
+    for (let i = 0; i < 3 && q.y > 236 && q.y < 394; i++) {
+      if (Math.abs(q.x - (100 + i * 80)) > 36) continue;
+      dl.d[i] = (dl.d[i] + (q.y < 342 ? 1 : 9)) % 10;
+      this.sfx.tick(true);
+      this.env.haptic('light');
+      return;
+    }
+    if (q.x > 106 && q.x < 254 && q.y > 406 && q.y < 460) this.trySafe();
+  }
+
+  trySafe() {
+    const dl = this.dial;
+    if (!dl.d.every((v, i) => v === this.code[i])) {
+      dl.bad = 1.2;
+      this.sfx.wrong();
+      this.shake.add(3);
+      this.env.haptic('error');
+      return;
+    }
+    this.dial = null;
+    this.safeOpen = true;
+    this.sfx.trophy();
+    this.env.haptic('success');
+    this.gain(300);
+    const heart = this.hearts < 5;
+    if (heart) this.hearts++;
+    this.sync();
+    this.fx.burst(B_SAFE.x + 29, B_SAFE.y + 32, { count: 40, colors: ['#ffd84a', '#ffffff'], speed: 220, life: 1, size: 3.5 });
+    this.bfloat(B_SAFE.x + 20, B_SAFE.y - 6, '+🪙300', '#ffe070', 16);
+    if (heart) this.bfloat(B_SAFE.x + 20, B_SAFE.y + 16, '+1 ♥', '#ff8a9a', 15);
+    this.env.toast(heart ? 'The safe swung open! The old owner’s savings: 300 coins, and a lucky charm (+1 heart).' : 'The safe swung open! The old owner’s savings: 300 coins.');
+  }
+
+  pullCord() {
+    if (this.power || this.genNight === this.n || this.state !== 'play') return;
+    this.pulls++;
+    this.pullT = 0.35;
+    this.shake.add(2);
+    this.env.haptic('medium');
+    if (this.pulls < 3) {
+      this.genRun = 0.35;
+      this.sfx.squish();
+      this.bfloat(B_GEN.x + 30, B_GEN.y - 8, this.pulls === 1 ? 'Put… put…' : 'Put-put-put…', '#e8e0d0', 12);
+      return;
+    }
+    this.pulls = 0;
+    this.genNight = this.n;
+    this.power = true;
+    this.wires = null;
+    this.genRun = 6;
+    this.sfx.powerup();
+    this.env.haptic('success');
+    this.bfloat(B_GEN.x + 30, B_GEN.y - 10, 'Power on!', '#9af0b0', 15);
+    this.env.toast('The generator roared to life. The power is back on!');
+  }
+
+  askTunnel() {
+    if (this.state !== 'play') return;
+    this.state = 'brief';
+    this.stick.up();
+    const nights = this.n - 1;
+    this.env.overlay.show({
+      kicker: 'The old tunnel',
+      title: 'Crawl in and leave?',
+      text: `It comes out far past the potato mountain. If you crawl in, you leave Fry Night for good and this run ends now, with ${nights} night${nights === 1 ? '' : 's'} survived. Surviving all ${NIGHTS} nights still scores higher.`,
+      buttons: [
+        { label: 'Crawl in', primary: true, action: () => this.escape() },
+        { label: 'Stay and keep working', action: () => this.go() },
+      ],
+    });
   }
 
   /* ---------- peeling ---------- */
@@ -1318,7 +1574,7 @@ export default class FryGame extends Game {
       this.power = false;
       this.sfx.buzzer();
       this.shake.add(3);
-      this.env.toast('⚡ The power went out! Fix it at the power box out back.');
+      this.env.toast(this.hatchOpen ? '⚡ The power went out! Fix the box out back, or start the generator in the basement.' : '⚡ The power went out! Fix it at the power box out back.');
     } else if (kind === 'munch' && !this.muncher) {
       this.muncher = { x: 70, y: 386, t: 0, eat: 0, bob: 0 };
       this.sfx.squish();
@@ -1884,10 +2140,16 @@ export default class FryGame extends Game {
   /* ---------- drawing ---------- */
 
   resized() {
-    this.bg = null; // repaint the background at the new sharpness
+    this.bg = null; // repaint the backgrounds at the new sharpness
+    this.bbg = null;
   }
 
   draw(ctx) {
+    if (this.below) {
+      this.drawBasement(ctx);
+      this.drawUI(ctx);
+      return;
+    }
     const night = this.phase === 'night';
     const cam = this.camY;
     this.fillScreen('#141018');
@@ -1921,7 +2183,7 @@ export default class FryGame extends Game {
       if (f.spud) spud(ctx, x, y, 7, 5, f.t * 9);
       else carton(ctx, x, y, 1.3);
     }
-    for (const f of this.floats) if (!f.scr) this.text(f.txt, f.x, f.y, { size: f.size, color: f.color, alpha: Math.min(1, f.t * 2), stroke: 'rgba(0,0,0,0.5)', lw: 3 });
+    for (const f of this.floats) if (!f.scr && !f.under) this.text(f.txt, f.x, f.y, { size: f.size, color: f.color, alpha: Math.min(1, f.t * 2), stroke: 'rgba(0,0,0,0.5)', lw: 3 });
     ctx.restore();
     this.drawUI(ctx);
   }
@@ -2857,8 +3119,11 @@ export default class FryGame extends Game {
     if (f.state !== 'ready') this.text('FRYER', F.x + F.w / 2, F.y - 7, { size: 8, color: 'rgba(90,50,30,0.6)' });
     // the hatch's lock, or the key that opens it
     const H = HATCH;
-    this.text(this.hasKey ? '🗝️' : '🔒', H.x + H.w / 2, H.y + H.h / 2, { size: 13 });
-    if (this.hasKey) this.circle(H.x + H.w / 2, H.y + H.h / 2, 26 + Math.sin(this.t * 4) * 3, null, 'rgba(255,216,74,0.7)', 2);
+    if (this.hatchOpen) this.drawOpenHatch(ctx);
+    else {
+      this.text(this.hasKey ? '🗝️' : '🔒', H.x + H.w / 2, H.y + H.h / 2, { size: 13 });
+      if (this.hasKey) this.circle(H.x + H.w / 2, H.y + H.h / 2, 26 + Math.sin(this.t * 4) * 3, null, 'rgba(255,216,74,0.7)', 2);
+    }
     this.drawStations(ctx);
     // the shutter
     if (this.shutT > 0) {
@@ -3332,12 +3597,15 @@ export default class FryGame extends Game {
     const chips = [];
     const unsure = c && c.atWin && this.shutT <= 0 && !atCounter && c.call === 'unsure' && this.crew.find((h) => h.job && h.job.kind === 'counter');
     if (unsure) chips.push({ txt: `🤔 ${unsure.name} isn’t sure about a driver ⬆`, col: 'rgba(160,30,30,0.85)' });
-    else if (c && c.atWin && this.shutT <= 0 && !atCounter && this.camY > 60) chips.push({ txt: '🚗 A car is at the window ⬆', col: this.phase === 'night' ? 'rgba(160,30,30,0.85)' : 'rgba(30,20,10,0.75)' });
-    if (!this.power) chips.push({ txt: '⚡ Power out! Fix the box out back ⬇', col: 'rgba(160,110,10,0.9)' });
-    if (this.muncher && Math.abs(this.muncher.y - p.y) > 300) chips.push({ txt: '🐀 Something’s eating your potatoes!', col: 'rgba(160,30,30,0.85)' });
+    else if (c && c.atWin && this.shutT <= 0 && !atCounter && (this.below || this.camY > 60)) chips.push({ txt: '🚗 A car is at the window ⬆', col: this.phase === 'night' ? 'rgba(160,30,30,0.85)' : 'rgba(30,20,10,0.75)' });
+    if (!this.power) {
+      const gen = this.below && this.genNight !== this.n;
+      chips.push({ txt: gen ? '⚡ Power out! Start the generator ⚙️' : this.below ? '⚡ Power out! Fix the box out back' : '⚡ Power out! Fix the box out back ⬇', col: 'rgba(160,110,10,0.9)' });
+    }
+    if (this.muncher && (this.below || Math.abs(this.muncher.y - p.y) > 300)) chips.push({ txt: '🐀 Something’s eating your potatoes!', col: 'rgba(160,30,30,0.85)' });
     // (stacked up from just above the big button, so they never cover the counter or the window)
     let cy = 512;
-    if (this.state === 'play' && !this.peel && !this.wires) {
+    if (this.state === 'play' && !this.peel && !this.wires && !this.dial) {
       for (const ch of chips) {
         this.panel(40, cy, 280, 28, 14, ch.col);
         this.text(ch.txt, 180, cy + 14, { size: 12 });
@@ -3353,7 +3621,7 @@ export default class FryGame extends Game {
       this.text(b.title, 180, 256, { size: 20, alpha: a });
       this.text(b.sub, 180, 280, { size: 12, color: '#ffe8b0', alpha: a });
     }
-    if (this.state === 'play' && !this.peel && !this.wires) this.stick.draw(this, 'rgba(255,240,220,0.55)');
+    if (this.state === 'play' && !this.peel && !this.wires && !this.dial) this.stick.draw(this, 'rgba(255,240,220,0.55)');
     if (this.state === 'play' && p.carry && !this.peel) {
       this.panel(W - 92, 612, 82, 24, 12, 'rgba(30,20,10,0.75)');
       this.text(`🥔 ${p.carry}/${this.cap()}`, W - 51, 624, { size: 12, color: '#ffe8b0' });
@@ -3363,6 +3631,7 @@ export default class FryGame extends Game {
   drawTop(ctx) {
     if (this.peel) this.drawPeel(ctx);
     if (this.wires) this.drawWires(ctx);
+    if (this.dial) this.drawDial(ctx);
     for (const f of this.floats) if (f.scr) this.text(f.txt, f.x, f.y, { size: f.size, color: f.color, alpha: Math.min(1, f.t * 2), stroke: 'rgba(0,0,0,0.5)', lw: 3 });
     if (this.lunge) this.drawLunge(ctx);
     if (this.flash > 0) {
@@ -3468,6 +3737,483 @@ export default class FryGame extends Game {
       this.panel(x + w - 50, ty(i) - 14, 40, 28, 6, '#1a1c22');
       this.circle(rx, ty(i), 12, WIRES[wz.right[i]], wz.conn.includes(i) ? '#ffffff' : 'rgba(0,0,0,0.4)', 2);
     }
+  }
+
+  /* ---------- the basement, drawn ---------- */
+
+  // the kitchen hatch once it's open: the lid up, and a ladder going down into the dark
+  drawOpenHatch(ctx) {
+    const H = HATCH;
+    ctx.fillStyle = '#0c0806';
+    ctx.fillRect(H.x + 2, H.y + 2, H.w - 4, H.h - 4);
+    if (this.power) {
+      const g = ctx.createRadialGradient(H.x + H.w / 2, H.y + H.h * 0.7, 2, H.x + H.w / 2, H.y + H.h * 0.7, 26);
+      g.addColorStop(0, 'rgba(255,190,110,0.35)');
+      g.addColorStop(1, 'rgba(255,190,110,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(H.x + 2, H.y + 2, H.w - 4, H.h - 4);
+    }
+    for (let k = 0; k < 4; k++) {
+      ctx.globalAlpha = 1 - k * 0.22;
+      ctx.fillStyle = '#9a6a3a';
+      ctx.fillRect(H.x + 13, H.y + 5 + k * 7, H.w - 26, 2.2);
+    }
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#8a5a30';
+    ctx.fillRect(H.x + 11, H.y + 2, 3, H.h - 6);
+    ctx.fillRect(H.x + H.w - 14, H.y + 2, 3, H.h - 6);
+    const dark = ctx.createLinearGradient(0, H.y, 0, H.y + H.h);
+    dark.addColorStop(0, 'rgba(12,8,6,0)');
+    dark.addColorStop(1, 'rgba(12,8,6,0.8)');
+    ctx.fillStyle = dark;
+    ctx.fillRect(H.x + 2, H.y + 2, H.w - 4, H.h - 4);
+    // the lid, swung up against its hinges
+    ctx.fillStyle = 'rgba(0,0,0,0.25)';
+    ctx.fillRect(H.x + 2, H.y - 4, H.w - 4, 6);
+    ctx.fillStyle = '#8a5e38';
+    ctx.beginPath();
+    ctx.moveTo(H.x, H.y + 1);
+    ctx.lineTo(H.x + H.w, H.y + 1);
+    ctx.lineTo(H.x + H.w - 4, H.y - 13);
+    ctx.lineTo(H.x + 4, H.y - 13);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,0.25)';
+    for (let k = 1; k < 3; k++) ctx.fillRect(H.x + 3, H.y + 1 - k * 4.7, H.w - 6, 1);
+    ctx.fillStyle = '#4a4a52';
+    ctx.fillRect(H.x + 7, H.y - 2, 4, 4);
+    ctx.fillRect(H.x + H.w - 11, H.y - 2, 4, 4);
+  }
+
+  paintBasement() {
+    const R = clamp((this.view.s || 1) * (this.view.dpr || 2), 1.5, 2.5);
+    const cv = document.createElement('canvas');
+    cv.width = Math.ceil(BB.w * R);
+    cv.height = Math.ceil(BB.h * R);
+    const c = cv.getContext('2d');
+    c.scale(R, R);
+    c.translate(-BB.x, -BB.y);
+    const keep = this.ctx;
+    this.ctx = c;
+    try {
+      this.paintCellar(c, seeded(20261228));
+    } finally {
+      this.ctx = keep;
+    }
+    return cv;
+  }
+
+  paintCellar(c, rnd) {
+    const X0 = BB.x;
+    const X1 = BB.x + BB.w;
+    const Y1 = BB.y + BB.h;
+    // the stone floor
+    c.fillStyle = '#2a211b';
+    c.fillRect(X0, 90, BB.w, Y1 - 90);
+    for (let row = 0, y = 96; y < 600; row++, y += 30) {
+      for (let x = X0 + (row % 2 ? -22 : 0); x < X1; x += 44) {
+        const v = rnd();
+        c.fillStyle = v < 0.33 ? '#4a3d33' : v < 0.66 ? '#52443a' : '#45392f';
+        c.beginPath();
+        roundRectPath(c, x + 1.5, y + 1.5, 41, 27, 5);
+        c.fill();
+        c.fillStyle = 'rgba(255,240,220,0.05)';
+        c.fillRect(x + 5, y + 3.5, 33, 2);
+        if (rnd() < 0.2) {
+          c.strokeStyle = 'rgba(20,14,10,0.45)';
+          c.lineWidth = 0.8;
+          c.beginPath();
+          const cx = x + 8 + rnd() * 26;
+          c.moveTo(cx, y + 4);
+          c.lineTo(cx + rnd() * 8 - 4, y + 12);
+          c.lineTo(cx + rnd() * 10 - 5, y + 24);
+          c.stroke();
+        }
+      }
+    }
+    // the back wall, brick
+    c.fillStyle = '#2a1a12';
+    c.fillRect(X0, BB.y, BB.w, 196);
+    for (let row = 0, y = BB.y; y < 96; row++, y += 13) {
+      for (let x = X0 + (row % 2 ? -13 : 0); x < X1; x += 26) {
+        const v = rnd();
+        c.fillStyle = v < 0.3 ? '#5e3c2c' : v < 0.6 ? '#684432' : v < 0.85 ? '#56382a' : '#704a36';
+        c.fillRect(x + 1, y + 1, 24, 11);
+      }
+    }
+    const fade = c.createLinearGradient(0, 84, 0, 126);
+    fade.addColorStop(0, 'rgba(0,0,0,0.55)');
+    fade.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = fade;
+    c.fillRect(X0, 84, BB.w, 42);
+    c.fillStyle = '#3a2a20';
+    c.fillRect(X0, 92, BB.w, 4);
+    // the side walls and the near wall
+    const wall = (x, y, w, h) => {
+      c.fillStyle = '#1e1612';
+      c.fillRect(x, y, w, h);
+    };
+    wall(X0, 92, 14 - X0, Y1 - 92);
+    wall(346, 92, X1 - 346, Y1 - 92);
+    wall(X0, 566, BB.w, Y1 - 566);
+    c.fillStyle = '#3e3026';
+    c.fillRect(12, 96, 4, 472);
+    c.fillRect(344, 96, 4, 472);
+    c.fillRect(12, 564, 336, 4);
+    for (const [x0, x1] of [[16, 40], [344, 320]]) {
+      const g = c.createLinearGradient(x0, 0, x1, 0);
+      g.addColorStop(0, 'rgba(0,0,0,0.35)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = g;
+      c.fillRect(Math.min(x0, x1), 96, 24, 468);
+    }
+    // the tunnel, dug into the left wall, half boarded up
+    const T = B_TUN;
+    c.fillStyle = '#3a2a1a';
+    c.beginPath();
+    c.ellipse(T.x + T.w + 8, T.y + T.h - 6, 22, 9, 0.2, 0, TAU);
+    c.fill();
+    c.fillStyle = '#5a4a3a';
+    c.beginPath();
+    c.moveTo(T.x - 4, T.y + T.h + 4);
+    c.lineTo(T.x - 4, T.y + 20);
+    c.quadraticCurveTo(T.x - 4, T.y - 4, T.x + T.w / 2, T.y - 4);
+    c.quadraticCurveTo(T.x + T.w + 4, T.y - 4, T.x + T.w + 4, T.y + 20);
+    c.lineTo(T.x + T.w + 4, T.y + T.h + 4);
+    c.closePath();
+    c.fill();
+    const hole = c.createLinearGradient(T.x + T.w, 0, T.x, 0);
+    hole.addColorStop(0, '#1a120c');
+    hole.addColorStop(1, '#050302');
+    c.fillStyle = hole;
+    c.beginPath();
+    c.moveTo(T.x, T.y + T.h);
+    c.lineTo(T.x, T.y + 22);
+    c.quadraticCurveTo(T.x, T.y + 2, T.x + T.w / 2, T.y + 2);
+    c.quadraticCurveTo(T.x + T.w, T.y + 2, T.x + T.w, T.y + 22);
+    c.lineTo(T.x + T.w, T.y + T.h);
+    c.closePath();
+    c.fill();
+    for (const [y, a, l] of [[T.y + 26, -0.25, 52], [T.y + 62, 0.3, 40]]) {
+      c.save();
+      c.translate(T.x + T.w / 2, y);
+      c.rotate(a);
+      c.fillStyle = 'rgba(0,0,0,0.35)';
+      c.fillRect(-l / 2 + 2, -2, l, 9);
+      c.fillStyle = '#7a5432';
+      c.fillRect(-l / 2, -5, l, 9);
+      c.fillStyle = 'rgba(0,0,0,0.25)';
+      c.fillRect(-l / 2, 0, l, 1);
+      this.circle(-l / 2 + 4, -0.5, 1.3, '#3a3a40');
+      c.restore();
+    }
+    // shelves on the back wall: jars, cans, rope and an old lantern
+    const shelf = (x0, x1) => {
+      c.fillStyle = '#4a3020';
+      c.fillRect(x0, 16, 4, 76);
+      c.fillRect(x1 - 4, 16, 4, 76);
+      for (const y of [44, 72]) {
+        c.fillStyle = 'rgba(0,0,0,0.3)';
+        c.fillRect(x0, y + 4, x1 - x0, 4);
+        c.fillStyle = '#8a6040';
+        c.fillRect(x0, y, x1 - x0, 5);
+      }
+    };
+    shelf(20, 100);
+    shelf(214, 342);
+    const jar = (x, y, col) => {
+      c.fillStyle = col;
+      c.beginPath();
+      roundRectPath(c, x - 5, y - 15, 10, 15, 3);
+      c.fill();
+      c.fillStyle = 'rgba(255,255,255,0.25)';
+      c.fillRect(x - 3, y - 12, 2, 8);
+      c.fillStyle = '#8a8a90';
+      c.fillRect(x - 5.5, y - 17, 11, 3);
+    };
+    [[30, 44, '#c88a3a'], [44, 44, '#8ab04a'], [58, 44, '#c85a4a'], [86, 44, '#d8b04a'], [34, 72, '#a8603a'], [62, 72, '#6a9a5a'], [76, 72, '#c88a3a']].forEach(([x, y, col]) => jar(x, y, col));
+    const can = (x, y, col) => {
+      c.fillStyle = col;
+      c.fillRect(x - 7, y - 14, 14, 14);
+      c.fillStyle = 'rgba(255,255,255,0.3)';
+      c.fillRect(x - 7, y - 14, 14, 2);
+      c.fillStyle = 'rgba(0,0,0,0.2)';
+      c.fillRect(x - 7, y - 6, 14, 3);
+    };
+    can(228, 44, '#5a7ab0');
+    can(246, 44, '#b05a4a');
+    can(312, 72, '#7a8a5a');
+    can(328, 72, '#5a7ab0');
+    for (let k = 0; k < 3; k++) this.circle(282, 62 - k * 1.5, 9 - k * 2.2, null, '#a8885a', 2.2);
+    this.panel(306, 28, 14, 16, 3, '#3a3a40');
+    this.circle(313, 36, 4, '#c8b890');
+    c.fillStyle = '#3a3a40';
+    c.fillRect(309, 24, 8, 4);
+    // the ladder up to the kitchen
+    c.fillStyle = 'rgba(0,0,0,0.3)';
+    c.fillRect(170, BB.y, 30, 230);
+    for (let y = BB.y + 8; y < 126; y += 14) {
+      c.fillStyle = '#9a6a3a';
+      c.fillRect(166, y, 28, 4);
+      c.fillStyle = 'rgba(0,0,0,0.25)';
+      c.fillRect(166, y + 3, 28, 1);
+    }
+    c.fillStyle = '#8a5a30';
+    c.fillRect(163, BB.y, 5, 228);
+    c.fillRect(192, BB.y, 5, 228);
+    c.fillStyle = 'rgba(255,230,190,0.15)';
+    c.fillRect(163, BB.y, 1.5, 228);
+    c.fillRect(192, BB.y, 1.5, 228);
+    // the cold store: two big wooden bins
+    for (const y of [B_BINS.y, B_BINS.y + 82]) {
+      const x = B_BINS.x;
+      c.fillStyle = 'rgba(0,0,0,0.3)';
+      c.fillRect(x + 4, y + 6, 66, 74);
+      this.panel(x, y, 66, 74, 4, '#7a5432', '#3a2614');
+      c.fillStyle = '#2a1c12';
+      c.fillRect(x + 5, y + 5, 56, 64);
+      c.fillStyle = 'rgba(0,0,0,0.25)';
+      for (let k = 1; k < 3; k++) c.fillRect(x, y + k * 24.5, 5, 1.2);
+    }
+    this.panel(B_BINS.x + 10, B_BINS.y - 13, 46, 12, 3, '#3a2a1e');
+    this.text('COLD STORE', B_BINS.x + 33, B_BINS.y - 7, { size: 6.5, color: '#e8dcc0' });
+    // an old barrel
+    const Bx = B_BARREL.x + 17;
+    const By = B_BARREL.y + 17;
+    this.circle(Bx + 3, By + 5, 18, 'rgba(0,0,0,0.3)');
+    this.circle(Bx, By, 17, '#7a5432', '#3a2614', 2);
+    this.circle(Bx, By, 13, null, '#5a5a62', 2.5);
+    c.strokeStyle = 'rgba(0,0,0,0.25)';
+    c.lineWidth = 1;
+    c.beginPath();
+    for (const k of [-6, 0, 6]) {
+      c.moveTo(Bx + k, By - 11);
+      c.lineTo(Bx + k, By + 11);
+    }
+    c.stroke();
+    // cobwebs in the far corners
+    c.strokeStyle = 'rgba(230,230,235,0.22)';
+    c.lineWidth = 0.7;
+    for (const [x, d] of [[16, 1], [344, -1]]) {
+      c.beginPath();
+      for (let k = 0; k <= 4; k++) {
+        const a = (k / 4) * (Math.PI / 2);
+        c.moveTo(x, 96);
+        c.lineTo(x + Math.cos(a) * 34 * d, 96 + Math.sin(a) * 34);
+      }
+      for (const r of [10, 19, 28]) {
+        for (let k = 0; k < 4; k++) {
+          const a0 = (k / 4) * (Math.PI / 2);
+          const a1 = ((k + 1) / 4) * (Math.PI / 2);
+          c.moveTo(x + Math.cos(a0) * r * d, 96 + Math.sin(a0) * r);
+          c.quadraticCurveTo(x + Math.cos((a0 + a1) / 2) * r * 0.8 * d, 96 + Math.sin((a0 + a1) / 2) * r * 0.8, x + Math.cos(a1) * r * d, 96 + Math.sin(a1) * r);
+        }
+      }
+      c.stroke();
+    }
+  }
+
+  drawBasement(ctx) {
+    if (!this.bbg) this.bbg = this.paintBasement();
+    this.fillScreen('#120d0a');
+    ctx.drawImage(this.bbg, BB.x, BB.y, BB.w, BB.h);
+    // the potatoes left in the bins
+    const n = Math.min(this.cold, 60);
+    for (let i = 0; i < n; i++) {
+      const j = i % 30;
+      const h = Math.sin(i * 12.9898) * 43758.5453;
+      const r = h - Math.floor(h);
+      const x = B_BINS.x + 11 + (j % 5) * 11 + (r - 0.5) * 3;
+      const y = B_BINS.y + (i < 30 ? 0 : 82) + 10 + Math.floor(j / 5) * 10 + (r - 0.5) * 2;
+      spud(ctx, x, y, 6.2, 4.6, r * 3 - 1.5, r < 0.33 ? '#c48c52' : r < 0.66 ? '#b8804a' : '#d09a5c');
+    }
+    this.drawSafe(ctx);
+    this.drawGen(ctx);
+    this.drawNotes(ctx);
+    const b = this.bp;
+    b.carry = this.p.carry;
+    this.drawPerson(ctx, b, CHEF, null);
+    this.drawCellarLight(ctx);
+    for (const f of this.floats) if (f.under) this.text(f.txt, f.x, f.y, { size: f.size, color: f.color, alpha: Math.min(1, f.t * 2), stroke: 'rgba(0,0,0,0.5)', lw: 3 });
+  }
+
+  drawSafe(ctx) {
+    const S = B_SAFE;
+    ctx.fillStyle = 'rgba(0,0,0,0.32)';
+    ctx.fillRect(S.x + 4, S.y + 8, S.w, S.h);
+    this.panel(S.x, S.y, S.w, S.h, 6, '#3e4c48', '#182220');
+    ctx.fillStyle = 'rgba(255,255,255,0.09)';
+    ctx.fillRect(S.x + 4, S.y + 3, S.w - 8, 8);
+    if (this.safeOpen) {
+      this.panel(S.x + 6, S.y + 14, S.w - 12, S.h - 20, 3, '#121816');
+      ctx.fillStyle = '#2a3430';
+      ctx.fillRect(S.x + 7, S.y + 32, S.w - 14, 2);
+      this.panel(S.x - 13, S.y + 12, 14, S.h - 16, 3, '#4a5a56', '#182220');
+      this.circle(S.x - 6, S.y + 34, 3.5, '#c8ccc4');
+    } else {
+      this.panel(S.x + 6, S.y + 14, S.w - 12, S.h - 20, 3, '#465652', '#24302c');
+      this.circle(S.x + 24, S.y + 40, 11, '#c8ccc4', '#2a3430', 2);
+      ctx.strokeStyle = '#4a524e';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let k = 0; k < 10; k++) {
+        const a = (k / 10) * TAU;
+        ctx.moveTo(S.x + 24 + Math.cos(a) * 8, S.y + 40 + Math.sin(a) * 8);
+        ctx.lineTo(S.x + 24 + Math.cos(a) * 10.5, S.y + 40 + Math.sin(a) * 10.5);
+      }
+      ctx.stroke();
+      this.circle(S.x + 24, S.y + 40, 4, '#6a726e');
+      ctx.strokeStyle = '#c8ccc4';
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(S.x + 45, S.y + 31);
+      ctx.lineTo(S.x + 45, S.y + 49);
+      ctx.stroke();
+      ctx.lineCap = 'butt';
+      this.circle(S.x + 45, S.y + 40, 3, '#8a928e');
+    }
+  }
+
+  drawGen(ctx) {
+    const G = B_GEN;
+    const run = this.genRun > 0 || (this.genNight === this.n && this.phase === 'night' && this.power);
+    const j = run ? Math.sin(this.t * 70) * 0.8 : 0;
+    ctx.fillStyle = 'rgba(0,0,0,0.32)';
+    ctx.fillRect(G.x + 4, G.y + 14, G.w, G.h - 8);
+    ctx.save();
+    ctx.translate(j, 0);
+    this.panel(G.x, G.y + 8, G.w, G.h - 8, 6, '#3a3a40', '#1a1a1e');
+    this.panel(G.x + 8, G.y + 20, 34, 32, 5, '#8a8e96', '#3a3c42');
+    ctx.fillStyle = 'rgba(0,0,0,0.25)';
+    for (let k = 0; k < 4; k++) ctx.fillRect(G.x + 12, G.y + 25 + k * 6.5, 26, 2);
+    this.panel(G.x + 34, G.y + 1, 34, 22, 8, '#d0442c', '#6a1a10');
+    ctx.fillStyle = 'rgba(255,255,255,0.25)';
+    ctx.fillRect(G.x + 40, G.y + 5, 18, 3);
+    this.circle(G.x + 60, G.y + 12, 3.5, '#e8e8e8', '#6a6a70', 1);
+    ctx.fillStyle = '#2a2a2e';
+    ctx.fillRect(G.x + G.w - 11, G.y + 24, 7, 24);
+    // the pull cord and its handle
+    const out = this.pullT > 0 ? 10 * (this.pullT / 0.35) : 0;
+    ctx.strokeStyle = '#1a1a1a';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(G.x + 10, G.y + 36);
+    ctx.lineTo(G.x - 6 - out, G.y + 41);
+    ctx.stroke();
+    this.panel(G.x - 13 - out, G.y + 34, 8, 15, 3, '#2a2a2e', '#111114');
+    const blink = !this.power && this.genNight !== this.n && Math.sin(this.t * 6) > 0;
+    this.circle(G.x + 52, G.y + 42, 3.5, run ? '#5af08a' : blink ? '#ff5a3a' : '#4a4a50');
+    ctx.restore();
+    if (run) {
+      for (let k = 0; k < 3; k++) {
+        const ph = (this.t * 0.9 + k / 3) % 1;
+        this.circle(G.x + G.w - 7 + Math.sin(ph * 6) * 3, G.y + 22 - ph * 36, 4 + ph * 7, `rgba(200,200,205,${0.28 * (1 - ph)})`);
+      }
+    }
+  }
+
+  drawNotes(ctx) {
+    B_NOTES.forEach((n, i) => {
+      ctx.save();
+      ctx.translate(n.x, n.y);
+      ctx.rotate(n.rot);
+      ctx.fillStyle = 'rgba(0,0,0,0.3)';
+      ctx.fillRect(-6, -7, 16, 19);
+      ctx.fillStyle = this.notes[i] ? '#d8cca8' : '#f3e8cc';
+      ctx.fillRect(-8, -9, 16, 19);
+      ctx.strokeStyle = 'rgba(60,40,20,0.55)';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      for (let k = 0; k < 4; k++) {
+        ctx.moveTo(-5, -4 + k * 4);
+        ctx.lineTo(k === 3 ? 1 : 5, -4 + k * 4);
+      }
+      ctx.stroke();
+      if (n.wall) this.circle(0, -7.5, 1.8, '#d83a2a');
+      ctx.restore();
+      if (!this.notes[i]) this.circle(n.x, n.y, 15 + Math.sin(this.t * 3 + i) * 2, null, 'rgba(255,230,150,0.5)', 1.5);
+    });
+  }
+
+  // the bulb when the power is on; only your own light when it's out. A little of the kitchen's light falls down the hatch.
+  drawCellarLight(ctx) {
+    const L = -this.ex - 4;
+    const T = -this.ey - 4;
+    const FW = this.W + this.ex * 2 + 8;
+    const FH = this.H + this.ey * 2 + 8;
+    const b = this.bp;
+    let g;
+    if (this.power) {
+      g = ctx.createRadialGradient(B_BULB.x, B_BULB.y, 50, B_BULB.x, B_BULB.y, 440);
+      g.addColorStop(0, 'rgba(10,6,4,0)');
+      g.addColorStop(1, 'rgba(10,6,4,0.7)');
+    } else {
+      const r0 = this.own.torch ? 70 : 38;
+      const r1 = this.own.torch ? 200 : 130;
+      g = ctx.createRadialGradient(b.x, b.y, r0, b.x, b.y, r1);
+      g.addColorStop(0, 'rgba(6,4,10,0)');
+      g.addColorStop(1, 'rgba(6,4,10,0.93)');
+    }
+    ctx.fillStyle = g;
+    ctx.fillRect(L, T, FW, FH);
+    const glow = (x, y, r, col) => {
+      const gg = ctx.createRadialGradient(x, y, 2, x, y, r);
+      gg.addColorStop(0, col);
+      gg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = gg;
+      ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    };
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    glow(180, 10, 90, this.power ? 'rgba(255,210,150,0.2)' : 'rgba(140,150,210,0.1)');
+    if (this.power) glow(B_BULB.x, B_BULB.y, 170, 'rgba(255,200,120,0.2)');
+    const G = B_GEN;
+    const run = this.genRun > 0 || (this.genNight === this.n && this.phase === 'night' && this.power);
+    if (run) glow(G.x + 52, G.y + 42, 22, 'rgba(90,240,140,0.35)');
+    else if (!this.power && this.genNight !== this.n) glow(G.x + 52, G.y + 42, 26, 'rgba(255,90,60,0.4)');
+    ctx.restore();
+    // the bulb itself
+    if (this.power) {
+      this.circle(B_BULB.x, B_BULB.y, 11, 'rgba(255,230,170,0.25)');
+      this.circle(B_BULB.x, B_BULB.y, 6, '#fff4d0', '#c8a060', 1.5);
+    } else this.circle(B_BULB.x, B_BULB.y, 6, '#4a4640', '#2a2620', 1.5);
+  }
+
+  drawDial(ctx) {
+    const dl = this.dial;
+    const { x, y, w, h } = SAFEP;
+    ctx.fillStyle = 'rgba(4,2,10,0.6)';
+    ctx.fillRect(-this.ex, -this.ey, this.W + this.ex * 2, this.H + this.ey * 2);
+    this.panel(x, y, w, h, 20, '#2c3634', '#8a9a90');
+    this.text('The old safe', 180, y + 26, { size: 15 });
+    this.text('Set the three numbers, then pull the handle', 180, y + 50, { size: 11, color: 'rgba(255,255,255,0.65)' });
+    this.text(`From the notes: ${this.codeText()}`, 180, y + 72, { size: 12, color: '#ffe8b0' });
+    this.panel(x + w - 46, y + 10, 34, 28, 10, 'rgba(255,255,255,0.15)');
+    this.text('✕', x + w - 29, y + 24, { size: 15 });
+    const tri = (cx, cy, up) => {
+      const k = up ? -1 : 1;
+      ctx.fillStyle = '#e8f0e0';
+      ctx.beginPath();
+      ctx.moveTo(cx - 11, cy - 6 * k);
+      ctx.lineTo(cx + 11, cy - 6 * k);
+      ctx.lineTo(cx, cy + 8 * k);
+      ctx.closePath();
+      ctx.fill();
+    };
+    const sx = dl.bad > 0 ? Math.sin(this.t * 60) * 3 * Math.min(1, dl.bad) : 0;
+    for (let i = 0; i < 3; i++) {
+      const cx = 100 + i * 80;
+      this.panel(cx - 30, 238, 60, 44, 12, 'rgba(255,255,255,0.1)');
+      tri(cx, 260, true);
+      this.panel(cx - 30, 288, 60, 52, 10, '#141a18', '#5a6a64');
+      this.text(String(dl.d[i]), cx + sx, 315, { size: 30, color: dl.bad > 0 ? '#ff9a8a' : '#e8f0e0' });
+      this.panel(cx - 30, 346, 60, 44, 12, 'rgba(255,255,255,0.1)');
+      tri(cx, 368, false);
+    }
+    const bad = dl.bad > 0;
+    this.panel(110, 410, 140, 46, 16, bad ? '#a83a2a' : '#c8a030');
+    this.text(bad ? 'Not the right code' : 'Pull the handle', 180, 433, { size: 14, color: bad ? '#ffffff' : '#2a1a06' });
   }
 
   drawLunge(ctx) {

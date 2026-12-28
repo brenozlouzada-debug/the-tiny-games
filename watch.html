@@ -70,7 +70,7 @@
     <span class="t"><b>Color Snap</b><span data-best="snap" data-hint="Tap the word's color">Tap the word's color</span></span>
   </button>
 
-  <div class="links"><a href="./?full">Phone version</a><a href="watch-test.html">Watch test</a></div>
+  <div class="links"><a href="./?full">Phone version</a><a href="watch-test.html">Watch test</a><a href="#" id="resetAll">Reset scores</a></div>
 </div>
 
 <div id="game">
@@ -952,6 +952,15 @@
       game.why = '';
       game.reset();
     }
+  });
+
+  $('resetAll').addEventListener('click', function (e) {
+    e.preventDefault();
+    if (!window.confirm('Reset the best scores of all six watch games? This can\u2019t be undone.')) return;
+    for (var g in GAMES) {
+      try { localStorage.removeItem('tinygames.watch.best.' + g); } catch (err) { /* ignore */ }
+    }
+    showBests();
   });
 
   if (!ctx) say('This watch cannot draw the games, sorry.');
