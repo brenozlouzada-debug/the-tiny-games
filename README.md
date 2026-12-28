@@ -1,6 +1,6 @@
 # The Tiny Games
 
-Fifty-seven pocket-sized games in one tiny web app. It's plain HTML, CSS and JavaScript, with no build step and no dependencies.
+Fifty-eight pocket-sized games in one tiny web app. It's plain HTML, CSS and JavaScript, with no build step and no dependencies.
 
 The menu sorts the games into nine topics: **Arcade**, **Puzzle**, **Sports**, **Brain**, **Relax**, **Music**, **Tactics**, **Reflex** and **Create** (tap **All** to see everything).
 
@@ -57,6 +57,7 @@ The menu sorts the games into nine topics: **Arcade**, **Puzzle**, **Sports**, *
 | **Paint Bot** | Brain. A programming game: build a program from blocks (Move, Hop, Left, Right and Loop), press Run, and a robot paints every square it moves onto. Make the painting match the picture exactly. Loops repeat the blocks inside them, and from level 8 a loop can go inside another loop. Programs short enough to need loops earn 3 stars. 12 levels. |
 | **Py Quest** | Brain. Learn Python, a real programming language, in ten tiny lessons: print, variables, math, strings, if/else, lists, for loops, while loops, functions and dictionaries. Each lesson starts with a short explanation and example code, then six challenges done with taps only: guess what the code prints, fill in the blank, tap the line with the bug, or put the lines in order. A wrong answer costs one of three hearts and comes back at the end of the lesson, with an explanation and what the program really prints. Fewer mistakes earn more stars. |
 | **Spider Desk** | Brain. Meet 22 real spiders in 3D, each at its true size, standing side by side on a long desk in a living room from the biggest leg span to the smallest: from the giant huntsman (30 cm across) and the Goliath birdeater down to jumping spiders, the dancing peacock spider and Patu digua, about 0.37 mm long. Drag to look around, pinch or scroll to zoom (right in, close enough to see eyes and hairs), and tap a spider to fly to it. Its card gives its size in millimetres and centimetres, where it lives, how it survives, fun facts and how dangerous it is. A tape measure along the desk shows centimetres and millimetres. Tap a spider again to see what it does, and try **Life size** to see it at its real size on your screen (check the size with a bank card). |
+| **Snug Pups** | Puzzle. A packing puzzle with sleepy dogs. Every breed is its own shape: a pug curled into a square, a long dachshund, a beagle lying in an L with its head up, a husky, a Dalmatian with its legs stretched out and more (15 breeds). Drag the dogs from their bed into the cardboard box and tap one to turn it. Every dog has to fit, with no gaps left on the blanket, and toys already in the box get in the way. 30 boxes, from 2 by 3 up to 8 by 8, with new breeds joining as you go. Each box is built from a real answer, so it can always be done. **Hint** puts one dog in its spot but costs a star. |
 | **Music Box** | Create. A 16-step loop sequencer: tap or drag to place notes (they always sound nice together) and drums. Change the instrument and speed, try **Surprise**, and keep three songs. |
 | **Spin Art** | Create. Hold your finger over a spinning card to drip paint and watch it fling into streaks. Pick colours or the rainbow, change the spin, and save favourites to a gallery. |
 | **Kaleido** | Create. Draw once and every line is mirrored into 4, 6, 8 or 12 slices. Change brush and colour, undo strokes, and save to a gallery. |
@@ -142,6 +143,7 @@ pyquest.js            Py Quest
 spiders.js            Spider Desk
 spider3d.js           Spider Desk: its 3D engine, room and spider models
 spiderdata.js         Spider Desk: the 22 spiders and their facts
+pups.js               Snug Pups
 musicbox.js           Music Box
 spin.js               Spin Art
 kaleido.js            Kaleido

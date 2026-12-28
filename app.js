@@ -59,6 +59,7 @@ import FryGame from './fries.js';
 import PaintBotGame from './paintbot.js';
 import PyQuestGame from './pyquest.js';
 import SpidersGame from './spiders.js';
+import PupsGame from './pups.js';
 // /new games
 
 const $ = (sel) => document.querySelector(sel);
@@ -305,6 +306,10 @@ const GAMES = {
   spiders: {
     Game: SpidersGame,
     best: (b) => (b && b.seen ? `${b.seen}/${b.total} spiders met` : 'Meet 22 real spiders'),
+  },
+  pups: {
+    Game: PupsGame,
+    best: (b) => (b && b.levels ? `${b.levels}/${b.total} boxes · ${b.stars} ★` : 'No pups tucked in yet'),
   },
   // /new games
 };
@@ -558,7 +563,7 @@ const KIND = {
   snow: 'tactics', ants: 'tactics', lanes: 'tactics', guard: 'tactics', musicbox: 'create', spin: 'create',
   kaleido: 'create', sand: 'create', fireworks: 'create', domino: 'create', orbit: 'arcade', kick: 'sports',
   arrow: 'sports', colorsnap: 'brain', koi: 'relax', wrap: 'relax', chess: 'tactics', egg: 'arcade', boo: 'reflex',
-  fries: 'brain', paintbot: 'brain', pyquest: 'brain', spiders: 'brain',
+  fries: 'brain', paintbot: 'brain', pyquest: 'brain', spiders: 'brain', pups: 'puzzle',
 };
 function setFilter(cat, animate) {
   if (!document.querySelector(`.hub-tab[data-cat="${cat}"]`)) cat = 'all';

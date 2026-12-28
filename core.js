@@ -430,6 +430,18 @@ export const sfx = {
   whistle() { tone(2200, 0.35, { vol: 0.06, to: 2350 }); },
   cheer() { noise(1.1, { vol: 0.09, type: 'bandpass', f: 1500, q: 0.4, attack: 0.15 }); },
 
+  // snug pups
+  arf(i = 0) {
+    const f = 520 + (i % 5) * 60;
+    tone(f, 0.09, { type: 'triangle', vol: 0.1, to: f * 0.62 });
+    noise(0.06, { vol: 0.05, type: 'bandpass', f: 1300, q: 1.5 });
+  },
+  squeak() { tone(1400, 0.07, { type: 'square', vol: 0.04, to: 2100 }); tone(2100, 0.09, { type: 'square', vol: 0.035, to: 1500, delay: 0.07 }); },
+  snore() {
+    noise(0.7, { vol: 0.06, type: 'bandpass', f: 260, to: 420, q: 2, attack: 0.3 });
+    noise(0.6, { vol: 0.04, type: 'bandpass', f: 380, to: 200, q: 2, attack: 0.2, delay: 0.8 });
+  },
+
   // shared
   win() {
     [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.35, { type: 'triangle', vol: 0.13, delay: i * 0.09 }));

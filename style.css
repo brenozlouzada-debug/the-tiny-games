@@ -349,6 +349,7 @@ svg { display: block; }
 #play[data-theme="paintbot"] { --accent: #ff6b9a; --accent-hi: #ffc8da; --accent-ink: #2a0614; }
 #play[data-theme="pyquest"] { --accent: #7af0b0; --accent-hi: #c8ffe2; --accent-ink: #04261a; }
 #play[data-theme="spiders"] { --accent: #e8b04a; --accent-hi: #ffd890; --accent-ink: #2a1a04; }
+#play[data-theme="pups"] { --accent: #ffb15a; --accent-hi: #ffdcae; --accent-ink: #2e1604; }
 #play[data-theme="duel"] { --accent: #7af0b0; --accent-hi: #c8fbe0; --accent-ink: #04261a; }
 #play[data-theme="snow"] { --accent: #8fd0ff; --accent-hi: #e0f2ff; --accent-ink: #04183a; }
 #play[data-theme="ants"] { --accent: #ffa64a; --accent-hi: #ffe0b8; --accent-ink: #2b1500; }
