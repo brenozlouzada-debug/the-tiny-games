@@ -785,6 +785,8 @@ const EYES = {
   ogre: [[6, 38, 0.011, 0], [38, 10, 0.012, 1], [22, 14, 0.028, 2], [40, 42, 0.012, 3]],
   // mouse spiders: eyes spread right across the front of the head
   mouse: [[9, 32, 0.017, 0], [42, 22, 0.018, 1], [16, 40, 0.015, 2], [46, 30, 0.016, 3]],
+  // spiders that live in total darkness and have lost their eyes
+  none: [],
 };
 // a tarantula's eyes sit close together on a little mound: [forward, up, sideways] on the mound, radius, which eye
 const MOUND = [[0.8, 0.52, 0.3, 0.017, 0], [0.62, 0.16, 0.77, 0.016, 1], [0.02, 0.72, 0.69, 0.014, 2], [-0.3, 0.3, 0.9, 0.015, 3]];
@@ -875,7 +877,14 @@ export function buildSpider(sp, idx) {
     let wp = 1 - narrow * Math.pow(Math.max(0, X), 2);
     if (M.ant) wp *= 1 - 0.42 * Math.exp(-Math.pow((X + 0.05) / 0.2, 2));
     const yy = Y < 0 ? Y * 0.55 : Y * hp;
-    return [cx + (X * cl) / 2, yc + (yy * ch) / 2, ((Z * cw) / 2) * wp];
+    const p = [cx + (X * cl) / 2, yc + (yy * ch) / 2, ((Z * cw) / 2) * wp];
+    if (M.neck) {
+      // the pelican spider: the front of the head rises on a long "neck", carrying the eyes and jaws up with it
+      const k = sstep(0.3, 0.95, X) * (1 - sstep(0.35, 0.6, Math.abs(Z)));
+      p[0] += M.neck * L * 0.12 * k;
+      p[1] += M.neck * L * k;
+    }
+    return p;
   };
   const longAbd = sp.id === 'goldensilk' || !!M.longAbd;
   const abdAt = (x, y, z) => {
@@ -1060,9 +1069,22 @@ export function buildSpider(sp, idx) {
     if (up < -0.45 && lk.pattern !== 'hourglass' && lk.pattern !== 'bubble') c = cmix(c, cmul(dark, 1.1), 0.45);
     return c;
   };
-  blob(g, 28, 36, cephAt, (x, y, z) => cephCol(x, y, z));
+  blob(g, M.neck ? 44 : 28, M.neck ? 52 : 36, cephAt, (x, y, z) => cephCol(x, y, z));
   const fine = ['wasp', 'smiley', 'mirror', 'spiny', 'ladybird'].includes(lk.pattern);
   blob(g, fine ? 80 : 36, M.spines ? 180 : fine ? 96 : 44, abdAt, (x, y, z) => abdCol(x, y, z));
+  // knobbly humps on the abdomen (bark spiders, bolas spiders): [forward, sideways, size], one each side
+  for (const [u, w, r] of M.humps || []) {
+    for (const s of w ? [-1, 1] : [1]) {
+      const d = norm([u, Math.sqrt(Math.max(0.05, 1 - u * u - w * w)), w * s]);
+      // a short, blunt cone standing out of the skin
+      const q = abdAt(d[0], d[1], d[2]), n = abdN(q), hc = abdCol(d[0], d[1], d[2]);
+      const dir = norm([n[0] * 0.8, n[1] + 0.35, n[2] * 0.8]), R = r * L;
+      const a0 = [q[0] - dir[0] * R * 0.5, q[1] - dir[1] * R * 0.5, q[2] - dir[2] * R * 0.5];
+      const a1 = [q[0] + dir[0] * R * 0.9, q[1] + dir[1] * R * 0.9, q[2] + dir[2] * R * 0.9];
+      tube(g, a0, a1, R * 0.75, R * 0.3, 12, [0, 0.5, 1], () => hc);
+      ball(g, a1, R * 0.3, hc, 6);
+    }
+  }
 
   // the waist (pedicel) and the silk spinnerets at the back
   tube(g, [cx - cl * 0.45, yc - ch * 0.1, 0], [ax + al * 0.45, ay - ah * 0.15, 0], (M.ant ? 0.04 : 0.07) * L, (M.ant ? 0.04 : 0.07) * L, 8, [0, 1], () => dark);
@@ -1137,13 +1159,20 @@ export function buildSpider(sp, idx) {
 
   // jaws (chelicerae) with their fangs
   const chS = M.chel || 1, chC = M.chelCol ? C(M.chelCol, 0.95) : cgl(cmul(dark, 1.05), Math.min(1, sh + 0.15));
+  // (chelLen makes them longer without making them fatter; chelTilt swings them forward from hanging straight down)
+  const tl = (M.chelTilt || 0) * DEG, ct = Math.cos(tl), st = Math.sin(tl);
+  const rot = (x, y) => [x * ct - y * st, x * st + y * ct];
   for (const s of [-1, 1]) {
     const p = cephAt(0.97, -0.25, 0.17 * s);
-    const a = 0.055 * L * chS, b = 0.05 * L * chS, c = 0.09 * L * chS;
-    const cc = [p[0] + a * (tara ? 0.6 : 0.2), p[1] - c * 0.55, p[2] * 0.9];
-    blob(g, 10, 14, (x, y, z) => [cc[0] + x * a, cc[1] + y * c, cc[2] + z * b], () => chC);
-    const f0 = [cc[0] + a * 0.35, cc[1] - c * 0.85, cc[2]];
-    const f1 = [f0[0] + 0.015 * L * chS, f0[1] - 0.035 * L * chS, f0[2] - 0.035 * L * chS * s];
+    const a = 0.055 * L * chS, b = 0.05 * L * chS, c = 0.09 * L * chS * (M.chelLen || 1);
+    const o = rot(0, -c * 0.55), cc = [p[0] + a * (tara ? 0.6 : 0.2) + o[0], p[1] + o[1], p[2] * 0.9];
+    blob(g, 10, M.chelLen ? 20 : 14, (x, y, z) => {
+      const r = rot(x * a, y * c);
+      return [cc[0] + r[0], cc[1] + r[1], cc[2] + z * b];
+    }, () => chC);
+    const fo = rot(a * 0.35, -c * 0.85), f0 = [cc[0] + fo[0], cc[1] + fo[1], cc[2]];
+    const fd = rot(0.015 * L * chS, -0.035 * L * chS);
+    const f1 = [f0[0] + fd[0], f0[1] + fd[1], f0[2] - 0.035 * L * chS * s];
     tube(g, f0, f1, 0.016 * L * chS, 0.003 * L * chS, 6, [0, 1], () => C('#1a0b06', 0.8));
   }
 
@@ -1181,7 +1210,8 @@ export function buildSpider(sp, idx) {
     S *= M.span / span;
   }
   const bandC = lk.bands ? C(lk.bands, sh * 0.8) : null, kneeC = lk.knee ? C(lk.knee, sh * 0.8) : null;
-  const tuftC = lk.tufts ? C(lk.tufts, 0.05) : null;
+  const tuftC = lk.tufts ? C(lk.tufts, 0.05) : null, toeC = lk.toes ? C(lk.toes, 0.1) : null;
+  const spineC = lk.spines ? C(lk.spines, 0.3) : cmul(dark, 0.6);
   const legCol = (k, q, t) => {
     let c = legC;
     if (kneeC && q === 2) c = kneeC;
@@ -1192,6 +1222,7 @@ export function buildSpider(sp, idx) {
       else if (q >= 1 && q <= 4 && t > 0.8) c = bandC;
     }
     if (sp.id === 'peacock' && k === 2 && q >= 4) c = C('#f2eee6', 0.2);
+    if (toeC && (q === 5 || (q === 4 && t > 0.7))) c = toeC; // the pink-toed tarantula's bright feet
     if (q === 5) c = cmul(c, 0.85);
     return c;
   };
@@ -1213,12 +1244,12 @@ export function buildSpider(sp, idx) {
       put(t, rnd() * TAU, (55 + 20 * r1()) * DEG, r * (tara ? 1.1 + rnd() * 0.9 : 0.6 + rnd() * 0.6), cmix(legCol(k, q, t), hairC, 0.55));
     }
     if (M.hair >= 0.3 && !tara && !jumper && (q === 1 || q === 3 || q === 4)) {
-      for (let i = 0; i < 4; i++) {
+      for (let i = 0, n = M.legSpines || 4; i < n; i++) {
         const t = 0.15 + 0.7 * rnd();
-        put(t, rnd() * TAU, 25 * DEG, lerp(ra, rb, t) * 2.6, cmul(dark, 0.6));
+        put(t, rnd() * TAU, 25 * DEG, lerp(ra, rb, t) * 2.6, spineC);
       }
     }
-    if (tuftC && q === 3 && k !== 2) {
+    if (tuftC && q === 3 && (M.tuftLegs ? M.tuftLegs.includes(k) : k !== 2)) {
       for (let i = 0; i < 150; i++) {
         const t = 0.2 + 0.75 * rnd();
         put(t, rnd() * TAU, (15 + 15 * rnd()) * DEG, lerp(ra, rb, t) * (1.4 + rnd() * 0.8), tuftC);
@@ -1417,8 +1448,8 @@ export function buildRoom(lay) {
   box(trim, RX - 1.5, 0, -RZ, RX, 10, RZ, sk);
   box(trim, -RX, 0, -RZ, -RX + 1.5, 10, WZ0, sk);
   box(trim, -RX, 0, WZ0, -RX + 1.5, 10, RZ, sk);
-  // a lamp hanging from the ceiling, over the middle of the room (out of the way of the view of the whole desk)
-  const hz = 120;
+  // a lamp hanging from the ceiling over the sofa (out of the way of the view of the whole desk)
+  const hz = 215;
   tube(trim, [0, RH, hz], [0, 224, hz], 0.4, 0.4, 6, [0, 1], () => C('#2a2622', 0.3));
   tube(trim, [0, 224, hz], [0, 206, hz], 8, 23, 28, [0, 0.5, 1], () => C('#e8e0cf', 0.25));
   disc(glow, [0, 207, hz], [0, -1, 0], 21, C('#fff2d6'), 28);

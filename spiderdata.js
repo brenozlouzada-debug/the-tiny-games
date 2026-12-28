@@ -1,4 +1,4 @@
-// spiderdata.js — the spiders on the Spider Desk: 33 real species, from the biggest to the tiniest.
+// spiderdata.js — the spiders on the Spider Desk: 45 real species, from the biggest to the tiniest.
 // Each one has its facts (sizes in millimetres and centimetres, where it lives, how it survives, fun facts and how
 // dangerous it is) and the settings its 3D model is built from:
 //   body   body length in mm (head part + abdomen, no legs), the size the model is made at
@@ -10,9 +10,13 @@
 //   lift   how high the knees rise, in degrees
 //   crab   legs spread sideways like a crab's
 //   raise  pairs of legs held up in the air (0 is the front pair)
-//   eyes   how the eyes are arranged: eight, jumper, wolf, six, tarantula, ogre or mouse
+//   eyes   how the eyes are arranged: eight, jumper, wolf, six, tarantula, ogre, mouse, or none (cave spiders)
 //   eyeTint the colour of the shine in the smaller eyes (night hunters' eyes look paler)
 //   chel   how big the jaws (chelicerae) are; palp how long the feelers (pedipalps) are
+//   chelLen, chelTilt  longer jaws, and how far (degrees) they swing forward from hanging down
+//   neck   how high the head is lifted on a "neck" (pelican spiders), as a part of the body length
+//   humps  bumps on the abdomen: [forward, sideways, size] each, one on each side
+//   legSpines how many spines on each leg part; tuftLegs which legs have tufts of hair
 //   hair   how hairy (0 to 1); shine how glossy (0 to 1)
 //   look   colours and patterns (worked out in spiders.js)
 // Sizes are typical big adults; where books disagree, the facts give a range or say "about".
@@ -96,6 +100,20 @@ export const SPIDERS = [
     model: { body: 58, span: 14.5, ceph: [0.42, 0.38, 0.17], abd: [0.58, 0.44, 0.36], legs: [1, 0.94, 0.86, 1.04], thick: 0.07, lift: 38, eyes: 'tarantula', chel: 1.35, palp: 0.46, hair: 1, shine: 0.05, clear: 0.1, look: { base: '#1c1816', dark: '#141110', leg: '#1c1816', knee: '#d8561c', bands: '#c89a6a', hairCol: '#8a5a3a', pattern: 'plain', cara: 'rim', rim: '#c8a070' } },
   },
   {
+    id: 'pinktoe', name: 'Pink-toed tarantula', sci: 'Avicularia avicularia',
+    bodyText: 'about 4–5 cm (40–50 mm)', spanText: 'about 12 cm (120 mm)', danger: 1,
+    where: 'Rainforests of northern South America and the island of Trinidad, high up in the trees.',
+    survive: 'It spins a silk tube among leaves or under bark, up in a tree, and hides inside in the day. At night it comes out to catch insects and other small animals.',
+    facts: [
+      'Babies are pink with dark toes. As they grow up the colours swap: grown-ups are dark with bright pink toes.',
+      'Unlike most tarantulas, it lives up in trees instead of in a burrow in the ground.',
+      'Over 300 years ago an artist painted a big tree tarantula eating a bird. That’s how these spiders got the name “bird-eaters”, and why its name, Avicularia, sounds like the Latin word for bird.',
+    ],
+    bite: 'Its bite hurts about like a bee sting, but it’s shy and would much rather run or jump away.',
+    like: 'Its legs would cover a saucer.',
+    model: { body: 45, span: 12, ceph: [0.42, 0.38, 0.16], abd: [0.58, 0.46, 0.38], legs: [1, 0.95, 0.88, 1.02], thick: 0.072, lift: 36, eyes: 'tarantula', chel: 1.3, palp: 0.46, hair: 1, shine: 0.3, look: { base: '#1e1a22', dark: '#0e0c10', leg: '#26222c', abd: '#221c26', hairCol: '#4a4a5a', toes: '#f28aac', pattern: 'plain', cara: 'radial' } },
+  },
+  {
     id: 'goldensilk', name: 'Golden silk orb-weaver', sci: 'Trichonephila clavipes',
     bodyText: 'female 2.4–4 cm (24–40 mm); male about 6 mm', spanText: 'up to 12 cm (120 mm)', danger: 1,
     where: 'Warm forests and gardens from the southern United States down to Argentina.',
@@ -152,6 +170,20 @@ export const SPIDERS = [
     model: { body: 25, span: 7.2, ceph: [0.3, 0.2, 0.13], abd: [0.7, 0.2, 0.17], legs: [1, 0.92, 0.5, 0.82], thick: 0.018, lift: 55, eyes: 'ogre', eyeTint: '#3c3a2e', chel: 0.9, palp: 0.28, hair: 0.3, shine: 0.1, longAbd: true, look: { base: '#9a7a5a', dark: '#5a4430', leg: '#8a6c4e', hairCol: '#c8ab88', pattern: 'mottled', cara: 'stripe' } },
   },
   {
+    id: 'darwin', name: 'Darwin’s bark spider', sci: 'Caerostris darwini',
+    bodyText: 'female 18–22 mm (about 2 cm)', spanText: 'about 7 cm (70 mm)', danger: 0,
+    where: 'Rainforests in eastern Madagascar, an island off the east coast of Africa, beside rivers and lakes.',
+    survive: 'It hangs a giant round web right over a river, held up by long silk lines stretched from one bank to the other. Insects flying along the river, like mayflies and dragonflies, get caught in it.',
+    facts: [
+      'Its webs are the biggest round webs ever measured: up to about 2.8 square metres, bigger than a double bed.',
+      'The silk lines that hold its web up can stretch 25 metres across a river, longer than two buses.',
+      'Its silk is the toughest spider silk ever tested. It was named after Charles Darwin, the scientist famous for explaining evolution.',
+    ],
+    bite: 'Harmless to people.',
+    like: 'Its legs would cover the top of a mug.',
+    model: { body: 20, span: 7.1, ceph: [0.36, 0.34, 0.16], abd: [0.64, 0.6, 0.46], legs: [1, 0.92, 0.6, 0.82], thick: 0.04, lift: 48, eyes: 'eight', chel: 1, palp: 0.3, hair: 0.5, shine: 0.1, humps: [[0.55, 0.42, 0.13]], look: { base: '#5a4a3c', dark: '#2a2018', leg: '#6a5848', bands: '#3a2c20', abd: '#7a6a58', hairCol: '#a89a88', pattern: 'mottled', cara: 'plain' } },
+  },
+  {
     id: 'pholcus', name: 'Daddy long-legs spider', sci: 'Pholcus phalangioides',
     bodyText: '7–8 mm (0.7–0.8 cm)', spanText: 'about 7 cm (70 mm)', danger: 0,
     where: 'Almost everywhere in the world, in the corners of ceilings, cellars and quiet rooms.',
@@ -194,6 +226,34 @@ export const SPIDERS = [
     model: { body: 20, span: 6.1, ceph: [0.45, 0.38, 0.15], abd: [0.55, 0.36, 0.26], legs: [1, 1, 0.9, 1.05], thick: 0.042, lift: 32, eyes: 'eight', eyeTint: '#3a3a2c', chel: 1, palp: 0.36, hair: 0.6, shine: 0.1, look: { base: '#5a4632', dark: '#2e2218', leg: '#6a5440', bands: '#3a2a1c', hairCol: '#a89880', pattern: 'pairspots', cara: 'rim', rim: '#e6dcc4' } },
   },
   {
+    id: 'wheel', name: 'Golden wheel spider', sci: 'Carparachne aureoflava',
+    bodyText: 'up to 2 cm (20 mm)', spanText: 'about 5 cm (50 mm)', danger: 0,
+    where: 'Sand dunes in the Namib Desert, in southern Africa.',
+    survive: 'It digs a burrow up to about half a metre deep in the sand and lines it with silk so it doesn’t cave in. At night it comes out to hunt insects. It doesn’t build a web.',
+    facts: [
+      'When a spider-hunting wasp attacks, it tucks in its legs, flips onto its side and cartwheels down the sand dune to escape.',
+      'Rolling like a wheel, it can turn about 44 times a second and travel about a metre every second.',
+      'Its golden colour matches the sand, so it’s very hard to spot.',
+    ],
+    bite: 'Harmless to people. It lives far away in the desert.',
+    like: 'Its legs would cover a cookie.',
+    model: { body: 18, span: 5.1, ceph: [0.46, 0.44, 0.15], abd: [0.54, 0.42, 0.32], legs: [1, 1, 0.92, 0.95], thick: 0.042, lift: 28, crab: true, eyes: 'eight', chel: 1, palp: 0.36, hair: 0.5, shine: 0.1, look: { base: '#d8a850', dark: '#8a6428', leg: '#e0b868', hairCol: '#f0d8a0', pattern: 'sand', cara: 'sand' } },
+  },
+  {
+    id: 'trapdoor', name: 'California trapdoor spider', sci: 'Bothriocyrtum californicum',
+    bodyText: 'up to about 2.5 cm (25 mm)', spanText: 'about 5 cm (50 mm)', danger: 1,
+    where: 'Hillsides and grassy slopes in southern California, in the United States, and northern Mexico.',
+    survive: 'It lives in a silk-lined burrow with a thick, round door on a silk hinge. At night it waits just under the door, then flips it open and grabs insects that walk past.',
+    facts: [
+      'Its door is made of soil and silk and fits so well that it’s almost impossible to see.',
+      'If something tries to open the door, the spider holds it shut with its fangs and braces its legs against the walls.',
+      'It can hold its door shut against a pull of about 38 times its own weight.',
+    ],
+    bite: 'Its bite hurts, about like a bee sting, but it isn’t dangerous. It hardly ever leaves its burrow.',
+    like: 'Its legs would cover a cookie.',
+    model: { body: 25, span: 5.05, ceph: [0.44, 0.4, 0.2], abd: [0.56, 0.46, 0.4], legs: [0.85, 0.8, 0.8, 1], thick: 0.075, lift: 30, eyes: 'tarantula', chel: 1.5, palp: 0.42, hair: 0.25, shine: 0.6, look: { base: '#3a2416', dark: '#1a0e08', leg: '#3e2818', abd: '#6a5040', hairCol: '#7a6450', pattern: 'plain', cara: 'glossy' } },
+  },
+  {
     id: 'sandspider', name: 'Six-eyed sand spider', sci: 'Sicarius hahni',
     bodyText: '0.8–1.5 cm (8–15 mm)', spanText: 'up to 5 cm (50 mm)', danger: 2,
     where: 'Sandy deserts of southern Africa.',
@@ -206,6 +266,34 @@ export const SPIDERS = [
     bite: 'Its venom is very strong, but it’s shy, and bites almost never happen.',
     like: 'Its legs would cover a golf ball.',
     model: { body: 15, span: 5, ceph: [0.46, 0.5, 0.11], abd: [0.54, 0.5, 0.14], legs: [1, 1.04, 0.96, 0.92], thick: 0.04, lift: 22, crab: true, eyes: 'six', chel: 0.9, palp: 0.34, hair: 0.35, shine: 0.05, clear: 0.06, look: { base: '#b07c52', dark: '#7a5236', leg: '#a8744c', hairCol: '#d8b48a', pattern: 'sand', cara: 'sand' } },
+  },
+  {
+    id: 'nursery', name: 'Nursery web spider', sci: 'Pisaura mirabilis',
+    bodyText: '10–15 mm (1–1.5 cm)', spanText: 'about 5 cm (50 mm)', danger: 0,
+    where: 'Grassland, hedges, gardens and the edges of woods across Europe, North Africa and Asia.',
+    survive: 'It doesn’t catch food in a web. It sits on leaves in the sun with its front legs held together, then runs after insects.',
+    facts: [
+      'A male brings the female a present: an insect wrapped in silk. While she eats it, she’s less likely to eat him!',
+      'Some males cheat and wrap up a worthless present, like an empty insect shell. If the female runs off with the gift, a male may play dead, then get up and follow her.',
+      'The mother carries her egg sac in her jaws. When the babies are about to hatch, she builds them a silk tent, a “nursery”, and guards it.',
+    ],
+    bite: 'Harmless to people.',
+    like: 'Its legs would cover a cookie.',
+    model: { body: 13, span: 4.9, ceph: [0.44, 0.36, 0.15], abd: [0.56, 0.3, 0.24], legs: [1, 1, 0.88, 1.05], thick: 0.03, lift: 34, eyes: 'eight', chel: 1, palp: 0.34, hair: 0.6, shine: 0.1, look: { base: '#7a6450', dark: '#3e2e22', leg: '#8a7460', hairCol: '#c8b8a0', rim: '#d8ccb4', pattern: 'heart', cara: 'stripe' } },
+  },
+  {
+    id: 'lynx', name: 'Green lynx spider', sci: 'Peucetia viridans',
+    bodyText: 'female 12–22 mm (1.2–2.2 cm)', spanText: 'about 4.5 cm (45 mm)', danger: 1,
+    where: 'Bushes, tall grass and flowers in the southern United States, Mexico, Central America and the Caribbean.',
+    survive: 'It hunts in the daytime on plants, without a web. It waits on flowers and leaps onto bees, moths and other insects that come to visit.',
+    facts: [
+      'Its bright green body blends in with the leaves, and its legs are covered in long black spines.',
+      'If something scares it, it can squirt venom from its fangs at the attacker, up to about 20 cm away.',
+      'The mother guards her egg sac for weeks, and will squirt venom at anything that comes too close.',
+    ],
+    bite: 'It rarely bites. A bite hurts about like a bee sting, and its squirted venom can sting your eyes.',
+    like: 'Its legs would cover a golf ball.',
+    model: { body: 16, span: 4.5, ceph: [0.44, 0.38, 0.22], abd: [0.56, 0.34, 0.3], legs: [1, 0.95, 0.82, 0.9], thick: 0.03, lift: 44, eyes: 'eight', chel: 1, palp: 0.32, hair: 0.35, shine: 0.3, legSpines: 16, look: { base: '#5cbc48', dark: '#2e7a26', leg: '#8cd06a', abd: '#4cb03c', hairCol: '#e8f0d8', spines: '#141414', pattern: 'chevrons', cara: 'plain' } },
   },
   {
     id: 'wasp', name: 'Wasp spider', sci: 'Argiope bruennichi',
@@ -222,6 +310,20 @@ export const SPIDERS = [
     model: { body: 15, span: 4.2, ceph: [0.32, 0.3, 0.12], abd: [0.68, 0.5, 0.42], legs: [1, 0.92, 0.55, 0.85], thick: 0.03, lift: 52, eyes: 'eight', chel: 0.8, palp: 0.28, hair: 0.25, shine: 0.3, look: { base: '#ecd040', dark: '#2a2214', leg: '#d8b868', bands: '#1a1612', abd: '#f2d63c', hairCol: '#e8e2c8', pattern: 'wasp', cara: 'silver' } },
   },
   {
+    id: 'cavewolf', name: 'Kauaʻi cave wolf spider', sci: 'Adelocosa anops',
+    bodyText: '12.7–19 mm (1.3–1.9 cm)', spanText: 'about 4 cm (40 mm)', danger: 0,
+    where: 'Only a few dark lava caves in one small area of Kauaʻi, an island in Hawaii.',
+    survive: 'It lives in total darkness. It waits on the ground and finds its food, mostly a tiny cave shrimp, by feeling vibrations and tasting chemicals.',
+    facts: [
+      'It has no eyes at all. Its wolf spider cousins outside have big eyes, but in the pitch-dark caves eyes are no use.',
+      'In Hawaiian it’s called peʻe peʻe maka ʻole, which means “no-eyed big-eyed hunting spider”.',
+      'It is endangered: it lives in only a few caves, and the mother lays just 15 to 30 eggs, far fewer than most wolf spiders.',
+    ],
+    bite: 'Harmless to people. Very few people have ever seen one.',
+    like: 'Its legs would cover a golf ball.',
+    model: { body: 16, span: 4.1, ceph: [0.46, 0.36, 0.16], abd: [0.54, 0.36, 0.3], legs: [1, 0.94, 0.9, 1.1], thick: 0.04, lift: 36, eyes: 'none', chel: 1.1, palp: 0.36, hair: 0.4, shine: 0.25, look: { base: '#8a3c1e', dark: '#4a1c0c', leg: '#e07a2a', abd: '#d8c8b0', hairCol: '#e8c8a0', pattern: 'plain', cara: 'plain' } },
+  },
+  {
     id: 'mouse', name: 'Red-headed mouse spider', sci: 'Missulena occatoria',
     bodyText: 'male up to 1.5 cm (15 mm)', spanText: 'about 4 cm (40 mm)', danger: 2,
     where: 'Open forest, scrub and dry country across much of mainland Australia. It lives in a burrow in the ground, closed with a trapdoor.',
@@ -234,6 +336,20 @@ export const SPIDERS = [
     bite: 'A bite can be serious and needs a doctor, though most bites turn out to be mild.',
     like: 'Its legs would cover a golf ball.',
     model: { body: 14, span: 4, ceph: [0.46, 0.42, 0.26], abd: [0.54, 0.42, 0.34], legs: [0.9, 0.85, 0.85, 1], thick: 0.06, lift: 36, eyes: 'mouse', chel: 1.7, chelCol: '#b8231a', palp: 0.4, hair: 0.15, shine: 0.7, look: { base: '#b8231a', dark: '#4a0c08', leg: '#161416', abd: '#1c2850', hairCol: '#2a2428', pattern: 'plain', cara: 'glossy' } },
+  },
+  {
+    id: 'longjaw', name: 'Long-jawed orb weaver', sci: 'Tetragnatha extensa',
+    bodyText: '6–11 mm (0.6–1.1 cm)', spanText: 'about 4 cm (40 mm)', danger: 0,
+    where: 'Wet meadows, reeds and bushes beside ponds, lakes and streams across Europe, Asia and North America.',
+    survive: 'It builds a round web, often almost flat, low over the water. It catches insects like midges and mayflies as they hatch out of the water and fly up.',
+    facts: [
+      'Its jaws are huge, sticking far out in front of its head.',
+      'When it’s scared, it stretches its long legs out in front and behind along a grass stem, and almost disappears.',
+      'When a male and a female meet, they lock their long jaws together.',
+    ],
+    bite: 'Harmless to people.',
+    like: 'Its legs would cover a golf ball.',
+    model: { body: 9, span: 3.9, ceph: [0.28, 0.24, 0.12], abd: [0.72, 0.22, 0.2], legs: [1.3, 0.95, 0.5, 1.05], thick: 0.022, lift: 40, eyes: 'eight', chel: 1.1, chelLen: 2.6, chelTilt: 70, palp: 0.3, hair: 0.1, shine: 0.45, longAbd: true, look: { base: '#b08a50', dark: '#6a4e28', leg: '#c8a46a', abd: '#c4c09c', pattern: 'mottled', cara: 'plain' } },
   },
   {
     id: 'widow', name: 'Black widow', sci: 'Latrodectus mactans',
@@ -306,6 +422,20 @@ export const SPIDERS = [
     model: { body: 20, span: 3, ceph: [0.48, 0.42, 0.27], abd: [0.52, 0.42, 0.32], legs: [1, 0.78, 0.74, 0.86], thick: 0.055, lift: 32, eyes: 'jumper', chel: 1.2, chelCol: '#2a9a8a', palp: 0.3, hair: 0.75, shine: 0.25, look: { base: '#1a1818', dark: '#121010', leg: '#222020', bands: '#e8e4dc', hairCol: '#e8e4dc', pattern: 'jumpspots', cara: 'plain' } },
   },
   {
+    id: 'bolas', name: 'Bolas spider', sci: 'Mastophora dizzydeani',
+    bodyText: 'female about 1.5 cm (15 mm)', spanText: 'about 2.5 cm (25 mm)', danger: 0,
+    where: 'Forests and their edges in Colombia, in South America. Other kinds of bolas spider live across the Americas.',
+    survive: 'It doesn’t build a web. At night it hangs from a silk line and swings one sticky ball on a thread. It gives off a smell like a female moth’s, so male moths fly close, and the ball sticks to them.',
+    facts: [
+      'This kind is named after Dizzy Dean, a famous baseball pitcher, because it “pitches” a ball.',
+      'In the daytime it sits still on a leaf and looks just like a bird dropping.',
+      'The males are tiny, less than 2 mm long, much smaller than the females.',
+    ],
+    bite: 'Harmless to people.',
+    like: 'Its body is about the size of a hazelnut.',
+    model: { body: 15, span: 2.55, ceph: [0.36, 0.4, 0.22], abd: [0.64, 0.76, 0.6], legs: [1, 0.9, 0.6, 0.75], thick: 0.055, lift: 40, eyes: 'eight', chel: 0.9, palp: 0.26, hair: 0.15, shine: 0.25, humps: [[0.5, 0.45, 0.11]], look: { base: '#c8b89a', dark: '#5a4a36', leg: '#b8a488', abd: '#ece4d4', hairCol: '#f0e8d8', pattern: 'mottled', cara: 'plain' } },
+  },
+  {
     id: 'recluse', name: 'Brown recluse', sci: 'Loxosceles reclusa',
     bodyText: '0.6–2 cm (6–20 mm)', spanText: 'about 2.5 cm (25 mm)', danger: 2,
     where: 'The south and middle of the United States, in dry, hidden places: closets, boxes, attics and behind furniture.',
@@ -348,6 +478,20 @@ export const SPIDERS = [
     model: { body: 10, span: 2.1, ceph: [0.4, 0.4, 0.18], abd: [0.6, 0.58, 0.38], legs: [1, 1, 0.52, 0.56], thick: 0.04, lift: 26, crab: true, eyes: 'eight', chel: 0.7, palp: 0.24, hair: 0.1, shine: 0.2, look: { base: '#f2e27a', dark: '#c8b44a', leg: '#f0e08a', red: '#d8402a', pattern: 'redsides', cara: 'plain' } },
   },
   {
+    id: 'pelican', name: 'Pelican spider', sci: 'Eriauchenius workmani',
+    bodyText: 'about 1 cm (10 mm)', spanText: 'about 2 cm (20 mm)', danger: 0,
+    where: 'Rainforests of Madagascar, an island off the east coast of Africa.',
+    survive: 'It hunts only other spiders. At night it follows their silk lines, then spears them with the fangs at the tips of its long jaws, and holds them out of reach so they can’t bite back.',
+    facts: [
+      'Its head sits up on a long “neck”, and its long jaws hang down like a pelican’s beak.',
+      'Scientists first found pelican spiders as fossils trapped in amber, tens of millions of years old, before anyone knew they were still alive.',
+      'It can wait for hours at the edge of another spider’s web for the right moment to strike.',
+    ],
+    bite: 'Harmless to people. It only hunts spiders.',
+    like: 'Its body is about the size of a coffee bean.',
+    model: { body: 9, span: 2, ceph: [0.42, 0.3, 0.2], abd: [0.58, 0.5, 0.5], legs: [1, 0.85, 0.7, 0.85], thick: 0.03, lift: 44, eyes: 'eight', neck: 0.55, chel: 0.7, chelLen: 3.6, chelTilt: 38, palp: 0.25, hair: 0.05, shine: 0.35, look: { base: '#6a3a22', dark: '#3a1e10', leg: '#a8744a', abd: '#7a5034', pattern: 'mottled', cara: 'plain' } },
+  },
+  {
     id: 'spiny', name: 'Spiny orb-weaver', sci: 'Gasteracantha cancriformis',
     bodyText: '5–9 mm long, 10–13 mm wide', spanText: 'about 2 cm (20 mm)', danger: 0,
     where: 'Gardens, orchards and forest edges in the Americas, from the southern United States down to Argentina.',
@@ -374,6 +518,20 @@ export const SPIDERS = [
     bite: 'Harmless to people.',
     like: 'Its legs would cover a fingernail.',
     model: { body: 5.5, span: 1.55, ceph: [0.48, 0.38, 0.32], abd: [0.52, 0.4, 0.34], legs: [1, 0.86, 0.7, 0.96], thick: 0.018, lift: 52, eyes: 'six', chel: 0.7, palp: 0.26, hair: 0.05, shine: 0.2, look: { base: '#e8d496', dark: '#1e1612', leg: '#e0cc90', bands: '#2a2018', pattern: 'leopard', cara: 'leopard' } },
+  },
+  {
+    id: 'featherleg', name: 'Feather-legged lace weaver', sci: 'Uloborus plumipes',
+    bodyText: 'female 4–6 mm (0.4–0.6 cm)', spanText: 'about 1.5 cm (15 mm)', danger: 0,
+    where: 'Greenhouses, garden centres and conservatories across Europe, and warm places around the world. It travels with potted plants.',
+    survive: 'It builds a round web from fuzzy, woolly silk instead of sticky glue, and wraps its prey up tightly in lots of silk.',
+    facts: [
+      'It has no venom at all: it’s one of the very few spiders with no venom glands.',
+      'Instead of biting, it wraps its prey up very tightly and covers it in digestive juices.',
+      'Its front legs have feathery tufts of hair, which is how it got its name.',
+    ],
+    bite: 'Totally harmless: it has no venom.',
+    like: 'It’s about as long as a grain of rice.',
+    model: { body: 5, span: 1.5, ceph: [0.36, 0.32, 0.15], abd: [0.64, 0.4, 0.38], legs: [1.25, 0.8, 0.6, 0.85], thick: 0.04, lift: 42, eyes: 'eight', chel: 0.8, palp: 0.26, hair: 0.4, shine: 0.1, humps: [[0.4, 0.3, 0.11]], tuftLegs: [0], look: { base: '#8a6a4a', dark: '#4a3420', leg: '#a8885e', bands: '#5a4028', tufts: '#5a4028', abd: '#9a7a56', hairCol: '#d0bc9c', pattern: 'mottled', cara: 'stripe' } },
   },
   {
     id: 'happyface', name: 'Happy face spider', sci: 'Theridion grallator',
@@ -416,6 +574,20 @@ export const SPIDERS = [
     bite: 'Harmless to people.',
     like: 'Its legs would cover a fingernail.',
     model: { body: 7, span: 1.2, ceph: [0.46, 0.4, 0.24], abd: [0.54, 0.4, 0.3], legs: [1, 0.8, 0.8, 0.95], thick: 0.04, lift: 34, eyes: 'jumper', chel: 0.9, palp: 0.28, hair: 0.55, shine: 0.2, look: { base: '#161414', dark: '#0e0c0c', leg: '#2a2622', bands: '#e8e4da', hairCol: '#f0ece4', pattern: 'zebra', cara: 'zebra' } },
+  },
+  {
+    id: 'decoy', name: 'Decoy-building spider', sci: 'Cyclosa species',
+    bodyText: 'about 5 mm (0.5 cm)', spanText: 'about 1 cm (10 mm)', danger: 0,
+    where: 'The Amazon rainforest in south-eastern Peru, in South America.',
+    survive: 'It builds a round web and hides behind a fake spider that it makes out of bits of leaves, dead insects and other rubbish.',
+    facts: [
+      'Its decoy is much bigger than the spider itself, with “legs” sticking out, so it looks like a big, scary spider.',
+      'It can shake its web to make the decoy jiggle, as if it were alive.',
+      'It was first spotted in 2012. Scientists think the decoy tricks birds and lizards into attacking the fake spider instead of the real one.',
+    ],
+    bite: 'Harmless to people.',
+    like: 'It’s about the size of a lentil.',
+    model: { body: 5, span: 1.05, ceph: [0.34, 0.3, 0.15], abd: [0.66, 0.4, 0.4], legs: [1, 0.85, 0.6, 0.85], thick: 0.035, lift: 44, eyes: 'eight', chel: 0.8, palp: 0.26, hair: 0.1, shine: 0.2, humps: [[-0.55, 0, 0.13]], look: { base: '#6a6058', dark: '#2e2a26', leg: '#8a8070', abd: '#a09888', pattern: 'mottled', cara: 'plain' } },
   },
   {
     id: 'antmimic', name: 'Ant-mimic jumping spider', sci: 'Myrmarachne formicaria',
