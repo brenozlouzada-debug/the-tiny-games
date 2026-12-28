@@ -1,4 +1,4 @@
-// spiders.js — Spider Desk: 22 real spiders in 3D at their real size, standing side by side on a long desk in a
+// spiders.js — Spider Desk: 33 real spiders in 3D at their real size, standing side by side on a long desk in a
 // living room, from the biggest leg span (left) to the smallest (right). Drag to look around, pinch or scroll to zoom,
 // tap a spider to fly to it and read about it: where it lives, how it survives, fun facts, and its size in centimetres
 // and millimetres. A tape measure runs along the desk. "Life size" shows the chosen spider from above at its true size
@@ -23,7 +23,10 @@ const SHORT = {
   funnelweb: 'Funnel-web', sandspider: 'Sand spider', widow: 'Black widow', garden: 'Garden spider',
   divingbell: 'Diving bell spider', regal: 'Regal jumper', recluse: 'Brown recluse', crab: 'Crab spider',
   spitting: 'Spitting spider', zebra: 'Zebra jumper', antmimic: 'Ant-mimic', peacock: 'Peacock spider',
-  money: 'Money spider', patu: 'Patu digua',
+  money: 'Money spider', patu: 'Patu digua', greenbottle: 'Greenbottle blue', ogre: 'Ogre-faced spider',
+  fishing: 'Fishing spider', wasp: 'Wasp spider', mouse: 'Mouse spider', woodlouse: 'Woodlouse hunter',
+  ladybird: 'Ladybird spider', spiny: 'Spiny orb-weaver', happyface: 'Happy face spider', bagheera: 'Vegetarian jumper',
+  mirror: 'Mirror spider',
 };
 
 const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -160,7 +163,7 @@ export default class SpidersGame extends Game {
     }
     this.showIntro({
       kicker: 'Spider Desk',
-      title: '22 real spiders, true to size',
+      title: '33 real spiders, true to size',
       text: 'They stand on a desk from the biggest leg span to the smallest. The tape measure shows centimetres and millimetres.',
       steps: [
         'Drag to look around. Pinch or scroll to zoom.',
@@ -324,7 +327,7 @@ export default class SpidersGame extends Game {
       const yaw0 = -Math.PI / 2 + (hash(k, 3, 7) - 0.5) * 0.5;
       const sheen = b.sp.model.hair * 0.45;
       const it = {
-        sp: b.sp, i: b.i, rad: b.rad, top: b.top, L: b.L, watch: b.watch,
+        sp: b.sp, i: b.i, rad: b.rad, top: b.top, L: b.L, watch: b.watch, face: b.face,
         x: lay.rowX0 + centers[k], z: lay.tapeZ - 0.8 - b.rad,
         yaw0, yaw: yaw0, goalYaw: yaw0, tw: 0, dance: 0, react: null, M: M4(),
         vis: true, rpx: 0, sx: 0, sy: 0, pxcm: 1,
@@ -347,7 +350,12 @@ export default class SpidersGame extends Game {
     this.calib = false;
     this.afterSelect();
     const portrait = this.view.w < this.view.h;
-    const goal = portrait ? { t: [12, TOP, this.rowZ - 2], yaw: 1.2, pitch: 0.8, d: 228 } : { t: [0, TOP, this.rowZ - 8], yaw: 0.1, pitch: 0.8, d: 226 };
+    // Back away far enough to see the whole row. These views were fitted to a 2.4 m row and a 3.2 m one; a longer
+    // row needs a lower camera, which also keeps it under the ceiling and clear of the hanging lamp.
+    const f = clamp((this.lay.rowLen - 237) / 80, 0, 1.2), mix = (a, b) => a + (b - a) * f;
+    const goal = portrait
+      ? { t: [mix(12, 42), TOP, this.rowZ - 2], yaw: 1.2, pitch: mix(0.8, 0.62), d: mix(228, 300) }
+      : { t: [0, TOP, this.rowZ - 8], yaw: 0.1, pitch: mix(0.8, 0.5), d: mix(226, 330) };
     if (flyIt && this.cam) this.flyTo(goal);
     else {
       this.cam = { t: goal.t.slice(), yaw: goal.yaw, pitch: goal.pitch, d: goal.d };

@@ -1,4 +1,4 @@
-// spiderdata.js — the spiders on the Spider Desk: 22 real species, from the biggest to the tiniest.
+// spiderdata.js — the spiders on the Spider Desk: 33 real species, from the biggest to the tiniest.
 // Each one has its facts (sizes in millimetres and centimetres, where it lives, how it survives, fun facts and how
 // dangerous it is) and the settings its 3D model is built from:
 //   body   body length in mm (head part + abdomen, no legs), the size the model is made at
@@ -10,7 +10,8 @@
 //   lift   how high the knees rise, in degrees
 //   crab   legs spread sideways like a crab's
 //   raise  pairs of legs held up in the air (0 is the front pair)
-//   eyes   how the eyes are arranged: eight, jumper, wolf, six or tarantula
+//   eyes   how the eyes are arranged: eight, jumper, wolf, six, tarantula, ogre or mouse
+//   eyeTint the colour of the shine in the smaller eyes (night hunters' eyes look paler)
 //   chel   how big the jaws (chelicerae) are; palp how long the feelers (pedipalps) are
 //   hair   how hairy (0 to 1); shine how glossy (0 to 1)
 //   look   colours and patterns (worked out in spiders.js)
@@ -36,7 +37,7 @@ export const SPIDERS = [
     ],
     bite: 'A bite would hurt, but its venom isn’t dangerous to people.',
     like: 'Its legs would cover a whole dinner plate.',
-    model: { body: 46, span: 30, ceph: [0.46, 0.42, 0.12], abd: [0.54, 0.38, 0.17], legs: [1, 1.06, 0.95, 0.88], thick: 0.034, lift: 26, crab: true, eyes: 'eight', chel: 1, palp: 0.42, hair: 0.3, shine: 0.15, look: { base: '#a8855a', dark: '#6e5236', leg: '#a8855a', hairCol: '#c8a878', pattern: 'mottled', cara: 'stripe' } },
+    model: { body: 46, span: 30, ceph: [0.46, 0.42, 0.12], abd: [0.54, 0.38, 0.17], legs: [1, 1.06, 0.95, 0.88], thick: 0.034, lift: 26, crab: true, eyes: 'eight', eyeTint: '#44423a', chel: 1, palp: 0.42, hair: 0.3, shine: 0.15, look: { base: '#a8855a', dark: '#6e5236', leg: '#a8855a', hairCol: '#c8a878', pattern: 'mottled', cara: 'stripe' } },
   },
   {
     id: 'goliath', name: 'Goliath birdeater', sci: 'Theraphosa blondi',
@@ -64,7 +65,21 @@ export const SPIDERS = [
     ],
     bite: 'One of the most venomous spiders in the world. A bite needs a doctor fast, but thanks to antivenom, deaths are very rare.',
     like: 'Its legs would reach across a CD.',
-    model: { body: 48, span: 15, ceph: [0.45, 0.36, 0.17], abd: [0.55, 0.36, 0.3], legs: [1, 0.92, 0.8, 0.95], thick: 0.05, lift: 40, raise: [0], eyes: 'wolf', chel: 1.2, palp: 0.4, hair: 0.55, shine: 0.1, look: { base: '#6e5844', dark: '#3c2e24', leg: '#6e5844', bands: '#2a2018', hairCol: '#a08a70', pattern: 'pairspots', cara: 'stripe' } },
+    model: { body: 48, span: 15, ceph: [0.45, 0.36, 0.17], abd: [0.55, 0.36, 0.3], legs: [1, 0.92, 0.8, 0.95], thick: 0.05, lift: 40, raise: [0], eyes: 'wolf', eyeTint: '#3e3c2c', chel: 1.2, palp: 0.4, hair: 0.55, shine: 0.1, look: { base: '#6e5844', dark: '#3c2e24', leg: '#6e5844', bands: '#2a2018', hairCol: '#a08a70', pattern: 'pairspots', cara: 'stripe' } },
+  },
+  {
+    id: 'greenbottle', name: 'Greenbottle blue tarantula', sci: 'Chromatopelma cyaneopubescens',
+    bodyText: 'about 6 cm (60 mm)', spanText: 'up to 15 cm (150 mm)', danger: 1,
+    where: 'Dry, scrubby land on the Paraguaná Peninsula in northern Venezuela, in South America. It lives among the roots of bushes and cactuses.',
+    survive: 'Unlike most tarantulas, it spins lots of silk: thick webs and tunnels between the roots, where it hides and waits. It grabs insects that walk onto the silk.',
+    facts: [
+      'Its legs shine bright metallic blue, the front of its body is blue-green and its abdomen is orange.',
+      'There’s no blue colouring in its hairs: tiny shapes inside them bend the light so they look blue.',
+      'Babies look quite different, and only get their bright blue colours as they grow up.',
+    ],
+    bite: 'Its bite hurts about like a bee sting. Like many tarantulas from the Americas, it can also flick itchy hairs.',
+    like: 'Its legs would cover a side plate.',
+    model: { body: 60, span: 14.8, ceph: [0.42, 0.38, 0.17], abd: [0.58, 0.44, 0.36], legs: [1, 0.94, 0.86, 1.04], thick: 0.07, lift: 38, eyes: 'tarantula', chel: 1.35, palp: 0.46, hair: 1, shine: 0.3, look: { base: '#2a6a70', dark: '#163a3e', leg: '#2446a8', abd: '#d8641c', hairCol: '#5a86d0', abdHair: '#e8843a', pattern: 'plain', cara: 'radial' } },
   },
   {
     id: 'redknee', name: 'Mexican red-knee tarantula', sci: 'Brachypelma hamorii',
@@ -106,7 +121,7 @@ export const SPIDERS = [
     ],
     bite: 'It only bites if handled, and the bite is like a bee sting.',
     like: 'It would cover the palm of a grown-up’s hand.',
-    model: { body: 32, span: 9, ceph: [0.45, 0.36, 0.18], abd: [0.55, 0.4, 0.32], legs: [0.92, 0.86, 0.86, 1], thick: 0.045, lift: 40, eyes: 'wolf', chel: 1.1, palp: 0.36, hair: 0.65, shine: 0.08, look: { base: '#6a4e34', dark: '#3a2a1c', leg: '#6a4e34', bands: '#4a3626', hairCol: '#9a7a58', pattern: 'heart', cara: 'stripe' } },
+    model: { body: 32, span: 9, ceph: [0.45, 0.36, 0.18], abd: [0.55, 0.4, 0.32], legs: [0.92, 0.86, 0.86, 1], thick: 0.045, lift: 40, eyes: 'wolf', eyeTint: '#44443a', chel: 1.1, palp: 0.36, hair: 0.65, shine: 0.08, look: { base: '#6a4e34', dark: '#3a2a1c', leg: '#6a4e34', bands: '#4a3626', hairCol: '#9a7a58', pattern: 'heart', cara: 'stripe' } },
   },
   {
     id: 'house', name: 'Giant house spider', sci: 'Eratigena atrica',
@@ -121,6 +136,20 @@ export const SPIDERS = [
     bite: 'Harmless. It almost never bites people.',
     like: 'Its legs would cover a bank card.',
     model: { body: 17, span: 7.5, ceph: [0.45, 0.33, 0.15], abd: [0.55, 0.36, 0.28], legs: [1, 0.9, 0.84, 1.06], thick: 0.03, lift: 50, eyes: 'eight', chel: 1, palp: 0.36, hair: 0.65, shine: 0.08, look: { base: '#6a4a30', dark: '#3a2818', leg: '#7a5a3c', hairCol: '#a08060', pattern: 'chevrons', cara: 'stripe' } },
+  },
+  {
+    id: 'ogre', name: 'Ogre-faced spider (net-casting spider)', sci: 'Asianopis subrufa',
+    bodyText: 'up to 2.5 cm (25 mm)', spanText: 'about 7 cm (70 mm)', danger: 0,
+    where: 'Forests and gardens in eastern Australia. In the day it rests among leaves and twigs, looking just like a dead stick.',
+    survive: 'At night it hangs upside down holding a small, stretchy net between its front four legs. When an insect walks underneath, it stretches the net wide and scoops the insect up.',
+    facts: [
+      'Its two giant back-middle eyes are the biggest simple eyes of any spider, about 1.3 mm across. They let it see in very dim light.',
+      'Every morning the light-sensing layer inside those eyes is broken down, and every evening it grows back.',
+      'Scientists found that its American cousin can hear with its legs, and flips its net backwards to catch flying insects.',
+    ],
+    bite: 'Harmless to people.',
+    like: 'Its legs would cover the top of a mug.',
+    model: { body: 25, span: 7.2, ceph: [0.3, 0.2, 0.13], abd: [0.7, 0.2, 0.17], legs: [1, 0.92, 0.5, 0.82], thick: 0.018, lift: 55, eyes: 'ogre', eyeTint: '#3c3a2e', chel: 0.9, palp: 0.28, hair: 0.3, shine: 0.1, longAbd: true, look: { base: '#9a7a5a', dark: '#5a4430', leg: '#8a6c4e', hairCol: '#c8ab88', pattern: 'mottled', cara: 'stripe' } },
   },
   {
     id: 'pholcus', name: 'Daddy long-legs spider', sci: 'Pholcus phalangioides',
@@ -151,6 +180,20 @@ export const SPIDERS = [
     model: { body: 34, span: 6.5, ceph: [0.44, 0.38, 0.18], abd: [0.56, 0.44, 0.36], legs: [0.95, 0.92, 0.88, 1], thick: 0.062, lift: 42, eyes: 'tarantula', chel: 1.6, palp: 0.36, hair: 0.2, shine: 0.75, spinners: 0.16, look: { base: '#141216', dark: '#0c0a0e', leg: '#18161a', abd: '#2a1e26', hairCol: '#3a2e34', pattern: 'velvet', cara: 'glossy' } },
   },
   {
+    id: 'fishing', name: 'Six-spotted fishing spider', sci: 'Dolomedes triton',
+    bodyText: 'up to 2 cm (20 mm)', spanText: 'about 6 cm (60 mm)', danger: 1,
+    where: 'Ponds, lakes, marshes and slow streams across much of North America.',
+    survive: 'It rests at the edge of the water with its front legs on the surface, feeling for ripples. Then it runs out across the water to grab insects, tadpoles and even small fish.',
+    facts: [
+      'It can walk on water: tiny hairs on its legs stop it sinking.',
+      'If danger comes, it dives and hides underwater, breathing from a thin layer of air trapped in its body hairs.',
+      'It’s named after six dark spots on its underside.',
+    ],
+    bite: 'It rarely bites. If it did, it would hurt about like a bee sting.',
+    like: 'Its legs would cover the palm of your hand.',
+    model: { body: 20, span: 6.1, ceph: [0.45, 0.38, 0.15], abd: [0.55, 0.36, 0.26], legs: [1, 1, 0.9, 1.05], thick: 0.042, lift: 32, eyes: 'eight', eyeTint: '#3a3a2c', chel: 1, palp: 0.36, hair: 0.6, shine: 0.1, look: { base: '#5a4632', dark: '#2e2218', leg: '#6a5440', bands: '#3a2a1c', hairCol: '#a89880', pattern: 'pairspots', cara: 'rim', rim: '#e6dcc4' } },
+  },
+  {
     id: 'sandspider', name: 'Six-eyed sand spider', sci: 'Sicarius hahni',
     bodyText: '0.8–1.5 cm (8–15 mm)', spanText: 'up to 5 cm (50 mm)', danger: 2,
     where: 'Sandy deserts of southern Africa.',
@@ -163,6 +206,34 @@ export const SPIDERS = [
     bite: 'Its venom is very strong, but it’s shy, and bites almost never happen.',
     like: 'Its legs would cover a golf ball.',
     model: { body: 15, span: 5, ceph: [0.46, 0.5, 0.11], abd: [0.54, 0.5, 0.14], legs: [1, 1.04, 0.96, 0.92], thick: 0.04, lift: 22, crab: true, eyes: 'six', chel: 0.9, palp: 0.34, hair: 0.35, shine: 0.05, clear: 0.06, look: { base: '#b07c52', dark: '#7a5236', leg: '#a8744c', hairCol: '#d8b48a', pattern: 'sand', cara: 'sand' } },
+  },
+  {
+    id: 'wasp', name: 'Wasp spider', sci: 'Argiope bruennichi',
+    bodyText: 'about 1.5 cm (15 mm)', spanText: 'about 4 cm (40 mm)', danger: 0,
+    where: 'Meadows, grassland and gardens across Europe, North Africa and Asia. It has been spreading further north as summers get warmer.',
+    survive: 'It builds a big round web low down in the grass and sits in the middle, head down, waiting for grasshoppers and other insects to fly or jump in.',
+    facts: [
+      'Its yellow, black and white stripes look like a wasp’s, which warns birds to stay away.',
+      'It weaves a thick zigzag band of silk across the middle of its web.',
+      'It wraps its eggs in a brown, papery sac shaped like a little vase.',
+    ],
+    bite: 'Harmless to people. It almost never bites.',
+    like: 'Its legs would cover a golf ball.',
+    model: { body: 15, span: 4.2, ceph: [0.32, 0.3, 0.12], abd: [0.68, 0.5, 0.42], legs: [1, 0.92, 0.55, 0.85], thick: 0.03, lift: 52, eyes: 'eight', chel: 0.8, palp: 0.28, hair: 0.25, shine: 0.3, look: { base: '#ecd040', dark: '#2a2214', leg: '#d8b868', bands: '#1a1612', abd: '#f2d63c', hairCol: '#e8e2c8', pattern: 'wasp', cara: 'silver' } },
+  },
+  {
+    id: 'mouse', name: 'Red-headed mouse spider', sci: 'Missulena occatoria',
+    bodyText: 'male up to 1.5 cm (15 mm)', spanText: 'about 4 cm (40 mm)', danger: 2,
+    where: 'Open forest, scrub and dry country across much of mainland Australia. It lives in a burrow in the ground, closed with a trapdoor.',
+    survive: 'The female spends her whole life in her burrow, grabbing insects that come near the door. Males leave their burrows to find a mate, and often wander about in the daytime.',
+    facts: [
+      'The male has a bright red head and jaws and a shiny blue-black abdomen. The female is bigger and all black.',
+      'Its eyes are spread right across the front of its head.',
+      'Its venom is a lot like a funnel-web’s, and doctors have treated bad bites with funnel-web antivenom.',
+    ],
+    bite: 'A bite can be serious and needs a doctor, though most bites turn out to be mild.',
+    like: 'Its legs would cover a golf ball.',
+    model: { body: 14, span: 4, ceph: [0.46, 0.42, 0.26], abd: [0.54, 0.42, 0.34], legs: [0.9, 0.85, 0.85, 1], thick: 0.06, lift: 36, eyes: 'mouse', chel: 1.7, chelCol: '#b8231a', palp: 0.4, hair: 0.15, shine: 0.7, look: { base: '#b8231a', dark: '#4a0c08', leg: '#161416', abd: '#1c2850', hairCol: '#2a2428', pattern: 'plain', cara: 'glossy' } },
   },
   {
     id: 'widow', name: 'Black widow', sci: 'Latrodectus mactans',
@@ -191,6 +262,20 @@ export const SPIDERS = [
     bite: 'Harmless. It would rather run away.',
     like: 'Its legs would cover a big coin.',
     model: { body: 17, span: 3.5, ceph: [0.36, 0.28, 0.15], abd: [0.64, 0.56, 0.48], legs: [1, 0.95, 0.7, 0.86], thick: 0.034, lift: 50, eyes: 'eight', chel: 0.9, palp: 0.3, hair: 0.35, shine: 0.15, look: { base: '#b87a40', dark: '#6a3e1c', leg: '#b88a58', bands: '#5a3a20', hairCol: '#d8b890', pattern: 'cross', cara: 'stripe' } },
+  },
+  {
+    id: 'woodlouse', name: 'Woodlouse hunter', sci: 'Dysdera crocata',
+    bodyText: '1.1–1.5 cm (11–15 mm)', spanText: 'about 3 cm (30 mm)', danger: 1,
+    where: 'Gardens, woods and cellars, under stones, logs and flowerpots. It began around the Mediterranean and has spread around the world with people.',
+    survive: 'It hides in a silk bag under a stone in the day and comes out at night to hunt. It mostly eats woodlice (pill bugs), which most other hunters leave alone.',
+    facts: [
+      'It has huge jaws that can stab through a woodlouse’s hard armour.',
+      'It has six eyes instead of eight, set close together.',
+      'Its head and legs are a shiny orange-red, and its abdomen is pale and pearly.',
+    ],
+    bite: 'Its big fangs can give a painful bite, about like a bee sting, but it isn’t dangerous.',
+    like: 'Its legs would cover a large coin.',
+    model: { body: 14, span: 3.25, ceph: [0.42, 0.34, 0.16], abd: [0.58, 0.34, 0.3], legs: [0.95, 0.9, 0.85, 1], thick: 0.036, lift: 38, eyes: 'six', chel: 1.9, chelCol: '#a8341a', palp: 0.34, hair: 0.05, shine: 0.6, look: { base: '#a8341c', dark: '#5a1a0c', leg: '#c45a2e', abd: '#dcd0b4', pattern: 'plain', cara: 'glossy' } },
   },
   {
     id: 'divingbell', name: 'Diving bell spider', sci: 'Argyroneta aquatica',
@@ -235,6 +320,20 @@ export const SPIDERS = [
     model: { body: 10, span: 2.5, ceph: [0.45, 0.36, 0.15], abd: [0.55, 0.38, 0.32], legs: [1, 0.9, 0.8, 1], thick: 0.026, lift: 46, eyes: 'six', chel: 0.9, palp: 0.32, hair: 0.12, shine: 0.12, look: { base: '#b08a5e', dark: '#4a3420', leg: '#b8946a', abd: '#9a7650', hairCol: '#c8a880', pattern: 'plain', cara: 'violin' } },
   },
   {
+    id: 'ladybird', name: 'Ladybird spider', sci: 'Eresus sandaliatus',
+    bodyText: 'male 6–11 mm (0.6–1.1 cm)', spanText: 'about 2 cm (20 mm)', danger: 0,
+    where: 'Sunny heathland and dry grassland in northern and central Europe. In Britain it lives on just a few heaths in the south of England.',
+    survive: 'It lives in a silk-lined burrow with a silk roof over the top. Beetles and other insects that walk onto the roof get tangled, and the spider drags them inside.',
+    facts: [
+      'The male has a bright red back with four black spots, like a ladybird. The female is bigger and velvety black.',
+      'In Britain it was thought to have died out, until a few were found on a heath in Dorset in 1980. People have helped it spread again since.',
+      'The males come out in spring and walk across the heath in the sunshine, looking for a female.',
+    ],
+    bite: 'Harmless to people. You’d be lucky even to see one.',
+    like: 'Its legs would cover a small coin.',
+    model: { body: 10, span: 2.25, ceph: [0.44, 0.4, 0.28], abd: [0.56, 0.5, 0.42], legs: [0.9, 0.8, 0.78, 1], thick: 0.05, lift: 34, eyes: 'eight', chel: 1.1, palp: 0.3, hair: 0.6, shine: 0.15, look: { base: '#161416', dark: '#0a090a', leg: '#161416', bands: '#ece6dc', abd: '#d42818', hairCol: '#3a3434', abdHair: '#e8503a', pattern: 'ladybird', cara: 'plain' } },
+  },
+  {
     id: 'crab', name: 'Goldenrod crab spider', sci: 'Misumena vatia',
     bodyText: 'female 0.6–1.1 cm (6–11 mm); male 3–4 mm', spanText: 'about 2 cm (20 mm)', danger: 0,
     where: 'Meadows and gardens across North America and Europe, sitting on flowers.',
@@ -249,6 +348,20 @@ export const SPIDERS = [
     model: { body: 10, span: 2.1, ceph: [0.4, 0.4, 0.18], abd: [0.6, 0.58, 0.38], legs: [1, 1, 0.52, 0.56], thick: 0.04, lift: 26, crab: true, eyes: 'eight', chel: 0.7, palp: 0.24, hair: 0.1, shine: 0.2, look: { base: '#f2e27a', dark: '#c8b44a', leg: '#f0e08a', red: '#d8402a', pattern: 'redsides', cara: 'plain' } },
   },
   {
+    id: 'spiny', name: 'Spiny orb-weaver', sci: 'Gasteracantha cancriformis',
+    bodyText: '5–9 mm long, 10–13 mm wide', spanText: 'about 2 cm (20 mm)', danger: 0,
+    where: 'Gardens, orchards and forest edges in the Americas, from the southern United States down to Argentina.',
+    survive: 'It builds a round web, often high up between trees and bushes, and sits in the middle waiting for small flying insects.',
+    facts: [
+      'Its abdomen is a hard, shiny shell with six sharp red spines, which makes it a very prickly mouthful for a bird.',
+      'Its body is wider than it is long, so it looks a bit like a little crab.',
+      'It often sticks small tufts of silk along its web lines. They may warn birds not to fly into the web.',
+    ],
+    bite: 'Harmless to people.',
+    like: 'Its body is about the size of a fingernail.',
+    model: { body: 9, span: 1.8, ceph: [0.34, 0.36, 0.2], abd: [0.62, 1.35, 0.34], legs: [1, 0.95, 0.72, 0.8], thick: 0.04, lift: 26, eyes: 'eight', chel: 0.8, palp: 0.25, hair: 0, shine: 0.45, spines: '#c41e16', look: { base: '#1a1614', dark: '#0e0c0a', leg: '#1e1a18', abd: '#f4efe0', pattern: 'spiny', cara: 'glossy' } },
+  },
+  {
     id: 'spitting', name: 'Spitting spider', sci: 'Scytodes thoracica',
     bodyText: '3–6 mm (0.3–0.6 cm)', spanText: 'about 1.5 cm (15 mm)', danger: 0,
     where: 'In houses around the world, and outdoors in warm places.',
@@ -261,6 +374,34 @@ export const SPIDERS = [
     bite: 'Harmless to people.',
     like: 'Its legs would cover a fingernail.',
     model: { body: 5.5, span: 1.55, ceph: [0.48, 0.38, 0.32], abd: [0.52, 0.4, 0.34], legs: [1, 0.86, 0.7, 0.96], thick: 0.018, lift: 52, eyes: 'six', chel: 0.7, palp: 0.26, hair: 0.05, shine: 0.2, look: { base: '#e8d496', dark: '#1e1612', leg: '#e0cc90', bands: '#2a2018', pattern: 'leopard', cara: 'leopard' } },
+  },
+  {
+    id: 'happyface', name: 'Happy face spider', sci: 'Theridion grallator',
+    bodyText: 'about 5 mm (0.5 cm)', spanText: 'about 1.5 cm (15 mm)', danger: 0,
+    where: 'Rainforests on the islands of Hawaii, in the middle of the Pacific Ocean. It lives on the undersides of leaves.',
+    survive: 'It hides under a leaf with a few loose silk threads, and catches tiny flies and other small insects that land there.',
+    facts: [
+      'Some of them have red and black marks on the back that look just like a smiling face. No two patterns are quite the same.',
+      'Its body is partly see-through, so its colour can change a little with what it has eaten.',
+      'The mother guards her eggs, and catches food for her babies after they hatch.',
+    ],
+    bite: 'Harmless to people.',
+    like: 'It’s about the size of a lentil.',
+    model: { body: 5, span: 1.45, ceph: [0.36, 0.3, 0.16], abd: [0.64, 0.56, 0.5], legs: [1, 0.75, 0.55, 0.8], thick: 0.022, lift: 56, eyes: 'eight', chel: 0.8, palp: 0.26, hair: 0, shine: 0.6, look: { base: '#f0e08a', dark: '#b8a848', leg: '#f2e6a0', abd: '#f2d84a', red: '#c0281e', pattern: 'smiley', cara: 'plain' } },
+  },
+  {
+    id: 'bagheera', name: 'Vegetarian jumping spider', sci: 'Bagheera kiplingi',
+    bodyText: '5–6 mm (0.5–0.6 cm)', spanText: 'about 1.3 cm (13 mm)', danger: 0,
+    where: 'Acacia bushes in Mexico and Central America. The bushes are guarded by fierce ants that live inside their hollow thorns.',
+    survive: 'It’s the first spider found that eats mostly plants. It sneaks past the guard ants to steal tiny food packets, called Beltian bodies, that grow on the tips of the acacia’s leaves.',
+    facts: [
+      'It’s named after Bagheera, the black panther in The Jungle Book, and its author, Rudyard Kipling.',
+      'If an ant comes close, it leaps away, or drops on a silk line and waits until the coast is clear.',
+      'It was named over 100 years ago, but scientists only found out that it eats plants in the 2000s.',
+    ],
+    bite: 'Harmless to people.',
+    like: 'It’s about as long as a grain of rice.',
+    model: { body: 5.5, span: 1.3, ceph: [0.5, 0.4, 0.26], abd: [0.5, 0.34, 0.26], legs: [1, 0.78, 0.78, 0.92], thick: 0.04, lift: 34, eyes: 'jumper', chel: 1, palp: 0.26, hair: 0.3, shine: 0.45, look: { base: '#3a1e14', dark: '#1a0c08', leg: '#c08048', abd: '#8a4a26', hairCol: '#d8a068', ring: '#e8c890', pattern: 'mottled', cara: 'glossy' } },
   },
   {
     id: 'zebra', name: 'Zebra jumping spider', sci: 'Salticus scenicus',
@@ -289,6 +430,20 @@ export const SPIDERS = [
     bite: 'Harmless to people.',
     like: 'It’s about as long as a grain of rice.',
     model: { body: 6, span: 1, ceph: [0.5, 0.26, 0.2], abd: [0.5, 0.26, 0.24], legs: [0.9, 0.82, 0.82, 1], thick: 0.026, lift: 40, raise: [0], eyes: 'jumper', chel: 0.9, palp: 0.22, hair: 0.05, shine: 0.6, ant: true, look: { base: '#2a1a12', dark: '#140c08', leg: '#5a3a22', pattern: 'plain', cara: 'glossy' } },
+  },
+  {
+    id: 'mirror', name: 'Mirror spider', sci: 'Thwaitesia argentiopunctata',
+    bodyText: 'about 3–4 mm (0.3–0.4 cm)', spanText: 'about 1 cm (10 mm)', danger: 0,
+    where: 'Forests and gardens in eastern Australia, in small, untidy webs among the leaves.',
+    survive: 'It catches small flying insects in a loose tangle of silk threads, and rests under leaves.',
+    facts: [
+      'Its abdomen is covered in shiny silver patches that work like little mirrors.',
+      'The mirrors are made of crystals of a substance called guanine, the same stuff that makes fish scales shine.',
+      'When it’s scared, the silver patches shrink and gaps appear between them.',
+    ],
+    bite: 'Harmless to people.',
+    like: 'It’s about as big as a peppercorn.',
+    model: { body: 3.5, span: 0.97, ceph: [0.34, 0.3, 0.16], abd: [0.66, 0.56, 0.5], legs: [1, 0.8, 0.6, 0.85], thick: 0.03, lift: 50, eyes: 'eight', chel: 0.8, palp: 0.26, hair: 0, shine: 0.5, look: { base: '#7a6a3a', dark: '#3a2e18', leg: '#b8a060', abd: '#d8dde2', pattern: 'mirror', cara: 'plain' } },
   },
   {
     id: 'peacock', name: 'Peacock spider (the dancing spider)', sci: 'Maratus volans',

@@ -773,14 +773,41 @@ const RAISED = {
   antenna: [4, 24, 12, 6, 2, -2], // the ant-mimic's front legs, held out like an ant's feelers
   dance: [10, 62, 80, 86, 84, 76], // the peacock spider's dancing third legs
 };
-// eyes: [angle round from the front, angle up, size as a share of the body length], one of each per side
+// eyes, one of each per side: [angle round from the front, angle up, radius as a share of the body length, which eye]
+// Which eye: 0 the front middle pair (the main eyes, always dark), 1 front side, 2 back middle, 3 back side.
+// Sizes are close to real ones, a little bigger on the smallest eyes so you can still see them.
 const EYES = {
-  eight: [[8, 30, 0.035], [22, 24, 0.032], [10, 46, 0.03], [26, 40, 0.032]],
-  jumper: [[13, 14, 0.105], [33, 16, 0.05], [42, 42, 0.016], [40, 64, 0.045]],
-  wolf: [[6, 10, 0.024], [16, 9, 0.022], [13, 30, 0.07], [19, 52, 0.05]],
-  six: [[7, 30, 0.034], [24, 24, 0.032], [20, 36, 0.032]],
-  tarantula: [[5, 40, 0.02], [12, 34, 0.022], [6, 48, 0.018], [12, 46, 0.018]],
+  eight: [[9, 24, 0.017, 0], [25, 20, 0.016, 1], [11, 38, 0.016, 2], [28, 34, 0.016, 3]],
+  jumper: [[12, 10, 0.064, 0], [36, 15, 0.029, 1], [45, 40, 0.011, 2], [42, 62, 0.025, 3]],
+  wolf: [[5, 9, 0.016, 0], [14, 8, 0.014, 1], [11, 27, 0.04, 2], [21, 49, 0.032, 3]],
+  six: [[12, 28, 0.02, 1], [27, 24, 0.019, 1], [22, 38, 0.019, 3]],
+  // the net-casting spider: two enormous back-middle eyes that stare straight ahead
+  ogre: [[6, 38, 0.011, 0], [38, 10, 0.012, 1], [22, 14, 0.028, 2], [40, 42, 0.012, 3]],
+  // mouse spiders: eyes spread right across the front of the head
+  mouse: [[9, 32, 0.017, 0], [42, 22, 0.018, 1], [16, 40, 0.015, 2], [46, 30, 0.016, 3]],
 };
+// a tarantula's eyes sit close together on a little mound: [forward, up, sideways] on the mound, radius, which eye
+const MOUND = [[0.8, 0.52, 0.3, 0.017, 0], [0.62, 0.16, 0.77, 0.016, 1], [0.02, 0.72, 0.69, 0.014, 2], [-0.3, 0.3, 0.9, 0.015, 3]];
+
+// cell pattern: the distances to the nearest and second-nearest of a scatter of points, and a number for the nearest
+function hash3(i, j, k, s) {
+  let h = (i * 374761393 + j * 668265263 + k * 1442695041 + s * 144665) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+function cells(x, y, z) {
+  const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
+  let f1 = 9, f2 = 9, id = 0;
+  for (let a = -1; a <= 1; a++)
+    for (let b = -1; b <= 1; b++)
+      for (let c = -1; c <= 1; c++) {
+        const i = xi + a, j = yi + b, k = zi + c;
+        const d = Math.hypot(i + hash3(i, j, k, 1) - x, j + hash3(i, j, k, 2) - y, k + hash3(i, j, k, 3) - z);
+        if (d < f1) (f2 = f1), (f1 = d), (id = hash3(i, j, k, 4));
+        else if (d < f2) f2 = d;
+      }
+  return [f1, f2, id];
+}
 
 // find how far the leg bends so its tip comes down to the desk (target is the tip's height)
 function legAngles(y0, len, fr, K, lift, target) {
@@ -850,8 +877,17 @@ export function buildSpider(sp, idx) {
     const yy = Y < 0 ? Y * 0.55 : Y * hp;
     return [cx + (X * cl) / 2, yc + (yy * ch) / 2, ((Z * cw) / 2) * wp];
   };
-  const longAbd = sp.id === 'goldensilk';
+  const longAbd = sp.id === 'goldensilk' || !!M.longAbd;
   const abdAt = (x, y, z) => {
+    if (M.spines) {
+      // a flat, squarish shell: push the outline out towards a rounded box (a superellipse)
+      const r = Math.hypot(x, z);
+      if (r > 1e-6) {
+        const k = Math.pow(Math.pow(Math.abs(x / r), 4) + Math.pow(Math.abs(z / r), 4), -0.25);
+        x *= k;
+        z *= k;
+      }
+    }
     const Y = longAbd ? spow(y, 0.85) : y, Z = longAbd ? spow(z, 0.85) : z;
     let wp = 1 - 0.22 * Math.pow(Math.max(0, x), 2.2);
     if (M.ant) wp *= 1 - 0.45 * Math.exp(-Math.pow((x - 0.9) / 0.25, 2));
@@ -967,6 +1003,47 @@ export function buildSpider(sp, idx) {
         }
         break;
       }
+      case 'wasp': {
+        // the wasp spider: a pale front, then wavy black bands on yellow, each with a thin white edge
+        if (up < -0.6) c = cmix(C(lk.bands, sh), c, 0.4);
+        else if (u > 0.62) c = C('#f2eedc', sh);
+        else {
+          const b = ((((0.62 - u + 0.035 * Math.sin(aw_ * 16) + aw_ * aw_ * 0.18) * 3.6) % 1) + 1) % 1;
+          c = b < 0.3 ? C(lk.bands, sh) : b < 0.4 ? C('#f6f2e2', sh) : c;
+        }
+        break;
+      }
+      case 'ladybird': {
+        c = cmix(c, cmul(c, 0.85), n * 0.4);
+        for (const [su, sw, sr] of [[0.4, 0.33, 0.16], [-0.32, 0.29, 0.13]]) if (top && Math.hypot(u - su, aw_ - sw) < sr) c = C('#141010', 0.3);
+        if (u > 0.82) c = C('#141010', 0.3);
+        break;
+      }
+      case 'smiley': {
+        // the happy face spider: two dark eyes and a red smile on a see-through yellow back
+        c = cmix(c, pale(c, 0.3), n * 0.5);
+        if (top) {
+          const red = C(lk.red, sh);
+          c = cmix(c, C('#1e0806', sh), sstep(0.17, 0.13, Math.hypot(u - 0.3, aw_ - 0.25)));
+          const d = Math.hypot(u - 0.45, w);
+          if (Math.abs(d - 0.66) < 0.09 && u < 0.12) c = red;
+        }
+        break;
+      }
+      case 'mirror': {
+        // the mirror spider: silver plates of different sizes, with thin dark gaps between them
+        const [f1, f2, id] = cells(u * 2, up * 2, w * 2);
+        c = cmix(C('#4a3e22', 0.4), cmix(C('#e8eef2', 1), C('#7c8894', 1), id * 0.8), sstep(0.05, 0.11, f2 - f1));
+        break;
+      }
+      case 'spiny': {
+        // the spiny orb-weaver's shell: pale, with rows of little black dents
+        c = cmix(c, cmul(c, 0.9), n * 0.3);
+        const dots = [[0.55, 0.1], [0.5, 0.36], [0.42, 0.62], [0.05, 0.2], [0.02, 0.52], [-0.45, 0.14], [-0.42, 0.4], [-0.34, 0.66], [-0.78, 0.22]];
+        const wr = M.abd[1] / M.abd[0]; // the shell is much wider than it is long
+        if (top) for (const [du, dw] of dots) c = cmix(c, C('#141010', 0.4), sstep(0.18, 0.13, Math.hypot(u - du, (aw_ - dw) * wr)));
+        break;
+      }
       case 'redsides': {
         if (aw_ > 0.5 && aw_ < 0.72 && up > -0.3 && up < 0.6) c = cmix(c, C(lk.red, 0.3), 0.85);
         c = cmix(c, pale(c, 0.3), n * 0.3);
@@ -984,7 +1061,8 @@ export function buildSpider(sp, idx) {
     return c;
   };
   blob(g, 28, 36, cephAt, (x, y, z) => cephCol(x, y, z));
-  blob(g, 36, 44, abdAt, (x, y, z) => abdCol(x, y, z));
+  const fine = ['wasp', 'smiley', 'mirror', 'spiny', 'ladybird'].includes(lk.pattern);
+  blob(g, fine ? 80 : 36, M.spines ? 180 : fine ? 96 : 44, abdAt, (x, y, z) => abdCol(x, y, z));
 
   // the waist (pedicel) and the silk spinnerets at the back
   tube(g, [cx - cl * 0.45, yc - ch * 0.1, 0], [ax + al * 0.45, ay - ah * 0.15, 0], (M.ant ? 0.04 : 0.07) * L, (M.ant ? 0.04 : 0.07) * L, 8, [0, 1], () => dark);
@@ -1000,15 +1078,60 @@ export function buildSpider(sp, idx) {
     ball(g, a2, 0.012 * L, sc, 4);
   }
 
-  // eyes: glossy black beads in each kind's own pattern
-  const eyeC = C('#040404', 1);
-  if (tara) ball(g, cephAt(Math.cos(40 * DEG), Math.sin(40 * DEG), 0), 0.055 * L, cmul(dark, 1.1), 6);
-  for (const [az, el, rf] of EYES[M.eyes]) {
-    for (const s of [-1, 1]) {
-      const a = az * DEG, e = el * DEG;
-      const p = cephAt(Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e) * s);
-      const n = cephN(p), r = rf * L, out = r * 0.3 + (tara ? 0.03 * L : 0);
-      ball(g, [p[0] + n[0] * out, p[1] + n[1] * out, p[2] + n[2] * out], r, eyeC, rf > 0.06 ? 10 : 6);
+  // the middle of the face, between the front eyes (the camera can look here)
+  const face = cephAt(0.92, 0.3, 0);
+  // Eyes: glassy domes set into the head, each kind in its own pattern, with a dark rim round each one. The main
+  // (front middle) eyes are dark with a brown or amber lens; the others can have a paler shine, from the mirror-like
+  // layer that helps many spiders see at night. A jumping spider has a ring of hairs round its two big eyes.
+  const pupil = C('#020202', 1);
+  const mainLens = C(lk.lens || (jumper ? '#4a3212' : '#3a2616'), 1);
+  const sideLens = C(M.eyeTint || '#24221e', 1);
+  const rimC = cgl(cmul(dark, 0.45), 0.35);
+  const ringC = C(lk.ring || lk.hairCol || lk.base, 0.05);
+  const eyes = [];
+  if (tara) {
+    const mc = cephAt(Math.cos(40 * DEG), Math.sin(40 * DEG), 0), mr = 0.055 * L;
+    ball(g, mc, mr, cmul(dark, 1.1), 10);
+    for (const [fx, fy, fz, rf, kind] of MOUND) {
+      for (const s of [-1, 1]) {
+        const n = norm([fx, fy, fz * s]);
+        eyes.push({ p: [mc[0] + n[0] * mr, mc[1] + n[1] * mr, mc[2] + n[2] * mr], n, r: rf * L, kind });
+      }
+    }
+  } else {
+    for (const [az, el, rf, kind] of EYES[M.eyes]) {
+      for (const s of [-1, 1]) {
+        const a = az * DEG, e = el * DEG;
+        const p = cephAt(Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e) * s);
+        eyes.push({ p, n: cephN(p), r: rf * L * (M.eyeScale || 1), kind });
+      }
+    }
+  }
+  for (const { p, n, r, kind } of eyes) {
+    const big = jumper && kind === 0, bulge = big || (M.eyes === 'ogre' && kind === 2);
+    const h = Math.abs(n[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+    const u = norm(cross(n, h)), w = cross(n, u);
+    const at = (c, a, b, k) => [c[0] + n[0] * a + u[0] * b + w[0] * k, c[1] + n[1] * a + u[1] * b + w[1] * k, c[2] + n[2] * a + u[2] * b + w[2] * k];
+    // the dark rim: a flat ring round the eye
+    blob(g, 8, 16, (x, y, z) => at(p, x * r * 0.26 + r * 0.02, y * r * 1.2, z * r * 1.2), () => rimC);
+    // the lens: a dome, sunk partly into the head (the big eyes of a jumping spider bulge out more)
+    const c = at(p, r * (bulge ? 0.12 : -0.22), 0, 0), lens = kind === 0 ? mainLens : sideLens;
+    const nT = r > 0.04 * L ? 16 : r > 0.02 * L ? 11 : 8;
+    blob(g, nT, nT * 2, (x, y, z) => [c[0] + x * r, c[1] + y * r, c[2] + z * r], (x, y, z) => {
+      const t = x * n[0] + y * n[1] + z * n[2];
+      // dark glass, with the lens colour showing only as a faint band near the edge
+      const ring = sstep(0.75, 0.55, t) * (big ? 0.55 : 0.5);
+      return cmix(cmix(pupil, lens, ring), pupil, sstep(0.4, 0.15, t));
+    });
+    if (big && M.hair > 0) {
+      // the hairs round a jumping spider's big front eyes, like eyelashes
+      const nh = Math.round(18 + M.hair * 30);
+      for (let i = 0; i < nh; i++) {
+        const an = (i / nh) * TAU + rnd() * 0.2, rx = Math.cos(an), ry = Math.sin(an);
+        const b = at(p, r * (0.05 + rnd() * 0.1), rx * r * 1.12, ry * r * 1.12);
+        const d = norm([n[0] * 0.55 + (u[0] * rx + w[0] * ry) * 0.85, n[1] * 0.55 + (u[1] * rx + w[1] * ry) * 0.85, n[2] * 0.55 + (u[2] * rx + w[2] * ry) * 0.85]);
+        hairLine(hair, b, d, r * (0.35 + rnd() * 0.35), ringC);
+      }
     }
   }
 
@@ -1146,7 +1269,7 @@ export function buildSpider(sp, idx) {
   }
 
   // hairs on the body, lying back toward the rear
-  const bodyHair = (count, at, nf, len, colF) => {
+  const bodyHair = (count, at, nf, len, colF, hc = hairC) => {
     let made = 0, tries = 0;
     while (made < count && tries < count * 4) {
       tries++;
@@ -1157,14 +1280,30 @@ export function buildSpider(sp, idx) {
       if (y < -0.4) continue;
       const p = at(x, y, z), n = nf(p);
       const d = norm([n[0] * 0.55 - 0.75 + r1() * 0.25, n[1] * 0.55 + r1() * 0.2, n[2] * 0.55 + r1() * 0.25]);
-      hairLine(hair, p, d, len * (0.5 + rnd()), cmix(colF(x, y, z), hairC, 0.5));
+      hairLine(hair, p, d, len * (0.5 + rnd()), cmix(colF(x, y, z), hc, 0.5));
       made++;
     }
   };
   if (M.hair > 0) {
     const hl = L * (tara ? 0.045 : 0.028), k = tara ? 1.5 : 1;
     bodyHair(Math.round(M.hair * 600 * k), cephAt, cephN, hl * 0.8, cephCol);
-    bodyHair(Math.round(M.hair * 1800 * k), abdAt, abdN, hl, abdCol);
+    bodyHair(Math.round(M.hair * 1800 * k), abdAt, abdN, hl, abdCol, lk.abdHair ? C(lk.abdHair, 0.05) : hairC);
+  }
+
+  // the spiny orb-weaver's six red spines, round the edge of its shell
+  if (M.spines) {
+    const spC = C(M.spines, 0.55);
+    for (const [u, wv, len] of [[0.6, 0.8, 0.12], [0.02, 1, 0.2], [-0.72, 0.62, 0.14]]) {
+      for (const s of [-1, 1]) {
+        const d0 = norm([u, 0.12, wv * s]);
+        const q = abdAt(d0[0], d0[1], d0[2]), n = abdN(q);
+        const dir = norm([n[0], n[1] * 0.3 + 0.18, n[2]]);
+        const a = [q[0] - dir[0] * 0.02 * L, q[1] - dir[1] * 0.02 * L, q[2] - dir[2] * 0.02 * L];
+        const b = [q[0] + dir[0] * len * L, q[1] + dir[1] * len * L, q[2] + dir[2] * len * L];
+        tube(g, a, b, 0.045 * L, 0.006 * L, 8, [0, 0.4, 1], () => spC);
+        ball(g, b, 0.006 * L, spC, 4);
+      }
+    }
   }
 
   // the peacock spider's fan: a bright flap he raises and waves while he dances
@@ -1215,7 +1354,7 @@ export function buildSpider(sp, idx) {
   };
   scan(g);
   for (const p of parts) scan(p.geo);
-  return { g, hair, parts, rad, top, L, watch: jumper };
+  return { g, hair, parts, rad, top, L, watch: jumper, face: [face[0], face[1] - Math.min(0, minY), face[2]] };
 }
 
 /* ---------- the living room ---------- */
@@ -1278,10 +1417,11 @@ export function buildRoom(lay) {
   box(trim, RX - 1.5, 0, -RZ, RX, 10, RZ, sk);
   box(trim, -RX, 0, -RZ, -RX + 1.5, 10, WZ0, sk);
   box(trim, -RX, 0, WZ0, -RX + 1.5, 10, RZ, sk);
-  // a lamp hanging from the ceiling
-  tube(trim, [0, RH, -20], [0, 224, -20], 0.4, 0.4, 6, [0, 1], () => C('#2a2622', 0.3));
-  tube(trim, [0, 224, -20], [0, 206, -20], 8, 23, 28, [0, 0.5, 1], () => C('#e8e0cf', 0.25));
-  disc(glow, [0, 207, -20], [0, -1, 0], 21, C('#fff2d6'), 28);
+  // a lamp hanging from the ceiling, over the middle of the room (out of the way of the view of the whole desk)
+  const hz = 120;
+  tube(trim, [0, RH, hz], [0, 224, hz], 0.4, 0.4, 6, [0, 1], () => C('#2a2622', 0.3));
+  tube(trim, [0, 224, hz], [0, 206, hz], 8, 23, 28, [0, 0.5, 1], () => C('#e8e0cf', 0.25));
+  disc(glow, [0, 207, hz], [0, -1, 0], 21, C('#fff2d6'), 28);
 
   // the desk: a long maple top on tapered legs
   const dt = 3.6, top0 = T - dt, wc = C('#ffffff', 0.32);
