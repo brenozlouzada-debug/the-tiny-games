@@ -63,6 +63,8 @@ import PupsGame from './pups.js';
 import CurlGame from './curl.js';
 import SkipGame from './skip.js';
 import PipesGame from './pipes.js';
+import HexGame from './hex.js';
+import LeapGame from './leap.js';
 // /new games
 
 const $ = (sel) => document.querySelector(sel);
@@ -326,6 +328,14 @@ const GAMES = {
     Game: PipesGame,
     best: (b) => (b && b.levels ? `${b.levels}/${b.total} gardens · ${b.stars} ★` : 'No gardens watered yet'),
   },
+  hex: {
+    Game: HexGame,
+    best: (b) => (b && b.played ? `${b.wins} win${b.wins === 1 ? '' : 's'} · longest ${b.time.toFixed(1)} s` : 'No tiles dropped yet'),
+  },
+  leap: {
+    Game: LeapGame,
+    best: (b) => (b && b.score ? `Best: ${b.score} wall${b.score === 1 ? '' : 's'}` : 'No walls passed yet'),
+  },
   // /new games
 };
 
@@ -579,7 +589,7 @@ const KIND = {
   kaleido: 'create', sand: 'create', fireworks: 'create', domino: 'create', orbit: 'arcade', kick: 'sports',
   arrow: 'sports', colorsnap: 'brain', koi: 'relax', wrap: 'relax', chess: 'tactics', egg: 'arcade', boo: 'reflex',
   fries: 'brain', paintbot: 'brain', pyquest: 'brain', spiders: 'brain', pups: 'puzzle',
-  curl: 'sports', skip: 'relax', pipes: 'puzzle',
+  curl: 'sports', skip: 'relax', pipes: 'puzzle', hex: 'arcade', leap: 'reflex',
 };
 function setFilter(cat, animate) {
   if (!document.querySelector(`.hub-tab[data-cat="${cat}"]`)) cat = 'all';

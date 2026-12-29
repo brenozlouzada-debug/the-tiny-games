@@ -1,6 +1,6 @@
 # The Tiny Games
 
-Sixty-one pocket-sized games in one tiny web app. It's plain HTML, CSS and JavaScript, with no build step and no dependencies.
+Sixty-three pocket-sized games in one tiny web app. It's plain HTML, CSS and JavaScript, with no build step and no dependencies.
 
 The menu sorts the games into nine topics: **Arcade**, **Puzzle**, **Sports**, **Brain**, **Relax**, **Music**, **Tactics**, **Reflex** and **Create** (tap **All** to see everything).
 
@@ -61,6 +61,8 @@ The menu sorts the games into nine topics: **Arcade**, **Puzzle**, **Sports**, *
 | **Stone Slide** | Sports. Curling against the computer. Drag on the ice to put the broom where you aim, pick which way the stone curls, set the weight (guard, draw or takeout) and throw. Nobody throws perfectly, so while the stone slides you rub the screen to sweep: a swept stone goes farther and curls less, and a dotted ring shows where it would stop. Four stones each per end, three ends; only the stones nearest the middle score, and the team that scores gives up the hammer. The computer tries hundreds of throws in its head and sweeps its own stones. Real curling facts between ends. |
 | **Skip Stones** | Relax. Drag back and let go to skip a flat stone across a calm lake. Keep it low, fast and flat, and let go when the tilt dial shows about 20°, the angle scientists found gives the most skips. Count the skips and the metres, beat your record, and watch the sky turn from morning to night as you throw. |
 | **Garden Pipes** | Puzzle. Tap the pipe pieces to turn them until water from the tap reaches every flower pot; the flowers open as the water arrives. Thirty gardens from 3 by 3 up to 7 by 8, each a tree of pipes so there's always a way. Finish close to par for 3 stars. |
+| **Hex Drop** | Arcade, in real 3D (plain WebGL 2, no libraries). Four round floors of hexagon tiles hang over a glowing goo. Every tile anyone stands on flashes for 0.6 seconds, shakes and drops away, so keep moving! Fall through a hole and you land on the floor below; miss the last floor and you splash into the goo. Three computer players run and jump with you, each a little more careful than the next. Be the last one standing. Drag on the left to run, tap Jump, drag on the right to turn the camera (or WASD, Space, Q and E). |
+| **Color Leap** | Reflex. A wall of nine coloured squares rushes down the runway at you and the sign says which colour to go to. Slide left or right into its column; one jump reaches the middle row, a second jump in the air (or holding Jump) reaches the top row. A white outline shows the square you'll hit, and each colour has its own shape so they're easy to tell apart. Hit the wrong colour and you're knocked off. The walls get faster and have fewer right squares as your score climbs. Drawn on the 2D canvas with its own perspective maths. |
 | **Music Box** | Create. A 16-step loop sequencer: tap or drag to place notes (they always sound nice together) and drums. Change the instrument and speed, try **Surprise**, and keep three songs. |
 | **Spin Art** | Create. Hold your finger over a spinning card to drip paint and watch it fling into streaks. Pick colours or the rainbow, change the spin, and save favourites to a gallery. |
 | **Kaleido** | Create. Draw once and every line is mirrored into 4, 6, 8 or 12 slices. Change brush and colour, undo strokes, and save to a gallery. |
@@ -150,6 +152,8 @@ pups.js               Snug Pups
 curl.js               Stone Slide
 skip.js               Skip Stones
 pipes.js              Garden Pipes
+hex.js                Hex Drop (WebGL 2)
+leap.js               Color Leap
 musicbox.js           Music Box
 spin.js               Spin Art
 kaleido.js            Kaleido
