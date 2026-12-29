@@ -1,14 +1,18 @@
-// leap.js — Color Leap. A wall of nine coloured squares rushes down the runway at you. The sign at the top says
-// which colour to go to: slide left or right into its column, and jump so you're at its row when the wall arrives.
+// leap.js — Color Leap. A wall of fifteen coloured squares (five across, three high, in nine colours) rushes down
+// the runway at you. The sign at the top says which colour to go to: slide left or right into its column, and jump
+// so you're at its row when the wall arrives.
 // One jump reaches the middle row, a second jump in the air (or holding Jump) reaches the top row.
 // Hit the wrong colour and you're knocked off the runway! Drawn on the 2D canvas with our own perspective maths:
 // every point is shrunk towards the vanishing point by how far away it is.
 import { Game, TAU, clamp, rand, pick, shuffle, roundRectPath } from './kit.js';
 
+const COLS = 5, ROWS = 3; // the wall: five columns across, three rows up
+const MID = (COLS - 1) / 2; // the middle column, where you start
 const COLW = 1.2; // a column's width, in metres
 const ROW = 1.2; // a row's height
-const HALF = 2.05; // half the runway's width
-const CAMY = 2.1, CAMZ = -3.6, FOC = 258, HOR = 236; // the camera: height, how far behind you, lens, horizon
+const WALLW = COLS * COLW; // the wall's width
+const HALF = WALLW / 2 + 0.25; // half the runway's width: a little wider than the wall
+const CAMY = 2.3, CAMZ = -4.1, FOC = 258, HOR = 236; // the camera: height, how far behind you, lens, horizon
 const ZFAR = 42; // where a new wall appears
 const G = 20 * ROW; // gravity
 const V1 = Math.sqrt(2 * G * 1.0 * ROW); // one jump: feet reach the middle row's height
@@ -20,10 +24,13 @@ const COLORS = [
   { name: 'YELLOW', c: '#ffd21f', d: '#a37f00', shape: 'star' },
   { name: 'PURPLE', c: '#9b4dff', d: '#5418ad', shape: 'diamond' },
   { name: 'ORANGE', c: '#ff8a1a', d: '#a84d00', shape: 'plus' },
+  { name: 'PINK', c: '#ff5fb8', d: '#b0186f', shape: 'heart' },
+  { name: 'CYAN', c: '#22d3ee', d: '#0a7f99', shape: 'hexagon' },
+  { name: 'BROWN', c: '#8f5a36', d: '#4a2812', shape: 'moon' },
 ];
 
 // how high your middle is → which row of the wall you'd go through
-const tierOf = (y) => clamp(Math.floor((y + 0.42 * ROW) / ROW), 0, 2);
+const tierOf = (y) => clamp(Math.floor((y + 0.42 * ROW) / ROW), 0, ROWS - 1);
 
 export default class LeapGame extends Game {
   constructor(env) {
@@ -34,7 +41,8 @@ export default class LeapGame extends Game {
     this.pops = [];
     this.flash = 0;
     this.gap = 0.9;
-    this.p = { x: 0, col: 1, y: 0, vy: 0, air: false, jumps: 0, held: false, holdT: 0, run: 0, hit: false };
+    this.camX = 0;
+    this.p = { x: 0, col: MID, y: 0, vy: 0, air: false, jumps: 0, held: false, holdT: 0, run: 0, hit: false };
   }
 
   init() {
@@ -103,9 +111,10 @@ export default class LeapGame extends Game {
   /* ---------- a run ---------- */
   reset() {
     this.score = 0;
-    Object.assign(this.p, { x: 0, col: 1, y: 0, vy: 0, z: 0, vx: 0, vz: 0, spin: 0, air: false, jumps: 0, held: false, holdT: 0, run: 0, hit: false });
+    Object.assign(this.p, { x: 0, col: MID, y: 0, vy: 0, z: 0, vx: 0, vz: 0, spin: 0, air: false, jumps: 0, held: false, holdT: 0, run: 0, hit: false });
     this.wall = null;
     this.gap = 0.9;
+    this.camX = 0;
     this.flash = 0;
     this.slide = 0;
     this.pops = [];
@@ -114,17 +123,17 @@ export default class LeapGame extends Game {
   }
 
   // how long a wall takes to reach you: slower at first, faster as the score climbs
-  travel() { return Math.max(1.45, 4.1 - this.score * 0.085); }
+  travel() { return Math.max(1.55, 4.3 - this.score * 0.085); }
 
   spawn() {
     const target = (Math.random() * COLORS.length) | 0;
     const others = COLORS.map((_, i) => i).filter((i) => i !== target);
-    const nMatch = this.score < 4 ? 3 : this.score < 12 ? 2 : 1;
-    const cells = shuffle([...Array(9).keys()]);
+    const nMatch = this.score < 4 ? 4 : this.score < 10 ? 3 : this.score < 18 ? 2 : 1;
+    const cells = shuffle([...Array(COLS * ROWS).keys()]);
     const grid = [];
-    for (let i = 0; i < 9; i++) grid.push(pick(others));
+    for (let i = 0; i < COLS * ROWS; i++) grid.push(pick(others));
     for (let k = 0; k < nMatch; k++) grid[cells[k]] = target;
-    // grid[row * 3 + col], row 0 at the bottom
+    // grid[row * COLS + col], row 0 at the bottom
     this.wall = { z: ZFAR, speed: (ZFAR) / this.travel(), target, grid, passed: false, open: -1, alpha: 1 };
     this.sfx.whoosh();
   }
@@ -139,7 +148,7 @@ export default class LeapGame extends Game {
   shift(d) {
     const p = this.p;
     if (this.state !== 'play' || p.hit) return;
-    const c = clamp(p.col + d, 0, 2);
+    const c = clamp(p.col + d, 0, COLS - 1);
     if (c === p.col) return;
     p.col = c;
     this.sfx.tap(c);
@@ -184,7 +193,7 @@ export default class LeapGame extends Game {
     }
     // moving and jumping
     if (!p.hit) {
-      p.x += ((p.col - 1) * COLW - p.x) * Math.min(1, dt * 16);
+      p.x += ((p.col - MID) * COLW - p.x) * Math.min(1, dt * 16);
       if (p.air) {
         if (p.held && p.jumps === 1) {
           p.holdT += dt;
@@ -213,6 +222,9 @@ export default class LeapGame extends Game {
         p.vy = Math.abs(p.vy) * 0.35;
       }
     }
+    // the wall is wider than a phone screen, so the camera slides along with you a little to keep you in view
+    const vis = (this.W / 2 + this.ex) / (FOC / -CAMZ), reach = Math.max(0, WALLW / 2 + 0.6 - vis);
+    if (!p.hit) this.camX += ((p.x / (MID * COLW)) * reach - this.camX) * Math.min(1, dt * 5);
     // the wall
     if (!this.wall) {
       if (!play) return;
@@ -241,10 +253,10 @@ export default class LeapGame extends Game {
   // the wall reaches you: through the right colour, or knocked off
   arrive(w) {
     const p = this.p;
-    const col = clamp(Math.round(p.x / COLW) + 1, 0, 2), row = tierOf(p.y);
+    const col = clamp(Math.round(p.x / COLW + MID), 0, COLS - 1), row = tierOf(p.y);
     w.passed = true;
-    if (w.grid[row * 3 + col] === w.target) {
-      w.open = row * 3 + col;
+    if (w.grid[row * COLS + col] === w.target) {
+      w.open = row * COLS + col;
       this.score++;
       this.env.hud.update('score', this.score, true);
       this.sfx.good(this.score);
@@ -258,7 +270,7 @@ export default class LeapGame extends Game {
       }
     } else {
       p.hit = true;
-      p.vx = (p.x === 0 ? (Math.random() < 0.5 ? -1 : 1) : Math.sign(p.x)) * 3.4;
+      p.vx = (Math.abs(p.x) < 0.3 ? (Math.random() < 0.5 ? -1 : 1) : Math.sign(p.x)) * 4;
       p.vz = -1.2;
       p.vy = 6.5;
       this.flash = 0.35;
@@ -269,7 +281,7 @@ export default class LeapGame extends Game {
       const isBest = this.saveBest({ score: this.score }, (o, n) => n.score > o.score);
       if (isBest) this.env.hud.update('best', this.score, true);
       this.gameOver({
-        kicker: `It was ${COLORS[w.grid[row * 3 + col]].name.toLowerCase()}, not ${COLORS[w.target].name.toLowerCase()}`,
+        kicker: `It was ${COLORS[w.grid[row * COLS + col]].name.toLowerCase()}, not ${COLORS[w.target].name.toLowerCase()}`,
         title: 'Knocked off!',
         badge: isBest && this.score > 0 && prev > 0 ? 'New best!' : '',
         stats: [['Walls passed', this.score], ['Best', Math.max(prev, this.score)]],
@@ -281,7 +293,7 @@ export default class LeapGame extends Game {
   // a point in the world (x across, y up, z away from you) on the screen, and how many pixels a metre is there
   proj(x, y, z) {
     const k = FOC / (z - CAMZ);
-    return [this.W / 2 + x * k, HOR - (y - CAMY) * k, k];
+    return [this.W / 2 + (x - this.camX) * k, HOR - (y - CAMY) * k, k];
   }
 
   // where you'd be when the wall gets here, if you don't press anything else
@@ -294,12 +306,12 @@ export default class LeapGame extends Game {
       y = p.y + p.vy * t - 0.5 * G * t * t;
       if (y < 0) y = 0;
     }
-    return { col: clamp(p.col, 0, 2), row: tierOf(y) };
+    return { col: clamp(p.col, 0, COLS - 1), row: tierOf(y) };
   }
 
   cellRect(w, col, row, inset = 0.06) {
     if (w.z <= CAMZ + 0.3) return null;
-    const x0 = (col - 1.5) * COLW + inset, x1 = (col - 0.5) * COLW - inset;
+    const x0 = (col - COLS / 2) * COLW + inset, x1 = (col + 1 - COLS / 2) * COLW - inset;
     const y0 = row * ROW + inset, y1 = (row + 1) * ROW - inset;
     const a = this.proj(x0, y1, w.z), b = this.proj(x1, y0, w.z);
     return { x: a[0], y: a[1], w: b[0] - a[0], h: b[1] - a[1] };
@@ -415,7 +427,8 @@ export default class LeapGame extends Game {
     }
     // lane lines and glowing edges
     ctx.lineCap = 'round';
-    for (const x of [-COLW / 2, COLW / 2]) {
+    for (let c = 1; c < COLS; c++) {
+      const x = (c - COLS / 2) * COLW;
       for (let k = 0; k < 30; k++) {
         const z = 60 - k * 2 + s;
         if (z < zn || z > 60) continue;
@@ -450,7 +463,7 @@ export default class LeapGame extends Game {
     ctx.fillStyle = 'rgba(10,5,30,0.35)';
     ctx.fillRect(s0[0], s1[1], s1[0] - s0[0], s0[1] - s1[1]);
     // the frame
-    const fr = 0.12, a = this.proj(-1.5 * COLW - fr, 3 * ROW + fr, w.z), b = this.proj(1.5 * COLW + fr, 0, w.z);
+    const fr = 0.12, a = this.proj(-WALLW / 2 - fr, ROWS * ROW + fr, w.z), b = this.proj(WALLW / 2 + fr, 0, w.z);
     const k = a[2];
     ctx.fillStyle = '#1c1430';
     ctx.beginPath();
@@ -459,11 +472,11 @@ export default class LeapGame extends Game {
     ctx.strokeStyle = 'rgba(255,255,255,0.25)';
     ctx.lineWidth = Math.max(1, k * 0.025);
     ctx.stroke();
-    // the nine squares
+    // the fifteen squares
     const pr = this.predict();
-    for (let row = 0; row < 3; row++) {
-      for (let col = 0; col < 3; col++) {
-        const i = row * 3 + col, r = this.cellRect(w, col, row);
+    for (let row = 0; row < ROWS; row++) {
+      for (let col = 0; col < COLS; col++) {
+        const i = row * COLS + col, r = this.cellRect(w, col, row);
         if (!r) continue;
         if (i === w.open) {
           // the square you went through has burst open
@@ -491,7 +504,7 @@ export default class LeapGame extends Game {
     if (pr && !this.p.hit) {
       const r = this.cellRect(w, pr.col, pr.row, 0.02);
       if (r) {
-        const ok = w.grid[pr.row * 3 + pr.col] === w.target;
+        const ok = w.grid[pr.row * COLS + pr.col] === w.target;
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = Math.max(2, k * 0.06) * (0.85 + 0.15 * Math.sin(this.t * 12));
         ctx.setLineDash(ok ? [] : [Math.max(3, k * 0.12), Math.max(3, k * 0.08)]);
@@ -527,6 +540,21 @@ export default class LeapGame extends Game {
         const a = -Math.PI / 2 + (i * Math.PI) / 5, r = i % 2 ? s * 0.48 : s * 1.12;
         ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
       }
+    } else if (kind === 'heart') {
+      ctx.moveTo(x, y + s * 0.95);
+      ctx.bezierCurveTo(x - s * 1.45, y - s * 0.05, x - s * 0.75, y - s * 1.25, x, y - s * 0.42);
+      ctx.bezierCurveTo(x + s * 0.75, y - s * 1.25, x + s * 1.45, y - s * 0.05, x, y + s * 0.95);
+    } else if (kind === 'hexagon') {
+      for (let i = 0; i < 6; i++) {
+        const a = (i * Math.PI) / 3;
+        ctx.lineTo(x + Math.cos(a) * s * 1.05, y + Math.sin(a) * s * 1.05);
+      }
+    } else if (kind === 'moon') {
+      // a crescent: a circle with a second circle bitten out of its right side
+      const r = s * 1.05, cx = x - r * 0.2, d = r * 0.8;
+      const a = Math.acos(d / 2 / r), b = Math.PI - a;
+      ctx.arc(cx, y, r, a, TAU - a);
+      ctx.arc(cx + d, y, r, TAU - b, b, true);
     }
     ctx.closePath();
     ctx.fill();
@@ -603,14 +631,15 @@ export default class LeapGame extends Game {
   // which row you'll hit, beside the wall at your height
   drawMeter(ctx) {
     const pr = this.predict(), cur = tierOf(this.p.y);
-    const x = this.W + Math.min(this.ex, 30) - 45;
-    for (let row = 0; row < 3; row++) {
+    // just past the wall's right edge when the screen is wide enough, otherwise at the screen's edge
+    const x = Math.min(this.W + this.ex - 45, this.W / 2 + (WALLW / 2 + 0.45 - this.camX) * (FOC / -CAMZ));
+    for (let row = 0; row < ROWS; row++) {
       const a = this.proj(0, (row + 1) * ROW, 0), b = this.proj(0, row * ROW, 0);
       const y = (a[1] + b[1]) / 2, on = pr ? pr.row === row : cur === row;
       this.panel(x, y - 13, 42, 26, 9, on ? '#ffffff' : 'rgba(255,255,255,0.14)', on ? null : 'rgba(255,255,255,0.3)');
       this.text(TIERS[row], x + 21, y + 1, { size: row === 0 ? 9.5 : 11, color: on ? '#2a1a5a' : 'rgba(255,255,255,0.75)' });
     }
-    this.text(pr ? 'You’ll hit' : 'Height', x + 21, this.proj(0, 3 * ROW, 0)[1] - 14, { size: 10, color: 'rgba(255,255,255,0.8)', weight: 800 });
+    this.text(pr ? 'You’ll hit' : 'Height', x + 21, this.proj(0, ROWS * ROW, 0)[1] - 14, { size: 10, color: 'rgba(255,255,255,0.8)', weight: 800 });
   }
 
   drawBanner(ctx) {
