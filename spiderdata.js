@@ -1,4 +1,5 @@
-// spiderdata.js — the spiders on the Spider Desk: 55 real species, from the biggest to the tiniest.
+// spiderdata.js — the spiders on the Spider Desk: 63 real species, and one spider cousin (the tailless whip
+// spider, which isn't a true spider), from the biggest to the tiniest.
 // Each one has its facts (sizes in millimetres and centimetres, where it lives, how it survives, fun facts and how
 // dangerous it is), what it does when you tap it (act: which animation in spiders.js, does: what it's doing, and why)
 // and the settings its 3D model is built from:
@@ -21,6 +22,15 @@
 //   lumps  the humps are soft round lumps instead of little cones (the bird-dropping spider)
 //   legSpines how many spines on each leg part; tuftLegs which legs have tufts of hair
 //   hair   how hairy (0 to 1); shine how glossy (0 to 1)
+//   whips  the front legs are long, thin feelers (the tailless whip spider), this many times as long as the others
+//          (span is then the walking legs' span, and fullSpan the span with the whips)
+//   raptor big spiny catching arms (pedipalps) instead of feelers, this long as a part of the body length
+//   noSilk no spinnerets; spinMid spinnerets hidden under the middle of the belly; spinners how long they are
+//   segs   how many plates across the abdomen (pattern: 'segments')
+//   horns  two long curved horns, this long as a part of the body length; arrow how much the abdomen narrows in front
+//   spines the spiny orb-weaver's six spines (their colour); spineList [forward, sideways, length, lift] of each
+//          pair of spines, spineCol and spineTip their colours
+//   notSpider not a true spider (left out of the spider count)
 //   look   colours and patterns (worked out in spiders.js)
 // Sizes are typical big adults; where books disagree, the facts give a range or say "about".
 
@@ -61,6 +71,51 @@ export const SPIDERS = [
     like: 'It would hang over the edges of a dinner plate.',
     act: 'flick', does: 'Scared, it turns its back, hisses by rubbing its legs together, and kicks clouds of itchy hairs off its belly.',
     model: { body: 120, span: 28, ceph: [0.42, 0.38, 0.17], abd: [0.58, 0.46, 0.38], legs: [1, 0.94, 0.86, 1.04], thick: 0.072, lift: 38, eyes: 'tarantula', chel: 1.45, palp: 0.46, hair: 1, shine: 0.05, clear: 0.1, look: { base: '#4e3322', dark: '#3a2618', leg: '#4e3322', stripes: '#7a5a40', hairCol: '#b08660', pattern: 'plain', cara: 'radial' } },
+  },
+  {
+    id: 'whip', name: 'Tailless whip spider', sci: 'Damon diadema', notSpider: true,
+    bodyText: 'up to about 2.8 cm (28 mm)', spanText: 'about 20 cm (200 mm), with its whip legs', danger: 0,
+    where: 'Central and East Africa, including Kenya and Tanzania. It lives in caves, in cracks in rocks and under fallen logs, and its very flat body slips into narrow gaps.',
+    survive: 'It comes out at night and sweeps its long whip legs around to feel and smell for insects. When it finds one, it grabs it with its spiny front arms and chews it up.',
+    facts: [
+      'It isn’t a true spider: it’s an amblypygid, a cousin of spiders. It has no silk and no venom.',
+      'It walks on only six legs. Its first pair are long, thin feelers made of many tiny segments, for touching and smelling, not walking.',
+      'A mother carries her babies on her back. Scientists found that the young stay with their mother and brothers and sisters for months, often touching each other gently with their whips.',
+    ],
+    bite: 'Harmless. It has no venom, and it would rather run and hide.',
+    like: 'With its whips held out, it’s about as wide as a new pencil is long.',
+    act: 'whip', does: 'It sweeps its long whip legs to feel for prey, then lunges and snaps its spiny arms shut, like a praying mantis.',
+    model: { body: 28, span: 9, fullSpan: 20, whips: 2.75, ceph: [0.42, 0.64, 0.1], abd: [0.6, 0.44, 0.12], legs: [1, 0.9, 0.98, 1], thick: 0.036, lift: 34, crab: true, eyes: 'whip', chel: 0.9, palp: 0.3, raptor: 1.15, noSilk: true, segs: 10, hair: 0.1, shine: 0.25, look: { base: '#4a2e1e', dark: '#22140c', leg: '#5e4028', bands: '#c8a46a', abd: '#4e3624', speck: '#b89a68', hairCol: '#8a6c50', pattern: 'segments', cara: 'speckle' } },
+  },
+  {
+    id: 'sapphire', name: 'Gooty sapphire ornamental tarantula', sci: 'Poecilotheria metallica',
+    bodyText: 'about 6–8 cm (60–80 mm)', spanText: '15–20 cm (150–200 mm)', danger: 2,
+    where: 'Only one small area of forest in the Eastern Ghats of Andhra Pradesh, in southern India. It lives in holes high up in tall trees. It’s critically endangered, because its forest is being cut down.',
+    survive: 'It spins a messy funnel of silk inside a hole in a tree and hides there by day. At night it rushes out to grab insects that come close.',
+    facts: [
+      'Its bright blue isn’t a colouring: tiny structures in its hairs bend the light so they look blue.',
+      'Babies are a pale purple colour, and turn blue as they grow up.',
+      'It’s named after the town of Gooty. The first one was found there in 1899, in a railway timber yard about 100 km from where it really lives: it probably came in on a train.',
+    ],
+    bite: 'Its bite is very painful and can cause bad muscle cramps for days, so it needs a doctor. It would much rather run away.',
+    like: 'Its legs would cover a grown-up’s spread-out hand.',
+    act: 'run', does: 'It’s very fast. Instead of fighting, it dashes away round the desk.',
+    model: { body: 60, span: 18, ceph: [0.42, 0.38, 0.15], abd: [0.58, 0.42, 0.32], legs: [1, 0.94, 0.86, 0.98], thick: 0.06, lift: 36, eyes: 'tarantula', chel: 1.3, palp: 0.46, hair: 0.85, shine: 0.4, look: { base: '#3656b0', dark: '#121c44', leg: '#2a46b0', bands: '#7e98d2', abd: '#3550a0', pale: '#c8d4ec', hairCol: '#6a8ae0', abdHair: '#5a7ad0', pattern: 'fractal', cara: 'radial' } },
+  },
+  {
+    id: 'cavespider', name: 'Tasmanian cave spider', sci: 'Hickmania troglodytes',
+    bodyText: 'female up to 2 cm (20 mm), male about 1.3 cm', spanText: 'up to 18 cm (180 mm)', danger: 1,
+    where: 'Caves and other dark, damp, sheltered places in Tasmania, Australia.',
+    survive: 'It hangs under a big, flat sheet web, which can be more than a metre across, and waits for insects to blunder into it.',
+    facts: [
+      'It’s the only Australian member of a very old group of spiders, a kind of living fossil.',
+      'It grows slowly and may live for many years, possibly even decades.',
+      'Males have even longer legs than females, with a little kink near the end of each second leg.',
+    ],
+    bite: 'It’s shy, and bites are rare.',
+    like: 'Its legs would stretch along a paperback book.',
+    act: 'hang', does: 'It climbs up and hangs upside down under its huge sheet web, as it does in its cave.',
+    model: { body: 20, span: 17.5, ceph: [0.42, 0.36, 0.13], abd: [0.58, 0.42, 0.34], legs: [1, 0.92, 0.72, 0.85], thick: 0.022, lift: 60, eyes: 'eight', chel: 1.1, palp: 0.35, hair: 0.25, shine: 0.2, look: { base: '#3e2618', dark: '#20140c', leg: '#5a3e2a', bands: '#3a2618', abd: '#5a4434', hairCol: '#8a7058', pattern: 'mottled', cara: 'glossy' } },
   },
   {
     id: 'wandering', name: 'Brazilian wandering spider', sci: 'Phoneutria nigriventer',
@@ -288,6 +343,21 @@ export const SPIDERS = [
     model: { body: 20, span: 6.1, ceph: [0.45, 0.38, 0.15], abd: [0.55, 0.36, 0.26], legs: [1, 1, 0.9, 1.05], thick: 0.042, lift: 32, eyes: 'eight', eyeTint: '#3a3a2c', chel: 1, palp: 0.36, hair: 0.6, shine: 0.1, look: { base: '#5a4632', dark: '#2e2218', leg: '#6a5440', bands: '#3a2a1c', hairCol: '#a89880', pattern: 'pairspots', cara: 'rim', rim: '#e6dcc4' } },
   },
   {
+    id: 'segmented', name: 'Segmented trapdoor spider', sci: 'Liphistius species',
+    bodyText: 'female 0.9–2.9 cm (9–29 mm)', spanText: 'about 6 cm (60 mm)', danger: 1,
+    where: 'Forests of Southeast Asia, such as Thailand and Malaysia. It digs its burrow in earth banks, and some kinds live in caves.',
+    survive: 'It lives in a burrow with a thin, round door, hidden with soil and moss. Seven silk lines run out from the doorway like trip wires. At night it waits under the door, and when an insect touches a line, it bursts out and grabs it.',
+    facts: [
+      'Its group split off from all other spiders very long ago. Fossils of its relatives are over 300 million years old, older than the dinosaurs.',
+      'Its abdomen has hard plates on top, one on each segment. No other spiders alive today have them.',
+      'Its spinnerets are in the middle of its belly, not at the back end like other spiders’.',
+    ],
+    bite: 'Not known to be dangerous. It hardly ever leaves its burrow.',
+    like: 'Its body is about as long as a paper clip.',
+    act: 'strike', does: 'It waits under its door, then bursts out to grab an insect that tripped one of its silk lines.',
+    model: { body: 28, span: 5.8, ceph: [0.46, 0.4, 0.17], abd: [0.54, 0.44, 0.34], legs: [0.85, 0.82, 0.82, 1], thick: 0.07, lift: 32, eyes: 'tarantula', chel: 1.4, palp: 0.42, hair: 0.15, shine: 0.55, spinMid: true, segs: 9, look: { base: '#3a2a1e', dark: '#1a100a', leg: '#4a3626', abd: '#5a4434', hairCol: '#6a5444', pattern: 'segments', cara: 'glossy' } },
+  },
+  {
     id: 'wheel', name: 'Golden wheel spider', sci: 'Carparachne aureoflava',
     bodyText: 'up to 2 cm (20 mm)', spanText: 'about 5 cm (50 mm)', danger: 0,
     where: 'Sand dunes in the Namib Desert, in southern Africa.',
@@ -346,6 +416,36 @@ export const SPIDERS = [
     like: 'Its legs would cover a cookie.',
     act: 'dead', does: 'A male plays dead if a female turns on him, then comes back to life when it’s safe.',
     model: { body: 13, span: 4.9, ceph: [0.44, 0.36, 0.15], abd: [0.56, 0.3, 0.24], legs: [1, 1, 0.88, 1.05], thick: 0.03, lift: 34, eyes: 'eight', chel: 1, palp: 0.34, hair: 0.6, shine: 0.1, look: { base: '#7a6450', dark: '#3e2e22', leg: '#8a7460', hairCol: '#c8b8a0', rim: '#d8ccb4', pattern: 'heart', cara: 'stripe' } },
+  },
+  {
+    id: 'lichen', name: 'Lichen huntsman', sci: 'Pandercetes gracilis',
+    bodyText: 'about 1.5 cm (15 mm)', spanText: 'about 5 cm (50 mm)', danger: 1,
+    where: 'Rainforests of Queensland, in Australia, and of New Guinea, the Maluku Islands and Sulawesi.',
+    survive: 'It presses itself flat against the moss and lichen on a tree trunk, where it’s almost invisible, and pounces on insects that walk past.',
+    facts: [
+      'Its legs have fringes of feathery hairs along their sides, which help to hide its outline on the bark.',
+      'No two look quite the same: each one is its own mix of greens, greys and browns.',
+      'Its colours are set at its last moult, when it grows up, so it can’t change them afterwards.',
+    ],
+    bite: 'Not dangerous. Like other huntsmen, it would rather run than bite.',
+    like: 'Its legs would cover a golf ball.',
+    act: 'strike', does: 'It waits flat and still on the bark, then pounces forward to grab an insect.',
+    model: { body: 15, span: 4.8, ceph: [0.46, 0.48, 0.1], abd: [0.54, 0.4, 0.13], legs: [1, 1.04, 0.92, 0.88], thick: 0.04, lift: 20, crab: true, eyes: 'eight', chel: 0.9, palp: 0.34, hair: 0.5, shine: 0.05, tuftLegs: [0, 1, 2, 3], look: { base: '#66704e', dark: '#2a2418', leg: '#6a7050', moss: '#3e5a26', hairCol: '#c8ccb0', tufts: '#a8ac90', pattern: 'lichen', cara: 'lichen' } },
+  },
+  {
+    id: 'twotail', name: 'Two-tailed spider', sci: 'Hersilia species',
+    bodyText: '1–1.8 cm (10–18 mm)', spanText: 'about 5 cm (50 mm)', danger: 0,
+    where: 'Tree trunks in warm, tropical places all round the world.',
+    survive: 'It lays a few silk threads over the bark and waits, pressed flat. When an insect steps on a thread, it rushes over and runs circles round it, throwing silk over it from its long spinnerets, then bites it through the silk.',
+    facts: [
+      'Its two “tails” are its spinnerets, the parts that make silk. They’re almost as long as its abdomen.',
+      'Its blotchy greys and browns match the bark, and it lies very flat.',
+      'It even lines its body up with the cracks and markings on the bark, so its outline disappears.',
+    ],
+    bite: 'Harmless to people.',
+    like: 'Its legs would cover a cookie.',
+    act: 'circle', does: 'It runs round and round an insect, throwing silk over it from its long spinnerets until it’s wrapped up.',
+    model: { body: 14, span: 4.6, ceph: [0.42, 0.42, 0.12], abd: [0.58, 0.42, 0.16], legs: [1, 1, 0.38, 0.95], thick: 0.018, lift: 34, eyes: 'eight', chel: 0.8, palp: 0.3, hair: 0.3, shine: 0.05, spinners: 0.45, look: { base: '#6a6052', dark: '#2e261e', leg: '#7e7462', bands: '#3e3428', abd: '#6e6454', hairCol: '#c8c0b0', pattern: 'mottled', cara: 'radial' } },
   },
   {
     id: 'lynx', name: 'Green lynx spider', sci: 'Peucetia viridans',
@@ -528,6 +628,21 @@ export const SPIDERS = [
     model: { body: 10, span: 3, ceph: [0.36, 0.27, 0.14], abd: [0.64, 0.62, 0.58], legs: [1, 0.72, 0.6, 0.9], thick: 0.025, lift: 55, eyes: 'eight', chel: 0.8, palp: 0.3, hair: 0, shine: 0.95, look: { base: '#0e0c10', dark: '#08070a', leg: '#141216', red: '#e02a18', pattern: 'redback', cara: 'glossy' } },
   },
   {
+    id: 'falsewidow', name: 'Noble false widow', sci: 'Steatoda nobilis',
+    bodyText: 'female 0.95–1.4 cm (9.5–14 mm)', spanText: 'about 3 cm (30 mm)', danger: 1,
+    where: 'It comes from the Canary Islands and Madeira, but has spread across much of Europe, including Britain and Ireland, and to parts of the United States, South America, North Africa and New Zealand. It often lives on and around houses.',
+    survive: 'She builds a tangled web in a sheltered spot, often in a crack in a wall or round a window frame, and waits there for insects.',
+    facts: [
+      'She’s a cousin of the black widow, in the same family of spiders.',
+      'The cream marks on her shiny brown abdomen look a bit like a skull.',
+      'She was first found in Britain in 1879, in Devon. She may have arrived in crates of bananas from the Canary Islands.',
+    ],
+    bite: 'Her bite usually hurts about like a bee or wasp sting, but some people get more pain and swelling.',
+    like: 'Her legs would cover a bottle top.',
+    act: 'hang', does: 'She climbs up and hangs upside down in her tangled web, waiting for insects.',
+    model: { body: 13, span: 3, ceph: [0.36, 0.28, 0.14], abd: [0.64, 0.58, 0.52], legs: [1, 0.8, 0.66, 0.9], thick: 0.03, lift: 52, eyes: 'eight', chel: 0.85, palp: 0.3, hair: 0.02, shine: 0.85, look: { base: '#3a2014', dark: '#1c0e08', leg: '#a0582a', abd: '#4e2a18', cream: '#e8d8b4', pattern: 'skull', cara: 'glossy' } },
+  },
+  {
     id: 'bolas', name: 'Bolas spider', sci: 'Mastophora dizzydeani',
     bodyText: 'female about 1.5 cm (15 mm)', spanText: 'about 2.5 cm (25 mm)', danger: 0,
     where: 'Forests and their edges in Colombia, in South America. Other kinds of bolas spider live across the Americas.',
@@ -648,6 +763,21 @@ export const SPIDERS = [
     model: { body: 9, span: 2, ceph: [0.5, 0.42, 0.24], abd: [0.5, 0.36, 0.28], legs: [1, 0.86, 0.8, 0.9], thick: 0.042, lift: 34, eyes: 'jumper', chel: 1, palp: 0.32, hair: 0.8, shine: 0.1, tuftLegs: [0, 1], look: { base: '#5a4636', dark: '#2e2219', leg: '#6a5440', abd: '#6e5a44', hairCol: '#c8b088', tufts: '#3a2c20', pattern: 'mottled', cara: 'plain' } },
   },
   {
+    id: 'longhorn', name: 'Long-horned orb weaver', sci: 'Macracantha arcuata',
+    bodyText: 'female 8–9 mm wide; horns 2–2.6 cm long', spanText: 'about 2 cm (20 mm)', danger: 0,
+    where: 'Forests and gardens from India and southern China through Southeast Asia, down to Indonesia.',
+    survive: 'She builds a big round web, up to about a metre across, and waits in the middle for flying insects. The middle of the web is left open, and the lines have little white blobs of silk.',
+    facts: [
+      'Her two long horns point up and out, then curve back in towards each other. They can be three times as wide as her body.',
+      'Her horns sometimes shine with a bluish sheen.',
+      'The male is tiny, about 1.5 mm long, and has short, stubby spines instead of horns.',
+    ],
+    bite: 'Harmless to people.',
+    like: 'Her body is about the size of a fingernail, but her horns reach far past it.',
+    act: 'shake', does: 'If something bumps her web, she shakes it. Her horns and spines may make her hard for a bird to eat.',
+    model: { body: 7, span: 1.9, ceph: [0.34, 0.36, 0.2], abd: [0.62, 1.2, 0.36], legs: [1, 0.95, 0.72, 0.8], thick: 0.04, lift: 26, eyes: 'eight', chel: 0.8, palp: 0.25, hair: 0, shine: 0.5, horns: 3.2, spineList: [[0.6, 0.75, 0.08], [-0.7, 0.6, 0.09]], spineCol: '#1a1414', look: { base: '#1a1614', dark: '#0e0c0a', leg: '#2a2220', abd: '#e8b830', horn: '#3a1410', hornTip: '#2c3e66', pattern: 'spiny', cara: 'glossy' } },
+  },
+  {
     id: 'spiny', name: 'Spiny orb-weaver', sci: 'Gasteracantha cancriformis',
     bodyText: '5–9 mm long, 10–13 mm wide', spanText: 'about 2 cm (20 mm)', danger: 0,
     where: 'Gardens, orchards and forest edges in the Americas, from the southern United States down to Argentina.',
@@ -691,6 +821,21 @@ export const SPIDERS = [
     like: 'Its legs would cover a fingernail.',
     act: 'spit', does: 'It spits two lines of sticky, venomous glue in a zigzag over its prey, pinning it down in a split second.',
     model: { body: 5.5, span: 1.55, ceph: [0.48, 0.38, 0.32], abd: [0.52, 0.4, 0.34], legs: [1, 0.86, 0.7, 0.96], thick: 0.018, lift: 52, eyes: 'six', chel: 0.7, palp: 0.26, hair: 0.05, shine: 0.2, look: { base: '#e8d496', dark: '#1e1612', leg: '#e0cc90', bands: '#2a2018', pattern: 'leopard', cara: 'leopard' } },
+  },
+  {
+    id: 'arrow', name: 'Arrow-shaped micrathena', sci: 'Micrathena sagittata',
+    bodyText: 'female up to 9 mm, male about 5 mm', spanText: 'about 1.5 cm (15 mm)', danger: 0,
+    where: 'Woods, gardens and fields in the eastern United States, and south into Central America.',
+    survive: 'She builds a round web among plants and waits in the middle for small flying insects.',
+    facts: [
+      'Her abdomen is shaped like an arrowhead, with three pairs of spines. The back pair are the biggest, and point out to the sides.',
+      'Her body is mostly yellow, and the spines have red bases and black tips.',
+      'The male is smaller and has no spines, and he’s rarely seen.',
+    ],
+    bite: 'Harmless to people.',
+    like: 'Her body is about as long as a fingernail.',
+    act: 'shake', does: 'If something bumps her web, she shakes it. Her spiny, arrow-shaped body may be hard for a bird to swallow.',
+    model: { body: 9, span: 1.5, ceph: [0.32, 0.28, 0.16], abd: [0.68, 0.72, 0.36], arrow: 0.72, legs: [1, 0.9, 0.62, 0.95], thick: 0.035, lift: 40, eyes: 'eight', chel: 0.8, palp: 0.25, hair: 0, shine: 0.5, spineList: [[0.4, 0.5, 0.07, 0.6], [-0.15, 0.85, 0.1, 0.4], [-0.72, 0.95, 0.3, 0.1]], spineCol: '#c8281c', spineTip: '#141010', look: { base: '#7a3a20', dark: '#2a1410', leg: '#8a4a2a', abd: '#e8c030', red: '#c8281c', pattern: 'micrathena', cara: 'glossy' } },
   },
   {
     id: 'featherleg', name: 'Feather-legged lace weaver', sci: 'Uloborus plumipes',

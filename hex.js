@@ -370,6 +370,9 @@ export default class HexGame extends Game {
     this.lookIdle = 9;
     this.clock = 0;
     this.broken = 0;
+    this.dprCap = 2; // the most screen pixels per point we draw the 3D at (lowered on slow phones)
+    this.slow = 0;
+    this.lastFrame = 0;
   }
 
   init() {
@@ -918,7 +921,7 @@ export default class HexGame extends Game {
 
   resized() {
     if (this.glc) {
-      const { w, h } = this.view, dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const { w, h } = this.view, dpr = Math.min(window.devicePixelRatio || 1, this.dprCap);
       const cw = Math.max(1, Math.round(w * dpr)), ch = Math.max(1, Math.round(h * dpr));
       if (this.glc.width !== cw || this.glc.height !== ch) {
         this.glc.width = cw;
@@ -950,10 +953,22 @@ export default class HexGame extends Game {
       this.lost = true;
     });
     this.on(c, 'webglcontextrestored', () => {
-      this.lost = false;
-      this.setupGL();
+      try {
+        this.setupGL();
+        this.lost = false;
+      } catch (err) {
+        console.warn('Hex Drop: could not rebuild the 3D', err);
+      }
     });
-    this.setupGL();
+    try {
+      this.setupGL();
+    } catch (err) {
+      // a graphics chip that can't build our shaders: show the "No 3D here" card instead of a blank screen
+      console.warn('Hex Drop: 3D setup failed', err);
+      const ext = gl.getExtension('WEBGL_lose_context');
+      if (ext) ext.loseContext();
+      this.gl = null;
+    }
   }
 
   setupGL() {
@@ -1241,8 +1256,27 @@ export default class HexGame extends Game {
   }
 
   /* ---------- the 2D layer on top ---------- */
+  // on a slow phone, draw the 3D at fewer pixels so it stays smooth
+  watchSpeed() {
+    const now = performance.now(), ft = this.lastFrame ? now - this.lastFrame : 16;
+    this.lastFrame = now;
+    if (this.state !== 'play' || this.count > 0 || ft > 100 || this.dprCap <= 1) {
+      this.slow = 0;
+      return;
+    }
+    this.slow = ft > 26 ? this.slow + 1 : Math.max(0, this.slow - 2);
+    if (this.slow > 120) {
+      this.slow = 0;
+      this.dprCap = Math.max(1, Math.min(this.dprCap, window.devicePixelRatio || 1) - 0.5);
+      this.resized();
+    }
+  }
+
   render() {
-    if (this.gl && !this.lost) this.renderGL();
+    if (this.gl && !this.lost) {
+      this.watchSpeed();
+      this.renderGL();
+    }
     const { ctx } = this;
     const { w, h, dpr, s, ox, oy } = this.view;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

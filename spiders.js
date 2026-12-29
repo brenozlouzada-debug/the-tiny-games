@@ -1,4 +1,4 @@
-// spiders.js — Spider Desk: 55 real spiders in 3D at their real size, standing side by side on a long desk in a
+// spiders.js — Spider Desk: 63 real spiders (and a spider cousin, the tailless whip spider) in 3D at their real size, standing side by side on a long desk in a
 // living room, from the biggest leg span (left) to the smallest (right). Drag to look around, pinch or scroll to zoom,
 // tap a spider to fly to it and read about it: where it lives, how it survives, fun facts, and its size in centimetres
 // and millimetres. A tape measure runs along the desk. "Life size" shows the chosen spider from above at its true size
@@ -37,10 +37,15 @@ const SHORT = {
   decoy: 'Decoy spider', delena: 'Social huntsman', cobalt: 'Cobalt blue tarantula', rosehair: 'Chilean rose tarantula',
   standrew: 'St Andrew’s cross spider', redback: 'Redback', scorpion: 'Scorpion-tailed spider', birddrop: 'Bird-dropping spider',
   portia: 'Portia', orchard: 'Orchard orb weaver', dewdrop: 'Dewdrop spider',
+  whip: 'Tailless whip spider', cavespider: 'Tasmanian cave spider', sapphire: 'Gooty sapphire tarantula',
+  segmented: 'Segmented trapdoor spider', lichen: 'Lichen huntsman', twotail: 'Two-tailed spider',
+  falsewidow: 'Noble false widow', longhorn: 'Long-horned orb weaver', arrow: 'Arrow-shaped micrathena',
 };
 
 const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const fmtNum = (x) => String(Number(x.toPrecision(3)));
+// how many true spiders there are (the tailless whip spider is a spider cousin)
+const NREAL = SPIDERS.filter((sp) => !sp.notSpider).length;
 const fmtSpan = (cm) => (cm >= 1 ? `${fmtNum(cm)} cm` : `${fmtNum(cm * 10)} mm`);
 const ease = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
 
@@ -682,6 +687,44 @@ function actCross(it, P, r) {
   P.x += 0.06 * it.L * Math.sin(r.t * TAU * f) * sk;
   return r.t > T;
 }
+// the tailless whip spider: sweep the long whip legs round to feel for prey, then lunge and snap the spiny arms
+// shut on it
+function actWhip(it, P, r) {
+  const T = 3.8, R = it.rig;
+  const feel = win(r.t, 0, 2.3, 0.35), open = win(r.t, 1.9, 2.5, 0.2), snap = win(r.t, 2.35, 3.3, 0.06);
+  for (const l of legsOf(it, 0)) {
+    P.sw[l.b] += 0.45 * Math.sin(r.t * TAU * 0.85 + (l.s > 0 ? 0 : 1.6)) * feel + 0.25 * snap;
+    P.up[l.b] += 0.1 * Math.sin(r.t * TAU * 1.9 + l.s) * feel;
+  }
+  P.x += 0.3 * it.L * snap;
+  P.y -= 0.15 * R.yc * snap;
+  for (const p of R.palps) {
+    P.sw[p.b] += -0.45 * open + 0.3 * snap;
+    P.up[p.b] += 0.35 * open - 0.1 * snap;
+  }
+  return r.t > T;
+}
+// the two-tailed spider: run round and round an insect, holding its long spinnerets over it and throwing silk on it
+function actCircle(it, P, r, dt) {
+  const T = 4.8, R = it.rig, st = r.st;
+  const e = win(r.t, 0, T, 0.45), k = sm(0.5, T - 0.7, r.t);
+  // it turns round a point just behind the tips of its spinnerets, where the insect is
+  const px = R.spin[0] - 0.12 * it.L, h = -TAU * 2 * k;
+  P.h = h;
+  P.x = px * (1 - Math.cos(h));
+  P.z = px * Math.sin(h);
+  st.ph = (st.ph || 0) + dt * 9 * e;
+  gait(it, P, st.ph, 0.22 * e, 0.22 * e);
+  P.abd += 0.25 * e;
+  const g = sm(0.6, T - 0.8, r.t), fade = 1 - sm(T - 0.5, T, r.t);
+  if (g > 0.01 && fade > 0.01) {
+    // (the insect stays where it is on the desk while the spider goes round it)
+    const at = [px, 0.12 * it.L, 0];
+    P.props.push({ kind: 'wrap', home: true, at, sx: 0.12 * it.L * g * fade, sy: 0.09 * it.L * g * fade, sz: 0.2 * it.L * g * fade, spin: 0.3 * Math.sin(r.t * 3) });
+    if (Math.sin(r.t * 40) > -0.3) P.props.push({ kind: 'line', a: { bone: BABD, p: R.spin }, b: { home: at }, alpha: 0.5 * fade * e });
+  }
+  return r.t > T;
+}
 // patu: build a tiny flat orb web round itself, turning as it goes
 function actWeb(it, P, r, dt) {
   const T = 5.4, k = sm(0.2, 4, r.t);
@@ -721,6 +764,8 @@ const ACTS = {
   web: actWeb,
   tail: actTail,
   cross: actCross,
+  whip: actWhip,
+  circle: actCircle,
 };
 // how fast and far each runner goes: speed in body lengths a second, the loop's length and width in leg reaches
 const RUN = {
@@ -731,6 +776,7 @@ const RUN = {
   house: { speed: 12, D: 2.8, W: 0.6 },
   recluse: { speed: 6, D: 2.8, W: 0.6 },
   ladybird: { speed: 2.5, D: 2.6, W: 0.7 },
+  sapphire: { speed: 7, D: 2, W: 0.55 },
 };
 
 export default class SpidersGame extends Game {
@@ -804,8 +850,8 @@ export default class SpidersGame extends Game {
     }
     this.showIntro({
       kicker: 'Spider Desk',
-      title: '55 real spiders, true to size',
-      text: 'They stand on a desk from the biggest leg span to the smallest. The tape measure shows centimetres and millimetres.',
+      title: `${NREAL} real spiders, true to size`,
+      text: 'They stand on a desk from the biggest leg span to the smallest, with a spider cousin, the tailless whip spider, among them. The tape measure shows centimetres and millimetres.',
       steps: [
         'Drag to look around. Pinch or scroll to zoom.',
         'Tap a spider to fly to it and read about it.',
@@ -1017,10 +1063,10 @@ export default class SpidersGame extends Game {
     this.calib = false;
     this.afterSelect();
     const portrait = this.view.w < this.view.h;
-    // Back away far enough to see the whole row. These views were fitted by eye to rows of 2.4, 3.2, 4 and 4.9 m (22,
-    // 33, 45 and 55 spiders); a longer row needs a camera further back and lower, to stay under the ceiling.
+    // Back away far enough to see the whole row. These views were fitted by eye to rows of 2.4, 3.2, 4, 4.9 and 6.1 m
+    // (22, 33, 45, 55 and 64 spiders); a longer row needs a camera further back and lower, to stay under the ceiling.
     // [row length, portrait: x, pitch, distance, landscape: pitch, distance]
-    const FIT = [[237, 12, 0.8, 228, 0.8, 226], [317, 42, 0.62, 300, 0.5, 330], [404, 72, 0.52, 360, 0.45, 420], [493, 60, 0.55, 440, 0.41, 530]];
+    const FIT = [[237, 12, 0.8, 228, 0.8, 226], [317, 42, 0.62, 300, 0.5, 330], [404, 72, 0.52, 360, 0.45, 420], [493, 60, 0.55, 440, 0.41, 530], [610, 0, 0.42, 440, 0.33, 540]];
     const len = clamp(this.lay.rowLen, FIT[0][0], FIT[FIT.length - 1][0]);
     let j = 0;
     while (j < FIT.length - 2 && len > FIT[j + 1][0]) j++;
@@ -1052,7 +1098,7 @@ export default class SpidersGame extends Game {
       this.seen.add(it.sp.id);
       this.save('seen', [...this.seen]);
       this.saveBest({ seen: this.seen.size, total: SPIDERS.length }, (p, r) => r.seen > p.seen);
-      if (this.seen.size === SPIDERS.length) this.env.toast(`You’ve met all ${SPIDERS.length} spiders!`);
+      if (this.seen.size === SPIDERS.length) this.env.toast(`You’ve met all ${SPIDERS.length}, spiders and whip spider!`);
     }
   }
 
@@ -1123,7 +1169,7 @@ export default class SpidersGame extends Game {
       const it = this.items[this.sel], M = it.sp.model;
       hud.update('n', `${it.i + 1}/${this.items.length}`);
       hud.update('body', `${fmtNum(M.body)} mm`);
-      hud.update('span', fmtSpan(M.span));
+      hud.update('span', fmtSpan(M.fullSpan || M.span)); // (the whip spider: with its whip legs)
     }
   }
 
@@ -1194,7 +1240,7 @@ export default class SpidersGame extends Game {
     }
     if (this.sel < 0) {
       el.className = 'sp-sheet list';
-      el.innerHTML = `<div class="sp-name">${SPIDERS.length} real spiders, true to size</div>
+      el.innerHTML = `<div class="sp-name">${NREAL} real spiders and a whip spider, true to size</div>
         <div class="sp-sub">From the biggest leg span (left) to the smallest (right). Tap one on the desk, or pick one:</div>
         <div class="sp-list">${this.items.map((it) => `<button class="sp-chip${this.seen.has(it.sp.id) ? ' seen' : ''}" data-sp="${it.i}"><b>${it.i + 1}</b>${SHORT[it.sp.id]}</button>`).join('')}</div>`;
       return;
@@ -1447,7 +1493,11 @@ export default class SpidersGame extends Game {
     }
     for (const l of R.legs) {
       if (!l.up) continue;
-      if (it.sp.id === 'antmimic') {
+      if (l.whip) {
+        // the whip spider's feelers never stop slowly sweeping, one and then the other
+        P.sw[l.b] += 0.14 * Math.sin(t * 1.3 + l.s * 1.9);
+        P.up[l.b] += 0.05 * Math.sin(t * 2.1 + l.s);
+      } else if (it.sp.id === 'antmimic') {
         // its front legs, held up like an ant's feelers, never stop waving
         P.up[l.b] += 0.12 * Math.sin(t * 7 + l.s * 1.3);
         P.sw[l.b] += 0.1 * Math.sin(t * 5.3 + l.s);
@@ -1850,7 +1900,7 @@ export default class SpidersGame extends Game {
           const a = at(q.from), p = [a[0] + Math.sin(q.th) * q.len, a[1] - Math.cos(q.th) * q.len, a[2]];
           this.drawM(g.ball, place(world, p, q.ball, q.ball, q.ball), 1, undefined, q.tint);
         } else if (k === 'mound') this.drawM(g.mound, place(it.M0, q.at, q.sx, q.sy, q.sz));
-        else if (k === 'wrap') this.drawM(g.wrap, place(it.M0, q.at, q.sx, q.sy, q.sz, q.spin));
+        else if (k === 'wrap') this.drawM(g.wrap, place(q.home ? it.MH : it.M0, q.at, q.sx, q.sy, q.sz, q.spin));
         continue;
       }
       if (k === 'line') this.ribSeg(at(q.a), at(q.b), q.alpha, silk);

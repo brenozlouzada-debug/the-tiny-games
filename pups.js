@@ -855,7 +855,7 @@ export default class PupsGame extends Game {
         roundRectPath(ctx, -125, -28, 250, 52, 18);
         ctx.fill();
         ctx.stroke();
-        this.text('Snug as a bug!', 0, -1, { size: 26, color: '#8a4614' });
+        this.text('Snug as bug!', 0, -1, { size: 26, color: '#8a4614' });
         ctx.restore();
       }
     }
