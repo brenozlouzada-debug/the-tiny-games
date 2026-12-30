@@ -196,8 +196,21 @@ export class Geo {
     this.ix = new Uint32Array(this.icap);
     this.ni = 0;
     this.bone = 0; // the bone every new vertex follows
+    // which way the hairs lie on the next vertices, for the fur drawn in the shader: null (no fur), 'back' (lying
+    // back toward the rear, on the body) or a direction [x, y, z] (along a leg, toward its tip)
+    this.fur = null;
   }
   v(x, y, z, nx, ny, nz, c, u = 0, w = 0, u2 = u, w2 = w) {
+    if (this.fur && u === 0 && w === 0 && w2 === 0) {
+      // (the second uv's y is -1 for hairs lying back, or -2 with the direction folded into the uv)
+      if (this.fur === 'back') w2 = -1;
+      else {
+        const d = this.fur, l = Math.abs(d[0]) + Math.abs(d[1]) + Math.abs(d[2]) || 1;
+        let ox = d[0] / l, oy = d[2] / l;
+        if (d[1] < 0) [ox, oy] = [(1 - Math.abs(oy)) * Math.sign(ox || 1), (1 - Math.abs(ox)) * Math.sign(oy || 1)];
+        u = ox; w = oy; w2 = -2;
+      }
+    }
     if (this.n === this.cap) {
       this.cap *= 2;
       const f = new Float32Array(this.cap * STRIDE);
@@ -669,6 +682,7 @@ uniform sampler2D uDigits;
 uniform vec3 uSunV, uSunCol, uSky, uGround, uWinW;
 uniform mat3 uCamW;
 uniform float uSheen, uAlpha, uEmit, uLogF, uExpo;
+uniform float uFur, uFurS;    // how hairy a spider is (0 to 1), and how many strands of its fur to a centimetre
 uniform int uOrtho;
 out vec4 outC;
 
@@ -811,6 +825,29 @@ vec3 eyeShade(vec3 N, vec3 NW, vec3 V, float sh, float ao) {
 }
 vec4 finish(vec3 c, float a) { return vec4(pow(aces(c * uExpo), vec3(1.0 / 2.2)), a); }
 
+// Fur: a hairy spider's skin is hidden under a coat of fine hairs, all lying the same way. Drawn as streaky noise,
+// stretched along the hairs, in the model's own space so it stays put as the spider moves.
+float h3(vec3 p) {
+  p = fract(p * 0.3183099 + 0.1);
+  p *= 17.0;
+  return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+}
+float vnoise(vec3 x) {
+  vec3 i = floor(x), f = fract(x);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y),
+             mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+// which way the hairs lie here (see Geo.v): back toward the rear (and down, on the front and back ends, where
+// "back" would point straight out of the skin), or a direction folded into the uv
+vec3 furDir(vec3 Nm) {
+  if (vUV2.y > -1.5) return vec3(-1.0, -1.4 * Nm.x * Nm.x, 0.0);
+  vec2 e = vUV;
+  vec3 n = vec3(e.x, 1.0 - abs(e.x) - abs(e.y), e.y);
+  if (n.y < 0.0) n.xz = (1.0 - abs(n.zx)) * vec2(n.x >= 0.0 ? 1.0 : -1.0, n.z >= 0.0 ? 1.0 : -1.0);
+  return normalize(n);
+}
+
 void main() {
   gl_FragDepth = uOrtho == 1 ? gl_FragCoord.z : log2(vW) * uLogF;
   if (uMode == 4) {
@@ -854,6 +891,26 @@ void main() {
   if (uAO == 1 && vUV2.y > 0.5) {
     outC = finish(eyeShade(N, NW, V, sh, ao), uAlpha);
     return;
+  }
+  // the fur: streaks of light and dark hairs, softly bumped, that fade to their average colour when they'd be
+  // thinner than a pixel. Fur isn't shiny like bare skin.
+  // (shiny, hard parts are bare: the glossy black head and legs of a funnel-web, say)
+  float fur = uFur * (1.0 - smoothstep(0.35, 0.8, gloss));
+  if (uAO == 1 && fur > 0.0 && vUV2.y < -0.5) {
+    // (a leg's hairs are finer and shorter than the body's, and less streaky)
+    bool leg = vUV2.y < -1.5;
+    vec3 Nm = normalize(vON), D = furDir(Nm);
+    vec3 Dt = D - Nm * dot(D, Nm);
+    Dt = dot(Dt, Dt) > 1e-6 ? normalize(Dt) : vec3(0.0);
+    vec3 p = vOP * uFurS * (leg ? 1.6 : 1.0);
+    // (turned, so the noise's grid doesn't line up with anything)
+    vec3 q = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6) * (p - Dt * dot(p, Dt) * (leg ? 0.7 : 0.86));
+    float vis = 1.0 - smoothstep(0.3, 0.85, length(fwidth(q)));
+    float st = vnoise(q) * 0.6 + vnoise(q * 2.7 + 7.1) * 0.4;
+    float strand = smoothstep(0.22, 0.78, st);
+    base *= mix(1.0, mix(0.9, leg ? 0.7 + 0.42 * strand : 0.58 + 0.62 * strand, vis), fur);
+    N = bumped(N, (strand - 0.5) * vis * fur * 0.4 / uFurS);
+    gloss *= 1.0 - 0.75 * fur;
   }
   if (uAO == 1 && uDetail > 0.0) {
     vec3 an = abs(normalize(vON));
@@ -990,25 +1047,32 @@ const RAISED = {
 };
 // eyes, one of each per side: [angle round from the front, angle up, radius as a share of the body length, which eye]
 // Which eye: 0 the front middle pair (the main eyes, always dark), 1 front side, 2 back middle, 3 back side.
-// Sizes are close to real ones, a little bigger on the smallest eyes so you can still see them.
+// Sizes are close to real ones (a spider's eyes are small: most are well under a millimetre across), a little bigger
+// on the smallest eyes so you can still see them.
 const EYES = {
-  eight: [[9, 24, 0.017, 0], [25, 20, 0.016, 1], [11, 38, 0.016, 2], [28, 34, 0.016, 3]],
-  jumper: [[12, 10, 0.064, 0], [36, 15, 0.029, 1], [45, 40, 0.011, 2], [42, 62, 0.025, 3]],
-  wolf: [[5, 9, 0.016, 0], [14, 8, 0.014, 1], [11, 27, 0.04, 2], [21, 49, 0.032, 3]],
-  six: [[12, 28, 0.02, 1], [27, 24, 0.019, 1], [22, 38, 0.019, 3]],
+  // most spiders: two rows of four small eyes, the middle four in a little square, the side ones in pairs
+  eight: [[8, 23, 0.0115, 0], [27, 18, 0.0105, 1], [9, 35, 0.0105, 2], [29, 28, 0.0105, 3]],
+  // jumping spiders: two huge main eyes facing forward, a smaller pair beside them, and the rest far back on top
+  jumper: [[12, 10, 0.058, 0], [36, 15, 0.025, 1], [45, 40, 0.009, 2], [42, 62, 0.022, 3]],
+  // wolf spiders: a row of four tiny eyes low on the face, two big eyes above them looking ahead, and two more on
+  // top looking up and back
+  wolf: [[4, 17, 0.0085, 0], [11, 16, 0.0075, 1], [9, 31, 0.02, 2], [20, 50, 0.017, 3]],
+  six: [[12, 28, 0.017, 1], [27, 24, 0.016, 1], [22, 38, 0.016, 3]],
   // the net-casting spider: two enormous back-middle eyes that stare straight ahead
-  ogre: [[6, 38, 0.011, 0], [38, 10, 0.012, 1], [22, 14, 0.028, 2], [40, 42, 0.012, 3]],
+  ogre: [[6, 40, 0.009, 0], [38, 12, 0.01, 1], [20, 21, 0.028, 2], [40, 44, 0.01, 3]],
   // mouse spiders: eyes spread right across the front of the head
-  mouse: [[9, 32, 0.017, 0], [42, 22, 0.018, 1], [16, 40, 0.015, 2], [46, 30, 0.016, 3]],
+  mouse: [[9, 32, 0.012, 0], [42, 22, 0.013, 1], [16, 40, 0.011, 2], [46, 30, 0.012, 3]],
   // spiders that live in total darkness and have lost their eyes
   none: [],
   // the tailless whip spider: two middle eyes on a bump at the front, and a cluster of three on each front corner
-  whip: [[5, 40, 0.03, 0], [44, 10, 0.02, 1], [50, 17, 0.017, 3], [46, 24, 0.015, 3]],
+  whip: [[5, 40, 0.012, 0], [44, 10, 0.008, 1], [50, 17, 0.007, 3], [46, 24, 0.006, 3]],
 };
 // the tailless whip spider's whip legs: angles of each part above level (degrees), held out just off the ground
 const WHIP = [6, 16, 2, -4, -8, -12];
-// a tarantula's eyes sit close together on a little mound: [forward, up, sideways] on the mound, radius, which eye
-const MOUND = [[0.8, 0.52, 0.3, 0.017, 0], [0.62, 0.16, 0.77, 0.016, 1], [0.02, 0.72, 0.69, 0.014, 2], [-0.3, 0.3, 0.9, 0.015, 3]];
+// a tarantula's eyes are tiny, close together on a little mound near the front of its head (the mound's radius is
+// MOUND_R of the body length): [forward, up, sideways] on the mound, radius, which eye
+const MOUND_R = 0.022;
+const MOUND = [[0.8, 0.55, 0.3, 0.0064, 0], [0.6, 0.38, 0.72, 0.0058, 1], [0.1, 0.8, 0.56, 0.0052, 2], [-0.12, 0.58, 0.8, 0.0056, 3]];
 
 // cell pattern: the distances to the nearest and second-nearest of a scatter of points, and a number for the nearest
 function hash3(i, j, k, s) {
@@ -1134,6 +1198,39 @@ export function buildSpider(sp, idx) {
   const cephN = (p) => norm([(p[0] - cx) / (cl * cl), (p[1] - yc) / (ch * ch), p[2] / (cw * cw)]);
   const abdN = (p) => norm([(p[0] - ax) / (al * al), (p[1] - ay) / (ah * ah), p[2] / (aw * aw)]);
 
+  // where the eyes are (worked out first, so the head can be darker round them)
+  const eyes = [];
+  // (the mound's ball sits up a little out of the head, on a low hill: see the eyes below)
+  const mc0 = cephAt(Math.cos(48 * DEG), Math.sin(48 * DEG), 0), mr = MOUND_R * L, mcn = cephN(mc0);
+  const mc = [mc0[0] + mcn[0] * 0.3 * mr, mc0[1] + mcn[1] * 0.3 * mr, mc0[2]];
+  if (tara) {
+    for (const [fx, fy, fz, rf, kind] of MOUND) {
+      for (const s of [-1, 1]) {
+        const n = norm([fx, fy, fz * s]);
+        eyes.push({ p: [mc[0] + n[0] * mr, mc[1] + n[1] * mr, mc[2] + n[2] * mr], n, r: rf * L, kind });
+      }
+    }
+  } else {
+    for (const [az, el, rf, kind] of EYES[M.eyes]) {
+      for (const s of [-1, 1]) {
+        const a = az * DEG, e = el * DEG;
+        const p = cephAt(Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e) * s);
+        eyes.push({ p, n: cephN(p), r: rf * L * (M.eyeScale || 1), kind });
+      }
+    }
+  }
+  // Most spiders' eyes sit in dark skin: a black patch round each eye (or round the whole group of them), like the
+  // black eye area of a wolf spider. eyeArea in the look says how dark (0 for none).
+  const eyeDark = lk.eyeArea === undefined ? 0.6 : lk.eyeArea;
+  const eyePatch = (p) => {
+    let k = 0;
+    for (const e of eyes) {
+      const R0 = Math.max(e.r * 2.4, 0.045 * L), d = Math.hypot(p[0] - e.p[0], p[1] - e.p[1], p[2] - e.p[2]);
+      k = Math.max(k, sstep(R0, R0 * 0.45, d));
+    }
+    return k * eyeDark;
+  };
+
   // lichen (the lichen huntsman): blotches of pale grey-green, moss green and brown, with tiny pale flecks
   const lichen = (u, up, w, c0) => {
     const a = N(u * 7 + 2, up * 7, w * 7), b = N(u * 13 - 5, up * 13, w * 13);
@@ -1141,8 +1238,21 @@ export function buildSpider(sp, idx) {
     if (N(u * 25, up * 25, w * 25) > 0.8) c = C('#c8ccb4', sh);
     return c;
   };
-  // colours and markings of the head part: u runs back (-1) to front (+1), w across, up is up
-  const cephCol = (u, up, w) => {
+  // colours and markings of the head part: u runs back (-1) to front (+1), w across, up is up (and p is the point)
+  const cephCol = (u, up, w, p) => {
+    let c = cephCol0(u, up, w);
+    // the fovea: a little dent in the middle of the back of the head, where the muscles that work the stomach are
+    // fixed on the inside, with faint grooves running out from it toward the legs
+    if (up > 0.15 && !M.ant && !M.neck) {
+      const fu = u + 0.22, rr = Math.hypot(fu, w);
+      // (a tarantula's fovea runs across its head; most other spiders' run along it)
+      const fov = tara ? sstep(0.3, 0.06, Math.hypot(fu * 5, w * 2.6)) : sstep(0.3, 0.06, Math.hypot(fu * 2.4, w * 5));
+      const grooves = sstep(0.88, 0.99, Math.cos(Math.atan2(w, fu) * 8)) * sstep(0.14, 0.3, rr) * (1 - sstep(0.5, 0.8, rr)) * 0.35;
+      c = cmix(c, cmul(c, 0.55), Math.max(fov * 0.65, grooves) * (jumper ? 0.35 : 1) * sstep(0.15, 0.4, up));
+    }
+    return p && !tara ? cmix(c, cmul(dark, 0.4), eyePatch(p)) : c;
+  };
+  const cephCol0 = (u, up, w) => {
     let c = base;
     const n = N(u * 3, up * 3, w * 3);
     const aw_ = Math.abs(w);
@@ -1401,7 +1511,9 @@ export function buildSpider(sp, idx) {
     if (up < -0.45 && !['hourglass', 'bubble', 'redback', 'orchard', 'micrathena'].includes(lk.pattern)) c = cmix(c, cmul(dark, 1.1), 0.45);
     return c;
   };
-  blob(g, M.neck ? 44 : 28, M.neck ? 52 : 36, cephAt, (x, y, z) => cephCol(x, y, z));
+  // (a hairy spider's body is covered in fine hairs, lying back toward the rear: see the fur in the shader)
+  g.fur = M.hair > 0 ? 'back' : null;
+  blob(g, 44, 56, cephAt, (x, y, z, p) => cephCol(x, y, z, p));
   bone(BABD);
   const fine = ['wasp', 'smiley', 'mirror', 'spiny', 'ladybird', 'redback', 'orchard', 'dropping', 'segments', 'skull', 'fractal', 'micrathena', 'lichen'].includes(lk.pattern) || !!M.tail || !!M.arrow;
   blob(g, fine ? 80 : 36, M.spines ? 180 : fine ? 96 : 44, abdAt, (x, y, z) => abdCol(x, y, z));
@@ -1424,6 +1536,7 @@ export function buildSpider(sp, idx) {
   }
 
   // the waist (pedicel) and the silk spinnerets at the back
+  g.fur = null;
   bone(0);
   tube(g, [cx - cl * 0.45, yc - ch * 0.1, 0], [ax + al * 0.45, ay - ah * 0.15, 0], (M.ant ? 0.04 : 0.07) * L, (M.ant ? 0.04 : 0.07) * L, 8, [0, 1], () => dark);
   bone(BABD);
@@ -1458,24 +1571,23 @@ export function buildSpider(sp, idx) {
   const tapC = M.eyeTint ? cmix(C(M.eyeTint, 1), C('#d4dcc4', 1), 0.7) : null;
   const rimC = cgl(cmul(dark, 0.22), 0.0);
   const ringC = C(lk.ring || lk.hairCol || lk.base, 0.05);
-  const eyes = [];
+  // (a tarantula's eye mound is a low dark bump rising out of its head, with the eyes all round its top)
   if (tara) {
-    const mc = cephAt(Math.cos(40 * DEG), Math.sin(40 * DEG), 0), mr = 0.055 * L;
-    ball(g, mc, mr, cmul(dark, 1.1), 10);
-    for (const [fx, fy, fz, rf, kind] of MOUND) {
-      for (const s of [-1, 1]) {
-        const n = norm([fx, fy, fz * s]);
-        eyes.push({ p: [mc[0] + n[0] * mr, mc[1] + n[1] * mr, mc[2] + n[2] * mr], n, r: rf * L, kind });
-      }
-    }
-  } else {
-    for (const [az, el, rf, kind] of EYES[M.eyes]) {
-      for (const s of [-1, 1]) {
-        const a = az * DEG, e = el * DEG;
-        const p = cephAt(Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e) * s);
-        eyes.push({ p, n: cephN(p), r: rf * L * (M.eyeScale || 1), kind });
-      }
-    }
+    const cn = mcn, t1 = norm(cross(cn, [0, 0, 1]));
+    g.fur = M.hair > 0 ? 'back' : null;
+    // (a smooth hill: its top half rises gently out of the head, its bottom half is hidden inside it)
+    blob(g, 12, 24, (x, y, z) => {
+      const rho = Math.min(1, Math.hypot(y, z)), k = rho > 1e-6 ? 1 / rho : 0;
+      const a = x > 0 ? 1.15 * mr * Math.pow(1 - rho * rho, 2) - 0.45 * mr : -0.7 * mr;
+      const b = y * k * rho * 2.4 * mr, c = z * k * rho * 2.4 * mr;
+      return [mc0[0] + cn[0] * a + t1[0] * b, mc0[1] + cn[1] * a + t1[1] * b, mc0[2] + cn[2] * a + c];
+    }, (x, y, z, p) => {
+      // (round its foot it's the colour of the head there)
+      const q = norm([(p[0] - cx) / (cl / 2), (p[1] - yc) / (ch / 2), p[2] / (cw / 2)]);
+      return cmix(cephCol0(q[0], q[1], q[2]), cmul(dark, 0.7), Math.pow(1 - Math.min(1, Math.hypot(y, z)), 0.6));
+    });
+    g.fur = null;
+    ball(g, mc, mr, cmul(dark, 0.7), 10);
   }
   for (const { p, n, r, kind } of eyes) {
     const big = jumper && kind === 0, bulge = big || (M.eyes === 'ogre' && kind === 2);
@@ -1488,7 +1600,7 @@ export function buildSpider(sp, idx) {
     // where on the eye it is and its second uv's y which kind of eye, for the shader to draw what's inside.
     const type = kind === 0 ? (big ? 3 : 1) : tapC ? 2 : 4;
     const col = kind === 0 ? mainLens : tapC || sideLens;
-    const hc = r * (bulge ? 0.78 : 0.5), base0 = -r * 0.08, Rs = (r * r + hc * hc) / (2 * hc);
+    const hc = r * (bulge ? 0.74 : 0.42), base0 = -r * 0.1, Rs = (r * r + hc * hc) / (2 * hc);
     const ctr = at(p, base0 + hc - Rs, 0, 0);
     const nR = r > 0.04 * L ? 10 : 6, nS = r > 0.04 * L ? 32 : 18;
     const vtx = (rho, ph, down) => {
@@ -1529,10 +1641,13 @@ export function buildSpider(sp, idx) {
     const p = cephAt(0.97, -0.25, 0.17 * s);
     const a = 0.055 * L * chS, b = 0.05 * L * chS, c = 0.09 * L * chS * (M.chelLen || 1);
     const o = rot(0, -c * 0.55), cc = [p[0] + a * (tara ? 0.6 : 0.2) + o[0], p[1] + o[1], p[2] * 0.9];
+    // (fur on the jaws, lying down toward the fangs, unless they're bare and shiny)
+    g.fur = M.hair > 0 && !M.chelCol ? norm([...rot(0.3, -1), 0]) : null;
     blob(g, 10, M.chelLen ? 20 : 14, (x, y, z) => {
       const r = rot(x * a, y * c);
       return [cc[0] + r[0], cc[1] + r[1], cc[2] + z * b];
     }, () => chC);
+    g.fur = null;
     const fo = rot(a * 0.35, -c * 0.85), f0 = [cc[0] + fo[0], cc[1] + fo[1], cc[2]];
     const fd = rot(0.015 * L * chS, -0.035 * L * chS);
     const f1 = [f0[0] + fd[0], f0[1] + fd[1], f0[2] - 0.035 * L * chS * s];
@@ -1618,15 +1733,22 @@ export function buildSpider(sp, idx) {
       const ct = Math.cos(tilt), st = Math.sin(tilt);
       hairLine(hair, p, norm([rx * ct + f.k[0] * st, ry * ct + f.k[1] * st, rz * ct + f.k[2] * st]), hl, c);
     };
-    const nh = Math.round(M.hair * 320 * LEG[q] * (tara ? 1.6 : 1));
+    const nh = Math.round(M.hair * 440 * LEG[q] * (tara ? 1.6 : 1));
     for (let i = 0; i < nh; i++) {
       const t = rnd(), r = lerp(ra, rb, t);
-      put(t, rnd() * TAU, (55 + 20 * r1()) * DEG, r * (tara ? 1.1 + rnd() * 0.9 : 0.6 + rnd() * 0.6), cmix(legCol(k, q, t), hairC, 0.55));
+      put(t, rnd() * TAU, (58 + 18 * r1()) * DEG, r * (tara ? 1.1 + rnd() * 0.9 : 0.5 + rnd() * 0.6), cmix(legCol(k, q, t), hairC, 0.55));
     }
+    // spines (stiff bristles) grow in rows, not just anywhere: one row along the top of the thigh (femur), pairs
+    // underneath the shin (tibia) and the foot (metatarsus) with one or two on top, all slanting toward the tip
     if (M.hair >= 0.3 && !tara && !jumper && (q === 1 || q === 3 || q === 4)) {
-      for (let i = 0, n = M.legSpines || 4; i < n; i++) {
-        const t = 0.15 + 0.7 * rnd();
-        put(t, rnd() * TAU, 25 * DEG, lerp(ra, rb, t) * 2.6, spineC);
+      // (spiders with lots of spines, like the lynx spiders, hold them out more and in more rows)
+      const upA = Math.atan2(f.w[1], f.u[1]), n = M.legSpines || 4, erect = n >= 10;
+      const sp = (t, an) => put(t, an + r1() * 0.12, ((erect ? 32 : 48) + 8 * r1()) * DEG, lerp(ra, rb, t) * (2.4 + 0.6 * rnd()), spineC);
+      if (q === 1) for (let i = 0; i < n - 1; i++) sp(0.2 + (0.62 * i) / Math.max(1, n - 2), upA + (erect ? ((i % 3) - 1) * 0.8 : i % 2 ? 0.5 : 0));
+      else {
+        const np = q === 3 ? Math.ceil(n / 2) : Math.max(2, Math.floor(n / 2));
+        for (let i = 0; i < np; i++) for (const sd of [-1, 1]) sp(0.16 + (0.68 * (i + 0.5)) / np, upA + Math.PI + sd * 0.65);
+        if (q === 3) for (const t of n > 4 ? [0.3, 0.68] : [0.45]) sp(t, upA);
       }
     }
     if (tuftC && q === 3 && (M.tuftLegs ? M.tuftLegs.includes(k) : k !== 2)) {
@@ -1659,10 +1781,12 @@ export function buildSpider(sp, idx) {
           ball(g, pts[q + 1], rb, legCol(k, q, 1), 4);
           continue;
         }
-        // (the soft skin at each joint is a little darker than the hard leg)
+        // (the soft skin at each joint is a little darker than the hard leg; the fur on a leg lies toward its tip)
+        g.fur = M.hair > 0 ? norm([pts[q + 1][0] - pts[q][0], pts[q + 1][1] - pts[q][1], pts[q + 1][2] - pts[q][2]]) : null;
         tube(g, pts[q], pts[q + 1], ra, rb, sides, TS, (t) => (t < 0.02 || t > 0.98) && q < 5 ? cmul(legCol(k, q, t), 0.78) : legCol(k, q, t), q > 0 && q < 5 ? swell : null);
         ball(g, pts[q + 1], rb * (q === 5 ? 1 : 0.93), q === 5 ? legCol(k, q, 1) : cmul(legCol(k, q, 1), 0.78), q === 5 ? 4 : 6);
         legHair(k, q, pts[q], pts[q + 1], ra, rb);
+        g.fur = null;
       }
       const tip = pts[6], dx = tip[0] - pts[0][0], dz = tip[2] - pts[0][2];
       legs.push({ b: BLEG(k, s), k, s, root: pts[0], tip, knee: pts[2], up, whip, dir: norm([dx, 0, dz]), reach: Math.max(1e-4, Math.hypot(dx, dz)) });
@@ -1717,8 +1841,10 @@ export function buildSpider(sp, idx) {
     const pts = chain(root, dir, PL, PALP, legAngles(root[1], PL, PALP, PALPK, 34, pr * 0.4));
     for (let q = 0; q < 5; q++) {
       const qq = q === 4 ? 5 : q, ra = pr * LEGR[qq][0], rb = pr * LEGR[qq][1] * (q === 4 ? 1.2 : 1);
+      g.fur = M.hair > 0 ? norm([pts[q + 1][0] - pts[q][0], pts[q + 1][1] - pts[q][1], pts[q + 1][2] - pts[q][2]]) : null;
       tube(g, pts[q], pts[q + 1], ra, rb, sides, [0, 0.5, 1], (t) => legCol(-1, qq, t));
       ball(g, pts[q + 1], rb, legCol(-1, qq, 1), 4);
+      g.fur = null;
       if (q > 0) legHair(-1, qq, pts[q], pts[q + 1], ra, rb);
     }
     palps.push({ b: BPALP(s), s, root, tip: pts[5], reach: Math.max(1e-4, Math.hypot(pts[5][0] - root[0], pts[5][2] - root[2])) });
@@ -1736,6 +1862,7 @@ export function buildSpider(sp, idx) {
       x /= l; y /= l; z /= l;
       if (y < -0.4) continue;
       const p = at(x, y, z), n = nf(p);
+      if (at === cephAt && eyes.some((e) => Math.hypot(p[0] - e.p[0], p[1] - e.p[1], p[2] - e.p[2]) < e.r * 1.7)) continue;
       const d = norm([n[0] * 0.55 - 0.75 + r1() * 0.25, n[1] * 0.55 + r1() * 0.2, n[2] * 0.55 + r1() * 0.25]);
       hairLine(hair, p, d, len * (0.5 + rnd()), cmix(colF(x, y, z), hc, 0.5));
       made++;

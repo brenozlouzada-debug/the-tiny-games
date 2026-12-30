@@ -21,7 +21,7 @@
 //   tail   how much the abdomen narrows to a tail at the back (the scorpion-tailed spider)
 //   lumps  the humps are soft round lumps instead of little cones (the bird-dropping spider)
 //   legSpines how many spines on each leg part; tuftLegs which legs have tufts of hair
-//   hair   how hairy (0 to 1); shine how glossy (0 to 1)
+//   hair   how hairy (0 to 1), which also covers it in fine fur; shine how glossy (0 to 1): very glossy parts stay bare
 //   whips  the front legs are long, thin feelers (the tailless whip spider), this many times as long as the others
 //          (span is then the walking legs' span, and fullSpan the span with the whips)
 //   raptor big spiny catching arms (pedipalps) instead of feelers, this long as a part of the body length
@@ -31,7 +31,8 @@
 //   spines the spiny orb-weaver's six spines (their colour); spineList [forward, sideways, length, lift] of each
 //          pair of spines, spineCol and spineTip their colours
 //   notSpider not a true spider (left out of the spider count)
-//   look   colours and patterns (worked out in spiders.js)
+//   look   colours and patterns (worked out in spider3d.js); eyeArea how dark the skin round the eyes is (0 to 1,
+//          0.6 if not given)
 // Sizes are typical big adults; where books disagree, the facts give a range or say "about".
 
 export const DANGER = [

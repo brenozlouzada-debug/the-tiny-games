@@ -907,7 +907,7 @@ export default class SpidersGame extends Game {
     this.pD = prog(VSD, FSD);
     this.u = {};
     for (const n of ['uMV', 'uP', 'uLM', 'uNW', 'uNOff', 'uMode', 'uTex', 'uUseTex', 'uUVS', 'uNoise', 'uDetail', 'uDetS', 'uShadow', 'uShTexel', 'uDigits',
-      'uSunV', 'uSunCol', 'uSky', 'uGround', 'uWinW', 'uCamW', 'uSheen', 'uAlpha', 'uEmit', 'uLogF', 'uExpo', 'uOrtho', 'uB', 'uAO', 'uTint', 'uCut']) {
+      'uSunV', 'uSunCol', 'uSky', 'uGround', 'uWinW', 'uCamW', 'uSheen', 'uAlpha', 'uEmit', 'uLogF', 'uExpo', 'uOrtho', 'uB', 'uAO', 'uTint', 'uCut', 'uFur', 'uFurS']) {
       this.u[n] = gl.getUniformLocation(this.pM, n);
     }
     this.uD = gl.getUniformLocation(this.pD, 'uLM');
@@ -1035,7 +1035,9 @@ export default class SpidersGame extends Game {
         hairTint: [hc[0] / pc[0], hc[1] / pc[1], hc[2] / pc[2]],
         vis: true, rpx: 0, sx: 0, sy: 0, pxcm: 1,
         // (detail: the fine bumpy grain on its skin, smaller on glossy spiders; see skinH in the shader)
-        mesh: this.mesh(b.g, { sheen, ao: true, detail: 1, detS: [5 / b.L, 0.0045 * b.L * (1 - 0.6 * b.sp.model.hair)] }),
+        // (fur: how hairy it is, and how fine its hairs are: finer on small spiders, but never finer than a big
+        // spider's in real life)
+        mesh: this.mesh(b.g, { sheen, ao: true, detail: 1, detS: [5 / b.L, 0.0045 * b.L * (1 - 0.6 * b.sp.model.hair)], fur: Math.min(1, b.sp.model.hair * 1.1), furS: clamp(150 / b.L, 26, 420) }),
         hairMesh: b.hair.ni ? this.mesh(b.hair, { mode: 2, ao: true }) : null,
       };
       it.world = (bone, p) => xf4(it.M, xf4(it.bm[bone], p));
@@ -1699,6 +1701,8 @@ export default class SpidersGame extends Game {
     gl.uniform1f(u.uDetail, mt.detail);
     gl.uniform2f(u.uDetS, mt.detS[0], mt.detS[1]);
     gl.uniform1f(u.uSheen, mt.sheen);
+    gl.uniform1f(u.uFur, mt.fur || 0);
+    gl.uniform1f(u.uFurS, mt.furS || 1);
     gl.uniform1f(u.uAlpha, alpha === undefined ? mt.alpha : alpha);
     gl.uniform1f(u.uEmit, mt.emit);
     gl.bindVertexArray(m.vao);
